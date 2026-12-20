@@ -34,23 +34,28 @@ import sweep as S  # noqa: E402
 from a2179.normalize import normalize  # noqa: E402
 from a2179.rules import classify  # noqa: E402
 from a2179.similarity import TfidfSim, char_ngrams  # noqa: E402
+from a2179.target import DEFAULT_TARGET, load_target  # noqa: E402
 
 
 def load_rows(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def find_dense_files(dense_dir: Path | None) -> dict[str, Path]:
+def find_dense_files(dense_dir: Path | None, target_name: str | None = None) -> dict[str, Path]:
     candidates = []
     if dense_dir and dense_dir.is_dir():
         candidates.append(dense_dir)
     res_dir = ROOT / "results"
+    non_default = bool(target_name and target_name != DEFAULT_TARGET)
     if res_dir.is_dir():
         for d in sorted(res_dir.iterdir(), reverse=True):
-            if d.is_dir() and (d / "dense_scores.jsonl").is_file():
-                candidates.append(d)
-                break
-    candidates.append(ROOT / "eval")
+            if not d.is_dir():
+                continue
+            sub = (d / "targets" / target_name) if non_default else d
+            if sub.is_dir() and (sub / "dense_scores.jsonl").is_file():
+                candidates.append(sub)
+    if not non_default:
+        candidates.append(ROOT / "eval")
 
     out: dict[str, Path] = {}
     for d in candidates:
@@ -58,8 +63,6 @@ def find_dense_files(dense_dir: Path | None) -> dict[str, Path]:
             name = "minilm" if p.name == "dense_scores.jsonl" else p.stem.replace("dense_scores_", "")
             if name not in out:
                 out[name] = p
-        if out:
-            break
     return out
 
 
@@ -143,10 +146,13 @@ def build_node_features(
     rows: list[dict],
     tfidf_svd: np.ndarray,
     dense_map: dict[str, list[tuple[float, float]]],
+    target=None,
 ) -> tuple[np.ndarray, list[str], list[bool]]:
     """Combine unsupervised TF-IDF SVD, prototype similarities, embedder scores, and domain signals."""
-    sim = TfidfSim()
-    rx_disp, rx_other = S.feature_rx(None)
+    tg = load_target(target) if isinstance(target, (str, Path)) else target
+    sim = TfidfSim(tg.positive, tg.negative) if tg is not None else TfidfSim()
+    rx_disp, rx_other = S.feature_rx(tg)
+    strong_tier = tg.rules.models[0].name if (tg is not None and tg.rules.models) else "strong"
     other_keys = sorted(rx_other.keys())
     dense_keys = sorted(dense_map.keys())
 
@@ -158,7 +164,7 @@ def build_node_features(
         text = f"{title} {snippet}".strip()
         nt = normalize(text)
         ntitle = normalize(title)
-        rr = classify(title, snippet)
+        rr = classify(title, snippet, target=tg)
         gates.append(bool(rr.gate))
         tpos, tneg = sim.score(text)
 
@@ -169,7 +175,7 @@ def build_node_features(
             1.0 if rx_disp.search(nt) else 0.0,
             1.0 if rx_disp.search(ntitle) else 0.0,
             1.0 if rr.gate else 0.0,
-            1.0 if rr.model == "strong" else 0.0,
+            1.0 if rr.model == strong_tier else 0.0,
             1.0 if rr.model != "none" else 0.0,
             1.0 if rr.match else 0.0,
             min(len(title) / 100.0, 2.0),
@@ -546,8 +552,9 @@ def run_neural_models(
 
 
 def format_markdown(report: dict) -> str:
+    case_label = report["dataset"].get("label") or report["dataset"].get("target") or "A2179"
     lines = [
-        "# PyTorch Geometric GNN vs Embedder Classification (A2179)",
+        f"# PyTorch Geometric GNN vs Embedder Classification ({case_label})",
         "",
         f"- Generated UTC: {report['generated_utc']}",
         f"- Dataset: {report['dataset']['rows']} listings ({report['dataset']['positives']} pos, {report['dataset']['negatives']} neg)",
@@ -601,8 +608,9 @@ def format_markdown(report: dict) -> str:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="PyG GNN vs embedder classification on A2179 listings")
-    ap.add_argument("--data", type=Path, default=ROOT / "eval" / "labeled.jsonl")
+    ap = argparse.ArgumentParser(description="PyG GNN vs embedder classification")
+    ap.add_argument("--target", default=None, help="Target profile name or path (e.g. a2179_screen, de_jobs)")
+    ap.add_argument("--data", type=Path, default=None)
     ap.add_argument("--dense-dir", type=Path, default=None)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--folds", type=int, default=5)
@@ -615,12 +623,20 @@ def main(argv=None) -> int:
     ap.add_argument("--device", default="cpu", choices=("cpu", "auto", "mps", "cuda"))
     args = ap.parse_args(argv)
 
-    rows = load_rows(args.data)
+    tg = load_target(args.target) if args.target else None
+    if args.data is not None:
+        data_path = args.data
+    elif tg is not None and tg.eval.get("data"):
+        data_path = ROOT / tg.eval["data"]
+    else:
+        data_path = ROOT / "eval" / "labeled.jsonl"
+
+    rows = load_rows(data_path)
     y = np.array([int(r["label"]) for r in rows], dtype=np.int64)
     groups = [normalize(r.get("title", "")) for r in rows]
     texts = [f"{r.get('title', '')} {r.get('snippet', '')}".strip() for r in rows]
 
-    dense_paths = find_dense_files(args.dense_dir)
+    dense_paths = find_dense_files(args.dense_dir, target_name=(tg.name if tg is not None else None))
     dense_map: dict[str, list[tuple[float, float]]] = {}
     for name, p in dense_paths.items():
         pairs = load_dense_pairs(p, rows)
@@ -630,7 +646,7 @@ def main(argv=None) -> int:
     tfidf_mat = build_tfidf_matrix(texts)
     tfidf_svd = svd_reduce(tfidf_mat, dim=args.svd_dim)
     edge_index, edge_weight = build_knn_graph(tfidf_mat, k=args.k)
-    x_raw, feat_names, gates = build_node_features(rows, tfidf_svd, dense_map)
+    x_raw, feat_names, gates = build_node_features(rows, tfidf_svd, dense_map, target=tg)
 
     folds_per_repeat = [
         NCV.folds_grouped(y.tolist(), groups, args.folds, random.Random(args.seed + r))
@@ -672,7 +688,9 @@ def main(argv=None) -> int:
     report = {
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "dataset": {
-            "path": str(args.data.relative_to(ROOT)) if args.data.is_relative_to(ROOT) else str(args.data),
+            "target": tg.name if tg is not None else DEFAULT_TARGET,
+            "label": tg.label if tg is not None else "A2179",
+            "path": str(data_path.relative_to(ROOT)) if data_path.is_relative_to(ROOT) else str(data_path),
             "rows": len(rows),
             "positives": int(y.sum()),
             "negatives": int((y == 0).sum()),
