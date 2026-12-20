@@ -1,0 +1,266 @@
+{
+  "generated_utc": "2026-12-20T22:10:46Z",
+  "dataset": {
+    "target": "de_jobs",
+    "label": "DE jobs",
+    "path": "eval/de_jobs/labeled.jsonl",
+    "rows": 462,
+    "positives": 213,
+    "negatives": 249,
+    "embedders": [
+      "bge-base-en",
+      "bge-m3",
+      "e5-base",
+      "e5-base-en",
+      "e5-base-noprefix",
+      "e5-base-qp",
+      "e5-large",
+      "e5-large-instruct",
+      "e5-small",
+      "labse",
+      "minilm",
+      "mpnet"
+    ]
+  },
+  "graph": {
+    "k": 8,
+    "nodes": 462,
+    "directed_edges": 5450,
+    "undirected_edges": 2725,
+    "avg_degree": 11.797,
+    "feature_dim": 116,
+    "feature_count": 116
+  },
+  "cv": {
+    "folds": 5,
+    "repeats": 3,
+    "seed": 42
+  },
+  "runtime": {
+    "python": "3.11.18",
+    "platform": "macOS-15.8.3-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "torch": "2.2.2",
+    "torch_geometric": "2.8.1",
+    "device": "cpu",
+    "mps_available": false,
+    "cuda_available": false
+  },
+  "models": {
+    "embed_minilm_pure": {
+      "roc_auc": 0.5271,
+      "pr_auc": 0.5109,
+      "best_f1": {
+        "accuracy": 0.5274,
+        "precision": 0.4935,
+        "recall": 0.9437,
+        "f1": 0.648,
+        "macro_f1": 0.4645,
+        "tp": 603,
+        "fp": 619,
+        "fn": 36,
+        "tn": 128
+      },
+      "high_recall_95": {
+        "accuracy": 0.5346,
+        "precision": 0.4976,
+        "recall": 0.964,
+        "f1": 0.6564,
+        "macro_f1": 0.4678,
+        "tp": 616,
+        "fp": 622,
+        "fn": 23,
+        "tn": 125
+      },
+      "repeat_f1_mean": 0.648,
+      "repeat_f1_sd": 0.0081,
+      "repeat_auc_mean": 0.5271,
+      "repeat_prauc_mean": 0.5125
+    },
+    "embed_minilm_gated": {
+      "roc_auc": 0.8682,
+      "pr_auc": 0.8123,
+      "best_f1": {
+        "accuracy": 0.8716,
+        "precision": 0.8153,
+        "recall": 0.9327,
+        "f1": 0.8701,
+        "macro_f1": 0.8716,
+        "tp": 596,
+        "fp": 135,
+        "fn": 43,
+        "tn": 612
+      },
+      "high_recall_95": {
+        "accuracy": 0.461,
+        "precision": 0.461,
+        "recall": 1.0,
+        "f1": 0.6311,
+        "macro_f1": 0.3156,
+        "tp": 639,
+        "fp": 747,
+        "fn": 0,
+        "tn": 0
+      },
+      "repeat_f1_mean": 0.8701,
+      "repeat_f1_sd": 0.0014,
+      "repeat_auc_mean": 0.8682,
+      "repeat_prauc_mean": 0.8134
+    },
+    "embed_best_single_gated": {
+      "roc_auc": 0.8742,
+      "pr_auc": 0.8228,
+      "best_f1": {
+        "accuracy": 0.8723,
+        "precision": 0.8156,
+        "recall": 0.9343,
+        "f1": 0.8709,
+        "macro_f1": 0.8723,
+        "tp": 597,
+        "fp": 135,
+        "fn": 42,
+        "tn": 612
+      },
+      "high_recall_95": {
+        "accuracy": 0.461,
+        "precision": 0.461,
+        "recall": 1.0,
+        "f1": 0.6311,
+        "macro_f1": 0.3156,
+        "tp": 639,
+        "fp": 747,
+        "fn": 0,
+        "tn": 0
+      },
+      "repeat_f1_mean": 0.8709,
+      "repeat_f1_sd": 0.0,
+      "repeat_auc_mean": 0.8742,
+      "repeat_prauc_mean": 0.8239,
+      "embedder_name": "bge-m3"
+    },
+    "mlp_baseline": {
+      "roc_auc": 0.9535,
+      "pr_auc": 0.9373,
+      "best_f1": {
+        "accuracy": 0.8889,
+        "precision": 0.8714,
+        "recall": 0.8905,
+        "f1": 0.8808,
+        "macro_f1": 0.8884,
+        "tp": 569,
+        "fp": 84,
+        "fn": 70,
+        "tn": 663
+      },
+      "high_recall_95": {
+        "accuracy": 0.8817,
+        "precision": 0.8477,
+        "recall": 0.9061,
+        "f1": 0.8759,
+        "macro_f1": 0.8814,
+        "tp": 579,
+        "fp": 104,
+        "fn": 60,
+        "tn": 643
+      },
+      "repeat_f1_mean": 0.8808,
+      "repeat_f1_sd": 0.0137,
+      "repeat_auc_mean": 0.9555,
+      "repeat_prauc_mean": 0.9443,
+      "train_seconds": 5.35
+    },
+    "pyg_gcn": {
+      "roc_auc": 0.9143,
+      "pr_auc": 0.9012,
+      "best_f1": {
+        "accuracy": 0.8218,
+        "precision": 0.7649,
+        "recall": 0.8858,
+        "f1": 0.8209,
+        "macro_f1": 0.8218,
+        "tp": 566,
+        "fp": 174,
+        "fn": 73,
+        "tn": 573
+      },
+      "high_recall_95": {
+        "accuracy": 0.7893,
+        "precision": 0.7029,
+        "recall": 0.9405,
+        "f1": 0.8046,
+        "macro_f1": 0.788,
+        "tp": 601,
+        "fp": 254,
+        "fn": 38,
+        "tn": 493
+      },
+      "repeat_f1_mean": 0.8213,
+      "repeat_f1_sd": 0.0159,
+      "repeat_auc_mean": 0.9139,
+      "repeat_prauc_mean": 0.9015,
+      "train_seconds": 19.53
+    },
+    "pyg_sage": {
+      "roc_auc": 0.9475,
+      "pr_auc": 0.9333,
+      "best_f1": {
+        "accuracy": 0.8723,
+        "precision": 0.8348,
+        "recall": 0.9014,
+        "f1": 0.8668,
+        "macro_f1": 0.8721,
+        "tp": 576,
+        "fp": 114,
+        "fn": 63,
+        "tn": 633
+      },
+      "high_recall_95": {
+        "accuracy": 0.8622,
+        "precision": 0.7979,
+        "recall": 0.939,
+        "f1": 0.8627,
+        "macro_f1": 0.8622,
+        "tp": 600,
+        "fp": 152,
+        "fn": 39,
+        "tn": 595
+      },
+      "repeat_f1_mean": 0.8673,
+      "repeat_f1_sd": 0.0204,
+      "repeat_auc_mean": 0.9477,
+      "repeat_prauc_mean": 0.9338,
+      "train_seconds": 16.92
+    },
+    "pyg_gat": {
+      "roc_auc": 0.8985,
+      "pr_auc": 0.8757,
+      "best_f1": {
+        "accuracy": 0.8117,
+        "precision": 0.7618,
+        "recall": 0.8607,
+        "f1": 0.8082,
+        "macro_f1": 0.8116,
+        "tp": 550,
+        "fp": 172,
+        "fn": 89,
+        "tn": 575
+      },
+      "high_recall_95": {
+        "accuracy": 0.7814,
+        "precision": 0.7044,
+        "recall": 0.9061,
+        "f1": 0.7926,
+        "macro_f1": 0.7807,
+        "tp": 579,
+        "fp": 243,
+        "fn": 60,
+        "tn": 504
+      },
+      "repeat_f1_mean": 0.8082,
+      "repeat_f1_sd": 0.0142,
+      "repeat_auc_mean": 0.8989,
+      "repeat_prauc_mean": 0.8763,
+      "train_seconds": 38.01
+    }
+  }
+}
