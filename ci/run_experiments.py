@@ -313,7 +313,8 @@ def liveness_step(py, out: Path, T, req):
 
 
 RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "rerank_jobs": "rerank_jobs.json", "exp028": "exp028.json", "exp029": "exp029_h11.json",
-              "gnn": "gnn_report.json", "gnn_de_jobs": "de_jobs/gnn_report.json"}
+              "gnn": "gnn_report.json", "gnn_de_jobs": "de_jobs/gnn_report.json",
+              "hypothesis_queue": "hypothesis_queue/summary.json"}
 
 
 def runner_request(root=ROOT):
@@ -377,6 +378,17 @@ def runner_steps(py, out: Path, T, req, dense):
             gmd = d_jobs / "gnn_report.md"
             if gmd.is_file():
                 print(gmd.read_text(encoding="utf-8"), flush=True)
+        elif s == "hypothesis_queue":
+            # Sequential, fault-tolerant hypothesis queue (H-47..H-52 + runnable backlog) on both cases.
+            # Runs one hypothesis per isolated subprocess, catches failures/timeouts, and writes ONE summary.
+            d_hq = d / "hypothesis_queue"
+            rec = run("runner_exp[hypothesis_queue]",
+                      [py, "eval/hypothesis_queue.py", "--out", str(d_hq), "--device", "cpu",
+                       "--per-hyp-timeout", "600"],
+                      min(max(T, 5400), 7200), env={"CUDA_VISIBLE_DEVICES": ""})
+            smd = d_hq / "summary.md"
+            if smd.is_file():
+                print(smd.read_text(encoding="utf-8"), flush=True)
         else:
             # the only download outside setup: eval/rerank_jobs.py checks the summed file size (Hub
             # metadata) against 50 MiB first and writes blocked instead of downloading when over
