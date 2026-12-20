@@ -65,8 +65,8 @@ if [[ -n "$TORCH" ]]; then
   else
     echo "installing torch ($TORCH build, $OS $ARCH) into $VENV, once"
     if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
-      # last torch with Intel mac wheels, needs numpy 1.x and python <= 3.12
-      pipi --quiet "torch==2.2.2" "numpy<2"
+      # last torch with Intel mac wheels, needs numpy 1.x, transformers 4.x, and python <= 3.12
+      pipi --quiet "torch==2.2.2" "numpy<2" "transformers>=4.41,<5"
     elif [[ "$OS" == "Darwin" ]]; then
       pipi --quiet "torch>=2.2"   # Apple Silicon: PyPI wheel (CPU + MPS)
     else
@@ -82,6 +82,13 @@ if [[ "${A2179_CI_INSTALL_PYG:-}" == "1" ]] && has torch && ! has torch_geometri
 fi
 if has torch; then
   stamp_install requirements-embed.txt
+  if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
+    # transformers 5.x breaks on torch==2.2.2 (NameError: nn); enforce 4.x on existing Intel mac venvs too
+    if "$VENV/bin/python" -c 'import importlib.metadata as m, sys; sys.exit(0 if int(m.version("transformers").split(".")[0]) >= 5 else 1)' 2>/dev/null; then
+      echo "pinning transformers 4.x for Intel macOS torch==2.2.2"
+      pipi --quiet "torch==2.2.2" "numpy<2" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6"
+    fi
+  fi
   # model into the HF cache (HF_HOME or ~/.cache/huggingface), the only download of the run
   # on by default: a no-op when the model is already in the cache, downloads it once otherwise
   case "${A2179_CI_CACHE_MODEL:-1}" in
