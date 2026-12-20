@@ -42,9 +42,12 @@ def py(*args, cwd=ROOT):
 
 class TestProfilePaths(unittest.TestCase):
     def test_labeled_set_from_profile(self):
-        self.assertEqual(eval_data_path("a2179_screen"), ROOT / "eval" / "labeled.jsonl")
-        self.assertEqual(eval_data_path("de_jobs"), ROOT / "eval" / "de_jobs" / "labeled.jsonl")
-        self.assertEqual(load_target("a2179_screen").eval.get("data"), "eval/labeled.jsonl")
+        self.assertEqual(eval_data_path("a2179_screen"), ROOT / "datasets" / "a2179_screen" / "labeled.jsonl")
+        self.assertEqual(eval_data_path("de_jobs"), ROOT / "datasets" / "de_jobs" / "labeled.jsonl")
+        self.assertEqual(load_target("a2179_screen").eval.get("data"), "datasets/a2179_screen/labeled.jsonl")
+        # Transitional aliases in eval/ resolve to the canonical datasets/ files
+        self.assertEqual((ROOT / "eval" / "labeled.jsonl").resolve(), eval_data_path("a2179_screen").resolve())
+        self.assertEqual((ROOT / "eval" / "de_jobs" / "labeled.jsonl").resolve(), eval_data_path("de_jobs").resolve())
 
 
 class TestDeJobsRules(unittest.TestCase):

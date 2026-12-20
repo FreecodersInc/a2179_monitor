@@ -169,10 +169,17 @@ def load_target(spec=None) -> Target:
 
 
 def eval_data_path(target) -> Path:
-    """Labeled set of a target (T-002): profile eval.data, else eval/<name>/labeled.jsonl.
-    The A2179 set stays at eval/labeled.jsonl (its profile names it), so its numbers do not move."""
+    """Labeled set of a target (T-002): profile eval.data, else datasets/<name>/labeled.jsonl."""
     t = load_target(target)
-    rel = t.eval.get("data") or f"eval/{t.name}/labeled.jsonl"
+    rel = t.eval.get("data") or f"datasets/{t.name}/labeled.jsonl"
+    p = Path(rel)
+    return p if p.is_absolute() else PROJECT_ROOT / p
+
+
+def dense_scores_dir(target) -> Path:
+    """Canonical dense_scores directory of a target: profile eval.dense_scores_dir, else datasets/<name>/dense_scores."""
+    t = load_target(target)
+    rel = t.eval.get("dense_scores_dir") or f"datasets/{t.name}/dense_scores"
     p = Path(rel)
     return p if p.is_absolute() else PROJECT_ROOT / p
 

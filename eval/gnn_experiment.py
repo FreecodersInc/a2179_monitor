@@ -45,6 +45,10 @@ def find_dense_files(dense_dir: Path | None, target_name: str | None = None) -> 
     candidates = []
     if dense_dir and dense_dir.is_dir():
         candidates.append(dense_dir)
+    tgt = target_name or DEFAULT_TARGET
+    canonical_dir = ROOT / "datasets" / tgt / "dense_scores"
+    if canonical_dir.is_dir():
+        candidates.append(canonical_dir)
     res_dir = ROOT / "results"
     non_default = bool(target_name and target_name != DEFAULT_TARGET)
     if res_dir.is_dir():

@@ -91,7 +91,8 @@ def main():
     raw = {"cv_score": {t: cv.parts(t, "", tg, stack)["cv_score"] for t in titles}}
     models = sweep.registry()
     errors = {}
-    holdout = [r for p in sorted((ROOT / "eval/holdout").glob("*.jsonl")) for r in jsonl(p)]
+    holdout_path = ROOT / "datasets/a2179_screen/holdout.jsonl"
+    holdout = jsonl(holdout_path) if holdout_path.is_file() else [r for p in sorted((ROOT / "eval/holdout").glob("*.jsonl")) for r in jsonl(p)]
     pos, neg = screens.prototypes()
     for model in models:
         name = model["short"]
