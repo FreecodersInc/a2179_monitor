@@ -2,8 +2,8 @@
 
 563 rows.
 
-- Remotive: 14 jobs
-- Remote OK: 99 jobs
+- Remotive: 14 jobs (cache)
+- Remote OK: 99 jobs (cache)
 - Greenhouse: 2285 jobs (94 boards, 13654 openings, 2285 kept by the title prefilter)
 - Lever: 210 jobs (17 boards, 832 openings, 210 kept by the title prefilter)
 - Ashby: 742 jobs (51 boards, 3312 openings, 742 kept by the title prefilter)
