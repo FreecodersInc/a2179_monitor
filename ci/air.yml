@@ -1,0 +1,49 @@
+# Self-hosted MacBook Air workflow: fresh A2179 listing collection + PyG GNN experiment.
+# No `uses:` actions (FreecodersInc org policy allows only FreecodersInc-owned actions).
+# Results commit back to results/air/ with [skip ci], and results/** is ignored: no loops.
+name: air-collect-and-gnn
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "results/**"
+      - "docs/**"
+      - "reports/**"
+      - "experiments/**"
+      - "work/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: air-collect-and-gnn-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  air-run:
+    if: >-
+      github.repository == 'FreecodersInc/a2179_monitor' &&
+      (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]'))
+    runs-on: [self-hosted, air]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout and run ci/air_run.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -euo pipefail
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')"
+          cd "$GITHUB_WORKSPACE"
+          [ -d .git ] || git init -q .
+          git remote remove origin 2>/dev/null || true
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --prune origin "+refs/heads/main:refs/remotes/origin/main" "$GITHUB_SHA"
+          git checkout -q -f -B main "$GITHUB_SHA"
+          git clean -q -ffdx
+          exec bash ci/air_run.sh
