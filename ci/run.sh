@@ -5,16 +5,22 @@
 # 1. repo variables A2179_CI_* from $A2179_CI_VARS (JSON of all repo variables) -> env,
 #    secrets: names recorded present/absent, values masked and scrubbed (ci/redact.py)
 # 2. Hugging Face offline unless A2179_CI_ALLOW_DOWNLOAD=true
-# 3. ci/setup_venv.sh (persistent venv in $HOME, optional torch + model cache), log ci_out/setup.log
+# 3. ci/setup_venv.sh (persistent venv in the runner _work dir, uv when present, optional torch + model cache), log ci_out/setup.log
 # 4. ci/run_experiments.py in that venv (tests, embedder check, eval, sweep)
-# 5. ci/write_results.py with the system python (stdlib only, runs even if the venv broke):
+# 5. ci/write_results.py with the ci python 3.11 (uv or python3.11, not the venv) (stdlib only, runs even if the venv broke):
 #    results/<UTC date>_<sha>.json + results/<UTC date>_<sha>/ reports, commit [skip ci], push
 # Exit code: the first failure among setup, tests, results push (results are written anyway).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source ci/home_path.sh
-# macOS runners (Homebrew python3 on Apple Silicon or Intel) next to the usual Linux PATH
-export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+# macOS runners (MacPorts /opt/local, /usr/local) next to the usual Linux PATH
+export PATH="$PATH:/opt/local/bin:/usr/local/bin"
+# uv (https://docs.astral.sh/uv/) when present: it provides python 3.11 and builds the venv.
+UV="$(command -v uv || true)"
+for c in /opt/local/bin/uv "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv"; do
+  [[ -z "$UV" && -x "$c" ]] && UV="$c"
+done
+export A2179_CI_UV="$UV"
 # This is the runner's configured work directory, not the venv. Moving a live
 # checkout would break Actions bookkeeping; leave it intact and diagnose it.
 if [[ "$PWD" == *'/~/'* ]]; then
@@ -22,36 +28,38 @@ if [[ "$PWD" == *'/~/'* ]]; then
 fi
 OUT="${A2179_CI_OUT:-ci_out}"
 mkdir -p "$OUT"
-# Python 3.10+ for every ci/*.py step (target 3.11). macOS system python3 is too old: take
-# Homebrew python@3.11 and install it with brew when missing (the runner may install software).
-# Linux keeps its own python3 (3.10+ preferred when there are several).
+# Python 3.10+ for every ci/*.py step (target 3.11). On macOS it comes from uv (MacPorts
+# /opt/local/bin/uv): the system python3 of the mac (3.9) is never used.
 py_ok() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; }
 pick_python() {
   local c
-  for c in python3.11 /opt/homebrew/opt/python@3.11/bin/python3.11 /usr/local/opt/python@3.11/bin/python3.11 \
-           /opt/homebrew/bin/python3.11 /usr/local/bin/python3.11 python3.12 python3.13 python3.10 python3; do
+  for c in python3.11 /opt/local/bin/python3.11 python3.12 python3.13 python3.10 python3; do
     if command -v "$c" >/dev/null 2>&1 && py_ok "$c"; then command -v "$c"; return 0; fi
   done
   return 1
 }
-SYS_PY="$(pick_python || true)"
-if [[ -z "$SYS_PY" && "$(uname -s)" == "Darwin" ]]; then
-  BREW="$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -n1 || true)"
-  if [[ -n "$BREW" ]]; then
-    echo "no python 3.10+ on this mac: $BREW install python@3.11"
-    "$BREW" install python@3.11 || echo "::warning::brew install python@3.11 failed"
-    SYS_PY="$(pick_python || true)"
-  else
-    echo "::warning::no Homebrew on this mac, cannot install python@3.11"
+SYS_PY=""
+if [[ -n "$UV" ]]; then
+  # uv managed python 3.11 for every ci/*.py step, installed by uv once when missing
+  SYS_PY="$("$UV" python find 3.11 2>/dev/null || true)"
+  if [[ -z "$SYS_PY" ]]; then
+    echo "uv: installing python 3.11"
+    "$UV" python install 3.11 || echo "::warning::uv python install 3.11 failed"
+    SYS_PY="$("$UV" python find 3.11 2>/dev/null || true)"
   fi
+  py_ok "$SYS_PY" || SYS_PY=""
 fi
-[[ -n "$SYS_PY" ]] || SYS_PY="$(command -v python3 || command -v python || true)"
-echo "ci python: $SYS_PY ($("$SYS_PY" --version 2>&1))"
-
+[[ -n "$SYS_PY" ]] || SYS_PY="$(pick_python || true)"   # no uv: python 3.10+ on PATH (Linux)
+if [[ -z "$SYS_PY" && "$(uname -s)" == "Darwin" ]]; then
+  echo "::error::no python 3.10+ on this mac: install uv (MacPorts: port install uv), ci/run.sh then gets python 3.11 through it"
+fi
+# last resort (Linux only): never the macOS system python3, it is < 3.10
+if [[ -z "$SYS_PY" && "$(uname -s)" != "Darwin" ]]; then SYS_PY="$(command -v python3 || command -v python || true)"; fi
 if [[ -z "$SYS_PY" ]]; then
   echo "::error::no python3 on the runner PATH (install python3 for the runner user)"
   exit 2
 fi
+echo "ci python: $SYS_PY ($("$SYS_PY" --version 2>&1))"
 
 # 1. repo variables -> env (only A2179_CI_* and HF_* keys, values as given)
 if [[ -n "${A2179_CI_VARS:-}" && "${A2179_CI_VARS}" != "null" ]]; then
@@ -87,6 +95,11 @@ VENV="$(expand_home_path "${A2179_CI_VENV:-${A2179_VENV:-${RUNNER_WORKSPACE:-$PW
 # /home/<user> path on macOS, where /home is autofs) falls back to the portable default in $HOME.
 if ! mkdir -p "$(dirname "$VENV")" 2>/dev/null || [[ ! -w "$(dirname "$VENV")" ]]; then
   echo "::warning::A2179_CI_VENV=$VENV is not usable here, using ${RUNNER_WORKSPACE:-$PWD/..}/.venv"
+  # a python inside that unusable venv (A2179_CI_PYTHON=<old venv>/bin/python3) goes with it
+  if [[ -n "${A2179_CI_PYTHON:-}" && "$(expand_home_path "$A2179_CI_PYTHON")" == "$VENV/"* ]]; then
+    echo "::warning::A2179_CI_PYTHON=$A2179_CI_PYTHON lives in that venv, using $SYS_PY"
+    unset A2179_CI_PYTHON
+  fi
   VENV="${RUNNER_WORKSPACE:-$PWD/..}/.venv"  # runner _work dir, survives checkouts
 fi
 export A2179_CI_VENV="$VENV"

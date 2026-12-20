@@ -2,11 +2,23 @@
 # Persistent venv for the self-hosted runner, outside the checkout so torch (GBs) is installed once.
 # Installs requirements.txt only when it changed (sha256 stamp). torch only on opt in
 # (A2179_CI_INSTALL_TORCH=cu126), requirements-embed.txt and the model cache only when torch is
-# there. See docs/ci.md. No sudo, nothing outside $HOME.
+# there. See docs/ci.md. No sudo, nothing outside $HOME and the runner _work dir. uv (A2179_CI_UV from ci/run.sh) builds the venv and installs when present.
 set -euo pipefail
 source "$(dirname "$0")/home_path.sh"
 VENV="$(expand_home_path "${A2179_CI_VENV:-${A2179_VENV:-${RUNNER_WORKSPACE:-$PWD/..}/.venv}}")"
 PY="$(expand_home_path "${A2179_CI_PYTHON:-python3}")"
+UV="${A2179_CI_UV:-}"
+# installs go through uv when ci/run.sh found it, else through the venv's pip
+pipi() {
+  if [[ -n "$UV" ]]; then "$UV" pip install --python "$VENV/bin/python" "$@"
+  else "$VENV/bin/python" -m pip install "$@"; fi
+}
+# uv manages python 3.11 (and PY is that 3.11): a venv on any other python is rebuilt
+if [[ -n "$UV" && -x "$VENV/bin/python" ]] && "$PY" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 11))' 2>/dev/null \
+   && ! "$VENV/bin/python" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 11))' 2>/dev/null; then
+  echo "venv $VENV is not python 3.11 and uv manages it: recreating"
+  rm -rf "$VENV"
+fi
 if [[ -x "$VENV/bin/python" ]] && ! "$VENV/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null \
    && "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
   echo "venv $VENV has python < 3.10 and $PY is newer: recreating"
@@ -15,8 +27,12 @@ fi
 if [[ ! -x "$VENV/bin/python" ]]; then
   echo "creating venv $VENV with $("$PY" --version)"
   mkdir -p "$(dirname "$VENV")"
-  "$PY" -m venv "$VENV"
-  "$VENV/bin/python" -m pip install --quiet --upgrade pip
+  if [[ -n "$UV" ]]; then
+    "$UV" venv --python "$PY" "$VENV"
+  else
+    "$PY" -m venv "$VENV"
+    "$VENV/bin/python" -m pip install --quiet --upgrade pip
+  fi
 fi
 sha256() {  # Linux sha256sum, macOS shasum
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -27,7 +43,7 @@ stamp_install() {  # $1 requirements file
   sum="$(sha256 "$req")"
   if [[ "$(cat "$stamp" 2>/dev/null || true)" != "$sum" ]]; then
     echo "pip install -r $req"
-    "$VENV/bin/python" -m pip install --quiet -r "$req"
+    pipi --quiet -r "$req"
     echo "$sum" > "$stamp"
   else
     echo "$req unchanged, skip pip"
@@ -50,11 +66,11 @@ if [[ -n "$TORCH" ]]; then
     echo "installing torch ($TORCH build, $OS $ARCH) into $VENV, once"
     if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
       # last torch with Intel mac wheels, needs numpy 1.x and python <= 3.12
-      "$VENV/bin/python" -m pip install --quiet "torch==2.2.2" "numpy<2"
+      pipi --quiet "torch==2.2.2" "numpy<2"
     elif [[ "$OS" == "Darwin" ]]; then
-      "$VENV/bin/python" -m pip install --quiet "torch>=2.2"   # Apple Silicon: PyPI wheel (CPU + MPS)
+      pipi --quiet "torch>=2.2"   # Apple Silicon: PyPI wheel (CPU + MPS)
     else
-      "$VENV/bin/python" -m pip install --quiet torch --index-url "https://download.pytorch.org/whl/$TORCH"
+      pipi --quiet torch --index-url "https://download.pytorch.org/whl/$TORCH"
     fi
   fi
 fi
@@ -62,7 +78,7 @@ fi
 # request is pending). Pure python wheel, no compiled extensions needed.
 if [[ "${A2179_CI_INSTALL_PYG:-}" == "1" ]] && has torch && ! has torch_geometric; then
   echo "installing torch-geometric into $VENV, once"
-  "$VENV/bin/python" -m pip install --quiet "torch-geometric>=2.5"
+  pipi --quiet "torch-geometric>=2.5"
 fi
 if has torch; then
   stamp_install requirements-embed.txt
