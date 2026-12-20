@@ -53,10 +53,21 @@ EXP031_BASELINES = {
     },
 }
 
+# Cheap backlog first (it fits the 600 s default with a wide margin, smoke run 35.8 s for all six),
+# then the heavy new six, so a job that runs out of the total budget still lands the cheap results.
 DEFAULT_QUEUE = [
-    "H-47", "H-48", "H-49", "H-50", "H-51", "H-52",
     "H-26", "H-28", "H-36", "H-21", "H-29", "H-10",
+    "H-47", "H-48", "H-49", "H-50", "H-51", "H-52",
 ]
+
+# Per-hypothesis timeouts (seconds). H-47..H-52 run 5 folds x 3 repeats on both cases with graph and
+# contrastive models, which on a passively cooled MacBook Air throttles under sustained load, so they
+# get 2400 s each. Everything else keeps the --per-hyp-timeout default (600 s).
+HEAVY_TIMEOUT_S = 2400
+PER_HYP_TIMEOUT_S = {hid: HEAVY_TIMEOUT_S for hid in ("H-47", "H-48", "H-49", "H-50", "H-51", "H-52")}
+
+# A hypothesis is not started when less than this many seconds of the total queue budget are left.
+MIN_START_BUDGET_S = 60
 
 SKIPPED_NON_RUNNABLE = {
     "H-02": "requires human timing of building a brand-new target profile from scratch",
@@ -1489,11 +1500,13 @@ def format_summary_md(summary: dict) -> str:
         f"epochs={summary['protocol']['epochs']}, device={summary['protocol']['device']}",
         f"- Totals: {summary['counts']['ok']} ok, {summary['counts']['failed']} failed, "
         f"{summary['counts']['skipped']} skipped (of {summary['counts']['total']})",
+        f"- Queue wall time: {summary.get('total_elapsed_s', 0.0):.1f} s"
+        + (f" of {summary['protocol']['total_budget_s']} s budget" if summary['protocol'].get('total_budget_s') else ""),
         "- Reference EXP-031 baselines: A2179 mlp_baseline 0.8366 / pyg_sage 0.8571; "
         "de_jobs mlp_baseline 0.8808 / pyg_sage 0.8668",
         "",
-        "| ID | Status | Time (s) | A2179 summary | de_jobs summary | Note / Error |",
-        "|---|---|---:|---|---|---|",
+        "| ID | Status | Time (s) | Timeout (s) | A2179 summary | de_jobs summary | Note / Error |",
+        "|---|---|---:|---:|---|---|---|",
     ]
     for r in summary["results"]:
         hid = r["id"]
@@ -1525,7 +1538,7 @@ def format_summary_md(summary: dict) -> str:
         note = r.get("error", "") or r.get("title", "")
         note = note.replace("\n", " ").replace("|", "/")[:140]
         lines.append(
-            f"| {hid} | {st_str} | {el:.1f} | {_fmt_case(cases.get('a2179_screen'))} | "
+            f"| {hid} | {st_str} | {el:.1f} | {r.get('timeout_s', '-')} | {_fmt_case(cases.get('a2179_screen'))} | "
             f"{_fmt_case(cases.get('de_jobs'))} | {note} |"
         )
     return "\n".join(lines) + "\n"
@@ -1538,16 +1551,38 @@ def run_queue(
     per_hyp_timeout: int = 600,
     in_process: bool = False,
     registry: dict | None = None,
+    per_hyp_timeouts: dict | None = None,
+    total_budget_s: int = 0,
 ) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
+    timeouts = dict(PER_HYP_TIMEOUT_S if per_hyp_timeouts is None else per_hyp_timeouts)
+    q0 = time.time()
     results = []
     for hid in hyp_ids:
-        print(f"[queue] starting {hid} ...", flush=True)
+        hyp_timeout = int(timeouts.get(hid, per_hyp_timeout))
+        if total_budget_s and total_budget_s > 0:
+            left = total_budget_s - (time.time() - q0)
+            if left < MIN_START_BUDGET_S:
+                rec = {
+                    "id": hid,
+                    "status": "skipped",
+                    "elapsed_s": 0.0,
+                    "timeout_s": hyp_timeout,
+                    "error": f"queue budget exhausted ({total_budget_s}s total, {max(left, 0):.0f}s left), not started",
+                }
+                (out_dir / f"{hid}.json").write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
+                results.append(rec)
+                print(f"[queue] skipped {hid}: {rec['error']}", flush=True)
+                continue
+            hyp_timeout = max(1, min(hyp_timeout, int(left)))
+        print(f"[queue] starting {hid} (timeout {hyp_timeout}s) ...", flush=True)
         if in_process:
             rec = run_single(hid, cfg, registry=registry)
+            rec["timeout_s"] = hyp_timeout
             (out_dir / f"{hid}.json").write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
         else:
-            rec = run_single_subprocess(hid, out_dir, cfg, timeout_s=per_hyp_timeout)
+            rec = run_single_subprocess(hid, out_dir, cfg, timeout_s=hyp_timeout)
+            rec["timeout_s"] = hyp_timeout
         results.append(rec)
         print(f"[queue] finished {hid}: status={rec['status']} ({rec.get('elapsed_s', 0)}s)"
               + (f" error={rec.get('error')}" if rec["status"] != "ok" else ""), flush=True)
@@ -1568,6 +1603,8 @@ def run_queue(
             "seed": cfg["seed"],
             "device": cfg["device"],
             "per_hyp_timeout_s": per_hyp_timeout,
+            "per_hyp_timeout_overrides_s": timeouts,
+            "total_budget_s": total_budget_s,
             "sequential": True,
             "fault_tolerant": True,
         },
@@ -1579,6 +1616,7 @@ def run_queue(
         "baselines_exp031": EXP031_BASELINES,
         "skipped_non_runnable": SKIPPED_NON_RUNNABLE,
         "counts": counts,
+        "total_elapsed_s": round(time.time() - q0, 2),
         "results": results,
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -1593,7 +1631,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--only", default="", help="Comma-separated hypothesis IDs (default: full runnable queue)")
     ap.add_argument("--run-one", default="", help="Internal: execute exactly one hypothesis and write <id>.json")
-    ap.add_argument("--per-hyp-timeout", type=int, default=600)
+    ap.add_argument("--per-hyp-timeout", type=int, default=600,
+                    help="Default per-hypothesis timeout; H-47..H-52 use PER_HYP_TIMEOUT_S (2400 s)")
+    ap.add_argument("--total-budget", type=int, default=0,
+                    help="Total queue wall-clock budget in seconds (0 = unlimited); keeps the job under its cap")
     ap.add_argument("--in-process", action="store_true")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--repeats", type=int, default=3)
@@ -1619,7 +1660,8 @@ def main(argv=None) -> int:
         return 0 if rec["status"] == "ok" else 1
 
     hyp_ids = [h.strip() for h in args.only.split(",") if h.strip()] if args.only else list(DEFAULT_QUEUE)
-    run_queue(hyp_ids, args.out, cfg, per_hyp_timeout=args.per_hyp_timeout, in_process=args.in_process)
+    run_queue(hyp_ids, args.out, cfg, per_hyp_timeout=args.per_hyp_timeout, in_process=args.in_process,
+              total_budget_s=args.total_budget)
     return 0
 
 

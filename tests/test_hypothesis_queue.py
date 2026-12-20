@@ -59,6 +59,40 @@ class HypothesisQueueTests(unittest.TestCase):
             self.assertIn("H-B", md)
             self.assertIn("simulated OOM", md)
 
+    def test_heavy_timeouts_order_and_total_budget(self):
+        for hid in ("H-47", "H-48", "H-49", "H-50", "H-51", "H-52"):
+            self.assertEqual(HQ.PER_HYP_TIMEOUT_S[hid], 2400)
+        self.assertNotIn("H-26", HQ.PER_HYP_TIMEOUT_S)
+        # cheap backlog runs before the heavy six
+        self.assertEqual(HQ.DEFAULT_QUEUE[:6], ["H-26", "H-28", "H-36", "H-21", "H-29", "H-10"])
+
+        reg = {
+            "H-A": lambda cfg: {"id": "H-A", "title": "a", "cases": {}},
+            "H-B": lambda cfg: {"id": "H-B", "title": "b", "cases": {}},
+        }
+        cfg = {"folds": 3, "repeats": 1, "epochs": 5, "hidden": 16, "seed": 42, "device": "cpu"}
+        with tempfile.TemporaryDirectory() as d:
+            out_dir = Path(d)
+            s = HQ.run_queue(["H-A", "H-B"], out_dir, cfg, per_hyp_timeout=600, in_process=True, registry=reg,
+                             per_hyp_timeouts={"H-B": 2400})
+            by_id = {r["id"]: r for r in s["results"]}
+            self.assertEqual(by_id["H-A"]["timeout_s"], 600)
+            self.assertEqual(by_id["H-B"]["timeout_s"], 2400)
+            self.assertIn("total_elapsed_s", s)
+            md = (out_dir / "summary.md").read_text(encoding="utf-8")
+            self.assertIn("Timeout (s)", md)
+            self.assertIn("Queue wall time", md)
+
+            # budget below the start threshold: nothing starts, everything is skipped with a reason
+            s2 = HQ.run_queue(["H-A", "H-B"], out_dir, cfg, in_process=True, registry=reg, total_budget_s=30)
+            self.assertEqual(s2["counts"]["skipped"], 2)
+            self.assertIn("budget exhausted", s2["results"][0]["error"])
+            # budget clips the per-hypothesis timeout to what is left
+            s3 = HQ.run_queue(["H-B"], out_dir, cfg, in_process=True, registry=reg,
+                              per_hyp_timeouts={"H-B": 2400}, total_budget_s=900)
+            self.assertLessEqual(s3["results"][0]["timeout_s"], 900)
+            self.assertEqual(s3["protocol"]["total_budget_s"], 900)
+
     def test_subprocess_isolation_handles_unknown_and_real_hypothesis(self):
         cfg = {"folds": 5, "repeats": 1, "epochs": 5, "hidden": 16, "seed": 42, "device": "cpu"}
         with tempfile.TemporaryDirectory() as d:
