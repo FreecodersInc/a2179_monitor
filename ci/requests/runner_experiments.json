@@ -1,4 +1,7 @@
 {
- "id": "exp030-all-embedders-cv-2026-11-21-v2",
- "steps": ["exp030"]
+ "id": "gnn-pyg-2026-12-20",
+ "why": "PyTorch Geometric GNN (GCN, SAGE, GAT on a kNN listing graph) vs the embedder baselines, same grouped 5-fold CV, on the air runner",
+ "steps": [
+  "gnn"
+ ]
 }

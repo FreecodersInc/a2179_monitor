@@ -312,7 +312,8 @@ def liveness_step(py, out: Path, T, req):
     return rec
 
 
-RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "rerank_jobs": "rerank_jobs.json", "exp028": "exp028.json", "exp029": "exp029_h11.json"}
+RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "rerank_jobs": "rerank_jobs.json", "exp028": "exp028.json", "exp029": "exp029_h11.json",
+              "gnn": "gnn_report.json"}
 
 
 def runner_request(root=ROOT):
@@ -359,6 +360,14 @@ def runner_steps(py, out: Path, T, req, dense):
             rec = run("runner_exp[exp029]", [py, "eval/exp029_h11.py", "--out", str(d)], min(T, 1800),
                       env={"HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
                            "CUDA_VISIBLE_DEVICES": None, "A2179_CI_DEVICE": "cuda", "A2179_DEVICE": "cuda"})
+        elif s == "gnn":
+            # PyG GNN (GCN / SAGE / GAT on a kNN listing graph) vs the embedder baselines, same grouped
+            # CV as eval/nested_cv.py. CPU, offline: dense scores come from results/, nothing is embedded.
+            rec = run("runner_exp[gnn]", [py, "eval/gnn_experiment.py", "--out", str(d), "--device", "cpu"],
+                      min(max(T, 1800), 3600), env={"CUDA_VISIBLE_DEVICES": ""})
+            gmd = d / "gnn_report.md"
+            if gmd.is_file():
+                print(gmd.read_text(encoding="utf-8"), flush=True)
         else:
             # the only download outside setup: eval/rerank_jobs.py checks the summed file size (Hub
             # metadata) against 50 MiB first and writes blocked instead of downloading when over
