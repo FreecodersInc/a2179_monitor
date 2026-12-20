@@ -207,7 +207,10 @@
    "Cover hard shell za MacBook Air 13 2020"
   ]
  },
- "probe": {"positive": "LCD ekran za MacBook Air A2179 2020", "negative": "Futrola za MacBook Air A2179"},
+ "probe": {
+  "positive": "LCD ekran za MacBook Air A2179 2020",
+  "negative": "Futrola za MacBook Air A2179"
+ },
  "defaults": {
   "target_usd": 20.0,
   "accept_a1932": true,
@@ -246,7 +249,12 @@
   }
  },
  "eval": {
-  "data": "eval/labeled.jsonl",
-  "operating_point": {"min_recall": 1.0, "_note": "monitor rule: every positive kept on the training part (ADR-0020)"}
+  "data": "datasets/a2179_screen/labeled.jsonl",
+  "operating_point": {
+   "min_recall": 1.0,
+   "_note": "monitor rule: every positive kept on the training part (ADR-0020)"
+  },
+  "holdout": "datasets/a2179_screen/holdout.jsonl",
+  "dense_scores_dir": "datasets/a2179_screen/dense_scores"
  }
 }

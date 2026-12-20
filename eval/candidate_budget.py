@@ -21,9 +21,9 @@ def collect(a, b, k):
 
 
 def main():
-    rows = [json.loads(l) for l in (ROOT / "eval" / "labeled.jsonl").read_text().splitlines()]
+    rows = [json.loads(l) for l in (ROOT / "datasets" / "a2179_screen" / "labeled.jsonl").read_text().splitlines()]
     rows = [r for r in rows if not str(r.get("source", "")).startswith("synth")]
-    dense = {r["id"]: r["pos"] - r["neg"] for r in map(json.loads, (ROOT / "results" / "2026-11-20_a43706f" / "dense_scores.jsonl").read_text().splitlines())}
+    dense = {r["id"]: r["pos"] - r["neg"] for r in map(json.loads, (ROOT / "datasets" / "a2179_screen" / "dense_scores" / "dense_scores.jsonl").read_text().splitlines())}
     sim = TfidfSim()
     lexical = {r["id"]: (lambda p, n: p - n)(*sim.score(f"{r['title']} {r.get('snippet', '')}")) for r in rows}
     a = sorted([r["id"] for r in rows], key=lambda i: -lexical[i])

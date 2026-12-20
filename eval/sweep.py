@@ -464,7 +464,7 @@ def main(argv=None):
     ap.add_argument("--target", default=os.environ.get("A2179_TARGET") or DEFAULT_TARGET,
                     help="profile in targets/: rules, prototypes, features and the labeled set")
     ap.add_argument("--data", default=None, help="labeled JSONL (default: the target's labeled set)")
-    ap.add_argument("--dense-scores", default=str(ROOT / "eval" / "dense_scores.jsonl"))
+    ap.add_argument("--dense-scores", default=str(ROOT / "datasets" / "a2179_screen" / "dense_scores" / "dense_scores.jsonl"))
     ap.add_argument("--compute-dense", action="store_true")
     ap.add_argument("--model", default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
     ap.add_argument("--out", default=str(ROOT / "reports" / f"sweep_{DATE}.json"))

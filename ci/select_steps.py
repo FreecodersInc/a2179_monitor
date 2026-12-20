@@ -24,9 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = re.compile(r"^(docs/|experiments/|work/|reports/|results/)|\.md$")
 SHARED = re.compile(r"^(a2179/|ci/|monitor\.py$|requirements|targets/|tests/helpers\.py$|tests/__init__\.py$|"
-                    r"tests/fixtures/|eval/(run_eval|sweep|plots)\.py$|eval/embedders\.json$|eval/labeled\.jsonl$)")
+                    r"tests/fixtures/|eval/(run_eval|sweep|plots)\.py$|eval/embedders\.json$|"
+                    r"eval/labeled\.jsonl$|datasets/a2179_screen/(labeled|holdout)\.jsonl$)")
 # experiment steps a touched path asks for (targeted mode)
-STEPS = [(re.compile(r"^eval/de_jobs/|^eval/jobs_label\.py$"), {"targets", "review"}),
+STEPS = [(re.compile(r"^(eval|datasets)/de_jobs/|^eval/jobs_label\.py$"), {"targets", "review"}),
          (re.compile(r"^eval/(review_run)\.py$"), {"review"}),
          (re.compile(r"^eval/(candidates_.*|enrich\.py)"), {"eval", "sweep", "plots"})]
 
