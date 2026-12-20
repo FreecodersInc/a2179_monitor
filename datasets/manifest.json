@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "datasets": [
+    {
+      "target": "a2179_screen",
+      "role": "labeled",
+      "path": "datasets/a2179_screen/labeled.jsonl",
+      "aliases": [
+        "eval/labeled.jsonl"
+      ],
+      "notes": "Main train/eval set (430 listings: 48 positives = 17 real + 31 synthetic).",
+      "rows": 430,
+      "positives": 48,
+      "sha256": "f0248ee0b1dce32e0f794b0117f2e9b2fbabeadea925ba63ee2ec6c6f240abda"
+    },
+    {
+      "target": "a2179_screen",
+      "role": "holdout",
+      "path": "datasets/a2179_screen/holdout.jsonl",
+      "aliases": [
+        "eval/holdout/fresh_2026-11-20.jsonl",
+        "eval/holdout/fresh_2026-11-20_wide.jsonl",
+        "eval/holdout/fresh_2026-11-21.jsonl"
+      ],
+      "notes": "Unified post-freeze KP holdout deduplicated by key/url with batch tag.",
+      "rows": 85,
+      "positives": 6,
+      "sha256": "9c439138b8ecb20a2628933f73548d0f84fefcbb38d77aef42a06b63518c287c"
+    },
+    {
+      "target": "a2179_screen",
+      "role": "unlabeled_pool",
+      "path": "datasets/a2179_screen/unlabeled_pool.jsonl",
+      "aliases": [],
+      "notes": "Deduplicated unlabeled KP daily candidates not present in labeled or holdout.",
+      "rows": 31,
+      "positives": 1,
+      "sha256": "d7a818f37af30f13c1098b4399f7856f1d75259c3a222bf27ddec245bd76385a"
+    },
+    {
+      "target": "de_jobs",
+      "role": "labeled",
+      "path": "datasets/de_jobs/labeled.jsonl",
+      "aliases": [
+        "eval/de_jobs/labeled.jsonl"
+      ],
+      "notes": "Main train/eval set (462 vacancies: 213 E+S positives, labeler=bot, ADR-0024).",
+      "rows": 462,
+      "positives": 213,
+      "sha256": "42b236a019257499bebba8f7aed95d212a6a024d7b1e2285fa4ba216477617a7"
+    },
+    {
+      "target": "de_jobs",
+      "role": "holdout",
+      "path": "datasets/de_jobs/holdout.jsonl",
+      "aliases": [
+        "eval/de_jobs/batch3.jsonl"
+      ],
+      "notes": "Fresh batch 3 holdout (150 vacancies, ESCI-labeled, EXP-011/EXP-022/EXP-030).",
+      "rows": 150,
+      "positives": null,
+      "sha256": "e4fa84ce863ff07ce196006c73aa7bf445a4a29b999186c7482ddfbcf45b1810"
+    }
+  ],
+  "dense_scores": {
+    "a2179_screen": [
+      {
+        "model": "minilm",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores.jsonl",
+        "rows": 430,
+        "sha256": "bdc667527a583f6d848c55acd1c60752baf86b7ee27d6a6d0520e2e3e5cc2667"
+      },
+      {
+        "model": "bge-base-en",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_bge-base-en.jsonl",
+        "rows": 430,
+        "sha256": "70a1f80983b21bc771982c3e590e3432ff9267d7e3e2ae26ad00415c1fd26eb5"
+      },
+      {
+        "model": "bge-m3",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_bge-m3.jsonl",
+        "rows": 430,
+        "sha256": "7fa9224042aaf409ce293236b4baa1e969b84712eca139ea1e7d0671acdf573c"
+      },
+      {
+        "model": "e5-base-en",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-base-en.jsonl",
+        "rows": 430,
+        "sha256": "f0a09e7ac151394325ae723d42b1d20584a8be9c354b7cb2ef5fd416f5668f31"
+      },
+      {
+        "model": "e5-base-noprefix",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-base-noprefix.jsonl",
+        "rows": 430,
+        "sha256": "d34309f6badd6beef6a28cb09848ccea03482342e5900fd37d25a4d9f184c01b"
+      },
+      {
+        "model": "e5-base-qp",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-base-qp.jsonl",
+        "rows": 430,
+        "sha256": "5c1222e9cfdafd3f21b150f6f0beb0e9297bc16365ec21ace54c3909550a6bb6"
+      },
+      {
+        "model": "e5-base",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-base.jsonl",
+        "rows": 430,
+        "sha256": "e09b75c4a9dd3b5d0de6c8b11ef01c4976f1111cce385d63e975409d17cfe1bc"
+      },
+      {
+        "model": "e5-large-instruct",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-large-instruct.jsonl",
+        "rows": 430,
+        "sha256": "3ffe9c92ba365a6f9bdad2757fab0cbb18913287a69cdf7e8b5cbd731d905487"
+      },
+      {
+        "model": "e5-large",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-large.jsonl",
+        "rows": 430,
+        "sha256": "dbbd8d9243fee7dd7b3eb57b532e888614dc55f854e14e3f55b0cac00507bd59"
+      },
+      {
+        "model": "e5-small",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_e5-small.jsonl",
+        "rows": 430,
+        "sha256": "b3d340d54dbcd2237d8df001a1e648ae1658ec27cbe5ee8452e671694a43981a"
+      },
+      {
+        "model": "labse",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_labse.jsonl",
+        "rows": 430,
+        "sha256": "37e8f6889b632c87227c69db942376fdc004cbe5b0303993129211777d734c1e"
+      },
+      {
+        "model": "mpnet",
+        "path": "datasets/a2179_screen/dense_scores/dense_scores_mpnet.jsonl",
+        "rows": 430,
+        "sha256": "398e446b0a6f999a6fcdc7f404d00ebb75f5065107ace385778a8165b61653b3"
+      }
+    ],
+    "de_jobs": [
+      {
+        "model": "minilm",
+        "path": "datasets/de_jobs/dense_scores/dense_scores.jsonl",
+        "rows": 462,
+        "sha256": "44f1c11f81bdc4434264b519c953872b398d4ee5326097077ff8764f34e592ad"
+      },
+      {
+        "model": "bge-base-en",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_bge-base-en.jsonl",
+        "rows": 462,
+        "sha256": "998637117a675f1c775dfcfbe49be93da35ba7cdc55a91ee4f8746b982094ed7"
+      },
+      {
+        "model": "bge-m3",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_bge-m3.jsonl",
+        "rows": 462,
+        "sha256": "fe7533e2715c86981c94703a7e9852535d7eaa6a15f6c04ae8e206f681a35c35"
+      },
+      {
+        "model": "e5-base-en",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-base-en.jsonl",
+        "rows": 462,
+        "sha256": "f3cbe3d2bda1036e498d29f2ef483498e8f744ddc9f60f36ffe849ab6b187c51"
+      },
+      {
+        "model": "e5-base-noprefix",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-base-noprefix.jsonl",
+        "rows": 462,
+        "sha256": "243745a0adfd411aa3417fc1d9edea61157ee4e61c42261f624adc9507e4d1b5"
+      },
+      {
+        "model": "e5-base-qp",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-base-qp.jsonl",
+        "rows": 462,
+        "sha256": "f25515fc77121ff61c51aea58cd8319b17277959705dc2abeaeaaed616d0f341"
+      },
+      {
+        "model": "e5-base",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-base.jsonl",
+        "rows": 462,
+        "sha256": "b08a5d019529e544788514ae62cca74ba7b5d1626c6399cfef70aba17fd59c6e"
+      },
+      {
+        "model": "e5-large-instruct",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-large-instruct.jsonl",
+        "rows": 462,
+        "sha256": "50e39d60172408e2309ce854dfacb35788e53690ae33b33b3fe5ac21a81500fb"
+      },
+      {
+        "model": "e5-large",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-large.jsonl",
+        "rows": 462,
+        "sha256": "cff2f0b990be0c542ee5e942e6e57feb424563cf47e586453dfb7c445401c6e6"
+      },
+      {
+        "model": "e5-small",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_e5-small.jsonl",
+        "rows": 462,
+        "sha256": "cc5d628f74bcaa6a262e8d92513b97cb3211eaa7707fbc0f9fc1b971eb2cc177"
+      },
+      {
+        "model": "labse",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_labse.jsonl",
+        "rows": 462,
+        "sha256": "158ebb6d4cda7b7e4d7cc4cca8022be489220d909194dac18053888bc552a757"
+      },
+      {
+        "model": "mpnet",
+        "path": "datasets/de_jobs/dense_scores/dense_scores_mpnet.jsonl",
+        "rows": 462,
+        "sha256": "69bfe612e492d68a985dba2d938e6f57424555025e75282e52666563ac114eef"
+      }
+    ]
+  }
+}

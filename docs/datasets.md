@@ -1,45 +1,48 @@
-# Датасеты проекта: инвентарь и план генерализации
+# Датасеты проекта: текущая раскладка и работа с данными
 
-Этот файл описывает, где сейчас лежат данные проекта `a2179_monitor`, почему копятся дубли и как предлагается привести раскладку к единому виду без поломки CI и тестов.
+Все датасеты и кэши dense-скоров проекта `a2179_monitor` сведены в единую симметричную структуру `datasets/<target>/` с машиночитаемым реестром `datasets/manifest.json`. Для обратной совместимости со старыми командами и документацией в `eval/` сохранены переходные симлинки.
 
-## 1. Текущий инвентарь (состояние на 2026-12-20)
+## 1. Текущая раскладка (`datasets/`)
 
-| Цель (`target`) | Роль | Путь | Строк | Позитивов | Разметчик / статус |
-|---|---|---|---:|---:|---|
-| `a2179_screen` | основной train/eval | `eval/labeled.jsonl` | 430 | 48 (17 реальных + 31 синт.) | `labeler: bot` + ручная сверка |
-| `a2179_screen` | holdout (свежие лоты) | `eval/holdout/fresh_2026-11-20.jsonl` | 13 | — | свежие KP после заморозки (вместе с wide и 11-21: 85 лотов, 6 pos) |
-| `a2179_screen` | holdout (wide) | `eval/holdout/fresh_2026-11-20_wide.jsonl` | 64 | — | см. `EXP-015` / `T-023` |
-| `a2179_screen` | holdout (11-21) | `eval/holdout/fresh_2026-11-21.jsonl` | 8 | 0 | 8 лотов, все негативы |
-| `a2179_screen` | сырые кандидаты 2026-11-19 | `eval/candidates_2026-11-19.jsonl` | 331 | — | используется как дефолт в `eval/review_run.py` |
-| `a2179_screen` | свежие сборы KP (CI) | `results/*/reports/kp_daily/<date>/candidates.jsonl` | — | не размечены | 4 даты: `2026-11-20`, `11-21`, `11-22`, `12-20` (28 кандидатов, 22 новых к holdout) |
-| `a2179_screen` | кэш dense-скоров (fallback) | `eval/dense_scores{,_e5-small,_mpnet}.jsonl` | 430 × 3 | — | fallback для `eval/sweep.py` и `eval/gnn_experiment.py` |
-| `de_jobs` | основной train/eval | `eval/de_jobs/labeled.jsonl` | 462 | 213 (91 E + 122 S) | `labeler: bot` (ADR-0024) |
-| `de_jobs` | свежий holdout (batch 3) | `eval/de_jobs/batch3.jsonl` | 150 | — | `EXP-011` / `EXP-022` / `EXP-030` |
-| `de_jobs` | промежуточная разметка | `eval/de_jobs/{to_label.csv,to_label_strata.json,uncertain*.md}` | 350 | — | артефакты пачек 1–2 (ADR-0024, `EXP-005`) |
+| Цель (`target`) | Роль | Канонический путь | Строк | Позитивов | Переходный алиас в `eval/` | Примечание |
+|---|---|---|---:|---:|---|---|
+| `a2179_screen` | `labeled` | `datasets/a2179_screen/labeled.jsonl` | 430 | 48 (17 реальных + 31 синт.) | `eval/labeled.jsonl` (symlink) | основной train/eval |
+| `a2179_screen` | `holdout` | `datasets/a2179_screen/holdout.jsonl` | 85 | 6 | `eval/holdout/fresh_2026-11-20{,_wide}.jsonl`, `fresh_2026-11-21.jsonl` | единый дедуплицированный holdout по `key`/`url` с полем `batch` |
+| `a2179_screen` | `unlabeled_pool` | `datasets/a2179_screen/unlabeled_pool.jsonl` | 31 | — | — | дедуплицированный пул новых лотов из `kp_daily/*/candidates.jsonl` (исключены уже известные из `labeled` и `holdout`) |
+| `a2179_screen` | `dense_scores` | `datasets/a2179_screen/dense_scores/dense_scores*.jsonl` | 430 × 12 моделей | — | `eval/dense_scores{,_e5-small,_mpnet}.jsonl` (symlinks) | 1 каноническая копия на модель (MiniLM, mpnet, e5-*, bge-*, labse) |
+| `de_jobs` | `labeled` | `datasets/de_jobs/labeled.jsonl` | 462 | 213 (91 E + 122 S) | `eval/de_jobs/labeled.jsonl` (symlink) | основной train/eval (`labeler: bot`, ADR-0024) |
+| `de_jobs` | `holdout` | `datasets/de_jobs/holdout.jsonl` | 150 | — (ESCI) | `eval/de_jobs/batch3.jsonl` (symlink) | свежий holdout batch 3 (`EXP-011` / `EXP-022` / `EXP-030`) |
+| `de_jobs` | `dense_scores` | `datasets/de_jobs/dense_scores/dense_scores*.jsonl` | 462 × 12 моделей | — | — | 1 каноническая копия на модель |
 
-## 2. Где сейчас копятся повторы и мусор
+Промежуточные артефакты разметки пачек 1–2 для `de_jobs` (`to_label.csv`, `to_label_strata.json`, `uncertain*.md`, `batch3_strata.json`) и исходные сырые кандидаты `eval/candidates_2026-11-19.jsonl` оставлены в `eval/` как исторические файлы.
 
-1. **Свежие сборы A2179 размазаны по `eval/holdout/` и `results/*/reports/{kp_daily,fresh_a2179}/`**:
-   - каждый ежедневный сбор KP кладёт `candidates.jsonl` в папку конкретного CI-коммита под `results/<date>_<sha>/reports/kp_daily/<date>/`;
-   - без единого дедуплицированного пула одни и те же объявления (по `key` / `url`) пересчитываются и сравниваются вручную при каждой проверке `T-023` / `H-31`.
-2. **Дублирование `results/` (46 папок, ~139 MB в git)**:
-   - на каждый пуш CI коммитил полный набор PNG-графиков и `dense_scores*.jsonl` (~2–4 MB на запуск), даже если сами датасеты и эмбеддеры не менялись;
-   - `eval/gnn_experiment.py` ищет `dense_scores*.jsonl` сканированием всех `results/*/`, а `ci/run_experiments.py` проверяет выполненные запросы через `results/*/reports/...`, поэтому просто удалить старые папки нельзя без правки этих путей.
-3. **Несимметричная структура целей**:
-   - `a2179_screen` лежит прямо в корне `eval/` (`eval/labeled.jsonl`, `eval/holdout/`), а `de_jobs` — в подпапке `eval/de_jobs/`.
+## 2. Реестр `datasets/manifest.json`
 
-## 3. Предлагаемый план генерализации (на согласование)
+`datasets/manifest.json` хранит единый индекс всех канонических датасетов и dense-скоров:
+- `datasets[]`: `target`, `role`, `path`, `aliases`, `rows`, `positives`, `sha256`, `notes`;
+- `dense_scores.<target>[]`: `model`, `path`, `rows`, `sha256`.
 
-Чтобы не ломать текущие скрипты, CI и 372 теста вслепую, рефакторинг лучше сделать в 3 небольших шага после согласования:
+Целостность реестра проверяется тестом `tests/test_datasets.py` (совпадение числа строк, `sha256` и наличие алиасов).
 
-1. **Единая раскладка `datasets/<target>/` + реестр `datasets/manifest.json`**:
-   - `datasets/a2179_screen/labeled.jsonl` (из `eval/labeled.jsonl`)
-   - `datasets/a2179_screen/holdout.jsonl` (единый дедуплицированный по `key`/`url` файл из `eval/holdout/*.jsonl` + свежих `kp_daily` с полем `batch`)
-   - `datasets/de_jobs/labeled.jsonl` (из `eval/de_jobs/labeled.jsonl`)
-   - `datasets/de_jobs/holdout.jsonl` (из `eval/de_jobs/batch3.jsonl`)
-   - `datasets/manifest.json` с путями, версиями и счётчиками строк/позитивов; в `eval/` на переходный период оставить тонкий резолвер путей (или симлинки/алиасы), чтобы старые команды не сломались.
-2. **Утилита дедупликации свежих сборов (`eval/dataset_sync.py` или команда в `eval/enrich.py`)**:
-   - принимает `kp_daily/*/candidates.jsonl`, отбрасывает уже известные `key`/`url` из `labeled.jsonl` и `holdout.jsonl`, и дописывает только реально новые объявления в `datasets/a2179_screen/unlabeled_pool.jsonl` (вместо накопления дублей по разным коммитам `results/`).
-3. **Чистка `results/` и вынос кэша эмбеддеров**:
-   - вынести канонические `dense_scores*.jsonl` в `datasets/<target>/dense_scores/` (1 копия на модель вместо ~45 копий в `results/`);
-   - оставить в `results/` только прогоны, на которые ссылаются `experiments/EXP-*.md` и `ci/run_experiments.py` (плюс последний зелёный прогон), а промежуточные одинаковые PNG/json-снимки ноября 2026 удалить из HEAD (история останется в git).
+## 3. Синхронизация свежих кандидатов (`eval/dataset_sync.py`)
+
+Скрипт `eval/dataset_sync.py` сворачивает ежедневные сборы `results/*/reports/kp_daily/*/candidates.jsonl` в единый пул `datasets/a2179_screen/unlabeled_pool.jsonl` и обновляет `datasets/manifest.json`:
+
+```bash
+python3 eval/dataset_sync.py                 # дописать новые лоты из kp_daily и обновить manifest.json
+python3 eval/dataset_sync.py --manifest-only # только пересобрать datasets/manifest.json
+```
+
+Правила дедупликации:
+- сопоставление по `key` и нормализованному `url` (без хвостового `/`);
+- любые объявления, уже присутствующие в `labeled.jsonl` или `holdout.jsonl`, пропускаются;
+- повторные появления в новых днях не создают дубли, а обновляют `seen_dates`, `first_seen`, `last_seen` и `seen_count`;
+- повторный запуск идемпотентен.
+
+При первом свёртывании 4 ежедневных сборов (`2026-11-20`, `11-21`, `11-22`, `12-20`): из 90 сырых строк 23 совпали с уже известными лотами из `holdout.jsonl`, 36 оказались междневными дублями, в `unlabeled_pool.jsonl` попала 31 уникальная новая запись.
+
+## 4. Кэш эмбеддингов и расчистка `results/`
+
+- Канонические `dense_scores*.jsonl` (12 моделей на цель, всего 24 файла) перенесены в `datasets/<target>/dense_scores/`.
+- `targets/<name>.json`, `a2179/target.py` (`eval_data_path`, `dense_scores_dir`), `eval/gnn_experiment.py` (`find_dense_files`), `eval/sweep.py`, `eval/candidate_budget.py`, `eval/exp030_cv_ensemble.py` и `ci/select_steps.py` читают канонические пути в `datasets/` в первую очередь.
+- Из `results/` удалены 14 несвязанных промежуточных прогонов ноября 2026 и все 425 дублирующих копий `dense_scores*.jsonl` (~42.3 MiB; полная история сохранена в git). Оставлены 33 прогона, на которые ссылаются `experiments/EXP-*.md`, `work/T-*.md`, `reports/PROJECT_REPORT.md` и `ci/requests/*.json`, плюс последний зелёный прогон на `main`.
