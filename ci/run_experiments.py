@@ -313,7 +313,7 @@ def liveness_step(py, out: Path, T, req):
 
 
 RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "rerank_jobs": "rerank_jobs.json", "exp028": "exp028.json", "exp029": "exp029_h11.json",
-              "gnn": "gnn_report.json"}
+              "gnn": "gnn_report.json", "gnn_de_jobs": "de_jobs/gnn_report.json"}
 
 
 def runner_request(root=ROOT):
@@ -366,6 +366,15 @@ def runner_steps(py, out: Path, T, req, dense):
             rec = run("runner_exp[gnn]", [py, "eval/gnn_experiment.py", "--out", str(d), "--device", "cpu"],
                       min(max(T, 1800), 3600), env={"CUDA_VISIBLE_DEVICES": ""})
             gmd = d / "gnn_report.md"
+            if gmd.is_file():
+                print(gmd.read_text(encoding="utf-8"), flush=True)
+        elif s == "gnn_de_jobs":
+            # Second-case PyG GNN (GCN / SAGE / GAT on kNN graph) vs embedder baselines on de_jobs.
+            d_jobs = d / "de_jobs"
+            rec = run("runner_exp[gnn_de_jobs]",
+                      [py, "eval/gnn_experiment.py", "--target", "de_jobs", "--out", str(d_jobs), "--device", "cpu"],
+                      min(max(T, 1800), 3600), env={"CUDA_VISIBLE_DEVICES": ""})
+            gmd = d_jobs / "gnn_report.md"
             if gmd.is_file():
                 print(gmd.read_text(encoding="utf-8"), flush=True)
         else:

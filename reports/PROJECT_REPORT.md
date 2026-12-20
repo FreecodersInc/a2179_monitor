@@ -109,7 +109,7 @@
 
 ## 5. Гипотезы
 <!-- status:begin (eval/status_check.py --write) -->
-Проверено 24 гипотез из 45: accepted 5, refuted 12, mixed 1, partial 4, inconclusive 2. Не проверены (waiting 11, blocked 9, proposed 1): H-02, H-05, H-07, H-09, H-10, H-11, H-18, H-20, H-21, H-22, H-25, H-26, H-28, H-29, H-31, H-32, H-36, H-38, H-40, H-41, H-42, условия в [`work/STATUS.md`](../work/STATUS.md).
+Проверено 24 гипотез из 46: accepted 5, refuted 12, mixed 1, partial 4, inconclusive 2. Не проверены (waiting 12, blocked 9, proposed 1): H-02, H-05, H-07, H-09, H-10, H-11, H-18, H-20, H-21, H-22, H-25, H-26, H-28, H-29, H-31, H-32, H-36, H-38, H-40, H-41, H-42, H-46, условия в [`work/STATUS.md`](../work/STATUS.md).
 
 | id | статус | вывод | что меняет в приложении |
 |---|---|---|---|

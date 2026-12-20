@@ -1,7 +1,8 @@
 {
  "id": "gnn-pyg-2026-12-20",
- "why": "PyTorch Geometric GNN (GCN, SAGE, GAT on a kNN listing graph) vs the embedder baselines, same grouped 5-fold CV, on the air runner",
+ "why": "PyTorch Geometric GNN (GCN, SAGE, GAT on a kNN similarity graph) vs MLP and embedder baselines, same grouped 5-fold CV, on both A2179 and de_jobs on the air runner",
  "steps": [
-  "gnn"
+  "gnn",
+  "gnn_de_jobs"
  ]
 }

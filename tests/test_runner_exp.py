@@ -156,5 +156,34 @@ class Exp029DryRun(unittest.TestCase):
             self.assertNotIn("ekran za macbook", blob)
 
 
+
+class GnnRunnerSteps(unittest.TestCase):
+    def test_gnn_de_jobs_one_shot_alongside_gnn(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"A2179_CI_RUNNER_EXP": "auto"}):
+            p = Path(d) / "ci" / "requests"
+            p.mkdir(parents=True)
+            (p / "runner_experiments.json").write_text(
+                json.dumps({"id": "gnn-v1", "steps": ["gnn", "gnn_de_jobs"]})
+            )
+            self.assertEqual(R.runner_request(d)["steps"], ["gnn", "gnn_de_jobs"])
+            done = Path(d) / "results" / "x" / "reports" / "runner_exp" / "gnn-v1"
+            done.mkdir(parents=True)
+            (done / "gnn_report.json").write_text("{}")
+            self.assertEqual(R.runner_request(d)["steps"], ["gnn_de_jobs"])
+            (done / "de_jobs").mkdir()
+            (done / "de_jobs" / "gnn_report.json").write_text("{}")
+            self.assertIsNone(R.runner_request(d))
+
+    def test_gnn_de_jobs_step_invokes_target_de_jobs(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(R, "run", return_value={"ok": True, "exit_code": 0}) as run:
+            R.runner_steps("python", Path(d), 60, {"id": "gnn-v1", "steps": ["gnn_de_jobs"]}, dense=True)
+            self.assertEqual(run.call_count, 1)
+            name, cmd = run.call_args.args[0], run.call_args.args[1]
+            self.assertEqual(name, "runner_exp[gnn_de_jobs]")
+            self.assertIn("eval/gnn_experiment.py", cmd)
+            self.assertEqual(cmd[cmd.index("--target") + 1], "de_jobs")
+            self.assertTrue(cmd[cmd.index("--out") + 1].endswith("/de_jobs"))
+            self.assertEqual(run.call_args.kwargs["env"].get("CUDA_VISIBLE_DEVICES"), "")
+
 if __name__ == "__main__":
     unittest.main()
