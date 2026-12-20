@@ -382,10 +382,13 @@ def runner_steps(py, out: Path, T, req, dense):
             # Sequential, fault-tolerant hypothesis queue (H-47..H-52 + runnable backlog) on both cases.
             # Runs one hypothesis per isolated subprocess, catches failures/timeouts, and writes ONE summary.
             d_hq = d / "hypothesis_queue"
+            # Old backlog 600 s each, H-47..H-52 2400 s each (PER_HYP_TIMEOUT_S). The whole queue gets
+            # 9000 s so it stops cleanly and still writes summary + results inside the 180 min job cap
+            # (timeout-minutes in the workflow YAML); the step itself is cut at 9600 s as a last resort.
             rec = run("runner_exp[hypothesis_queue]",
                       [py, "eval/hypothesis_queue.py", "--out", str(d_hq), "--device", "cpu",
-                       "--per-hyp-timeout", "600"],
-                      min(max(T, 5400), 7200), env={"CUDA_VISIBLE_DEVICES": ""})
+                       "--per-hyp-timeout", "600", "--total-budget", "9000"],
+                      9600, env={"CUDA_VISIBLE_DEVICES": ""})
             smd = d_hq / "summary.md"
             if smd.is_file():
                 print(smd.read_text(encoding="utf-8"), flush=True)
