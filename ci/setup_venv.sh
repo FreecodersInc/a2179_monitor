@@ -13,9 +13,13 @@ if [[ ! -x "$VENV/bin/python" ]]; then
   "$PY" -m venv "$VENV"
   "$VENV/bin/python" -m pip install --quiet --upgrade pip
 fi
+sha256() {  # Linux sha256sum, macOS shasum
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+OS="$(uname -s)" ARCH="$(uname -m)"
 stamp_install() {  # $1 requirements file
   local req="$1" stamp="$VENV/.stamp_$(basename "$1")" sum
-  sum="$(sha256sum "$req" | cut -d' ' -f1)"
+  sum="$(sha256 "$req")"
   if [[ "$(cat "$stamp" 2>/dev/null || true)" != "$sum" ]]; then
     echo "pip install -r $req"
     "$VENV/bin/python" -m pip install --quiet -r "$req"
@@ -38,9 +42,22 @@ if [[ -n "$TORCH" ]]; then
   if has torch; then
     echo "torch already in $VENV, A2179_CI_INSTALL_TORCH ignored"
   else
-    echo "installing torch ($TORCH build) into $VENV, a few GB, once"
-    "$VENV/bin/python" -m pip install --quiet torch --index-url "https://download.pytorch.org/whl/$TORCH"
+    echo "installing torch ($TORCH build, $OS $ARCH) into $VENV, once"
+    if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
+      # last torch with Intel mac wheels, needs numpy 1.x and python <= 3.12
+      "$VENV/bin/python" -m pip install --quiet "torch==2.2.2" "numpy<2"
+    elif [[ "$OS" == "Darwin" ]]; then
+      "$VENV/bin/python" -m pip install --quiet "torch>=2.2"   # Apple Silicon: PyPI wheel (CPU + MPS)
+    else
+      "$VENV/bin/python" -m pip install --quiet torch --index-url "https://download.pytorch.org/whl/$TORCH"
+    fi
   fi
+fi
+# PyTorch Geometric for the gnn runner step (A2179_CI_INSTALL_PYG=1, set by ci/run.sh when a gnn
+# request is pending). Pure python wheel, no compiled extensions needed.
+if [[ "${A2179_CI_INSTALL_PYG:-}" == "1" ]] && has torch && ! has torch_geometric; then
+  echo "installing torch-geometric into $VENV, once"
+  "$VENV/bin/python" -m pip install --quiet "torch-geometric>=2.5"
 fi
 if has torch; then
   stamp_install requirements-embed.txt

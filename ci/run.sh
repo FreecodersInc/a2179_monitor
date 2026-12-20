@@ -13,6 +13,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source ci/home_path.sh
+# macOS runners (Homebrew python3 on Apple Silicon or Intel) next to the usual Linux PATH
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 # This is the runner's configured work directory, not the venv. Moving a live
 # checkout would break Actions bookkeeping; leave it intact and diagnose it.
 if [[ "$PWD" == *'/~/'* ]]; then
@@ -64,6 +66,10 @@ fi
 if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; sys.exit("exp030" not in (runner_request() or {}).get("steps", []))'; then
   export A2179_CI_MODELS="all,cross-encoder/ms-marco-TinyBERT-L2-v2,cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
   export A2179_CI_EMBEDDERS=all A2179_CI_STEP_TIMEOUT=4500 A2179_CPU_FP32=1
+fi
+# A pending gnn request needs torch (CPU build, macOS gets the PyPI wheel) and PyTorch Geometric.
+if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; sys.exit("gnn" not in (runner_request() or {}).get("steps", []))'; then
+  export A2179_CI_INSTALL_TORCH="${A2179_CI_INSTALL_TORCH:-cpu}" A2179_CI_INSTALL_PYG=1
 fi
 t0=$(date +%s)
 bash ci/setup_venv.sh > >(tee "$OUT/setup.log") 2>&1

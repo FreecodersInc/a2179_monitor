@@ -1,6 +1,6 @@
 # CI на своём раннере (эксперименты на CUDA)
 
-**Статус на передаче проекта (2026-12-11): CI отключён.** Ежедневный сбор (`kp_daily`, `used_sources`, `board_liveness_daily`) и разовые заявки на раннере не запускаются. Текст ниже описывает, как CI работал и как включить его заново, он сохранён для тех, кто продолжит. Результаты прогонов лежат в `results/` и не пересчитываются.
+**2026-12-20: CI снова включён** на раннере Леонида (MacBook Air, метка `air`), через тот же `ci/run.sh`. Первый прогон дня собирает свежие лоты KP (`kp_daily`), заявка `ci/requests/runner_experiments.json` с шагом `gnn` один раз гоняет `eval/gnn_experiment.py` (см. «Разовые тяжёлые эксперименты»). На передаче проекта (2026-12-11) CI был отключён: Ежедневный сбор (`kp_daily`, `used_sources`, `board_liveness_daily`) и разовые заявки на раннере не запускаются. Текст ниже описывает, как CI работал и как включить его заново, он сохранён для тех, кто продолжит. Результаты прогонов лежат в `results/` и не пересчитываются.
 
 Workflow: [`ci/experiments.yml`](../ci/experiments.yml), тонкая обёртка. Вся логика в `ci/run.sh` и скриптах рядом. Решения: [ADR-0008](adr/0008-ci-on-self-hosted-runner.md) (свой раннер), [ADR-0009](adr/0009-thin-workflow-wrapper.md) (тонкая обёртка без actions), [ADR-0011](adr/0011-ci-secrets.md) (секреты).
 
@@ -176,6 +176,8 @@ concurrency:
 Чтобы раннер собрал свежую пачку A2179, закоммить `ci/requests/fetch_listings.json` с новым `id` (`max_pages`, `time_budget_s` по желанию). Шаг `fetch_listings` отработает один раз и положит строки в `results/<base>/reports/fresh_a2179/<id>/candidates.jsonl` и `.csv`. Выключить: переменная `A2179_CI_FETCH_LISTINGS=off`.
 
 Разовые тяжёлые эксперименты на раннере (кэш моделей, CUDA) заказываются так же: `ci/requests/runner_experiments.json` с `id` и списком `steps` (`exp028`, `exp029` и т.д.). Каждый шаг один раз на `id`: когда в `results/*/reports/runner_exp/<id>/` уже есть его файл, шаг пропускается. Выключить: `A2179_CI_RUNNER_EXP=off`.
+
+Шаг `gnn` (2026-12-20): `eval/gnn_experiment.py`, PyTorch Geometric по вводному гайду. Граф: kNN (k=8) по косинусу char 3..5 gram TF-IDF, 430 узлов из `eval/labeled.jsonl`. Признаки узла: 64 SVD от TF-IDF, скоры прототипов TF-IDF и всех эмбеддеров из `results/*/dense_scores*.jsonl`, доменные признаки, стандартизация по трейну. Модели `GCNConv`, `SAGEConv`, `GATConv` и MLP без рёбер против эмбеддерных бейзлайнов (MiniLM чистый и с гейтом модели, лучший одиночный эмбеддер) на той же сгруппированной 5 fold CV из `eval/nested_cv.py`, 3 повтора. Метрики: ROC AUC, PR AUC, лучший F1 (P, R, macro F1, accuracy, TP/FP/FN/TN), точка recall >= 0.95. Отчёт `results/<base>/reports/runner_exp/<id>/gnn_report.md` и `.json`, таблица печатается в лог. Для шага `ci/run.sh` сам ставит torch (`A2179_CI_INSTALL_TORCH=cpu` по умолчанию, на Apple Silicon колесо из PyPI, на Intel маке `torch==2.2.2` и `numpy<2`) и `torch-geometric`. `ci/setup_venv.sh` считает хэши через `sha256sum` или `shasum -a 256`, `ci/run.sh` добавляет в PATH `/opt/homebrew/bin` и `/usr/local/bin`.
 
 ## База компаний через CI (T-038)
 
