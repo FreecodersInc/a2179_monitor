@@ -1,0 +1,166 @@
+{
+  "id": "H-28",
+  "status": "ok",
+  "elapsed_s": 9.71,
+  "title": "MTEB Retrieval rank correlation vs task P@R1 / PR-AUC / best-F1",
+  "cases": {
+    "a2179_screen": {
+      "models_compared": 10,
+      "spearman_mteb_vs_p_at_r1": -0.2188,
+      "spearman_mteb_vs_pr_auc": -0.0303,
+      "spearman_mteb_vs_best_f1": -0.0545,
+      "per_model": [
+        {
+          "model": "bge-base-en",
+          "mteb_retrieval": 53.3,
+          "p_at_r1": 0.1727,
+          "pr_auc": 0.6143,
+          "best_f1": 0.5395
+        },
+        {
+          "model": "bge-m3",
+          "mteb_retrieval": 54.6,
+          "p_at_r1": 0.1611,
+          "pr_auc": 0.5939,
+          "best_f1": 0.5594
+        },
+        {
+          "model": "e5-base",
+          "mteb_retrieval": 50.3,
+          "p_at_r1": 0.284,
+          "pr_auc": 0.6261,
+          "best_f1": 0.5659
+        },
+        {
+          "model": "e5-base-en",
+          "mteb_retrieval": 50.6,
+          "p_at_r1": 0.1853,
+          "pr_auc": 0.6093,
+          "best_f1": 0.5745
+        },
+        {
+          "model": "e5-large",
+          "mteb_retrieval": 52.7,
+          "p_at_r1": 0.189,
+          "pr_auc": 0.7256,
+          "best_f1": 0.6144
+        },
+        {
+          "model": "e5-large-instruct",
+          "mteb_retrieval": 54.4,
+          "p_at_r1": 0.1696,
+          "pr_auc": 0.6457,
+          "best_f1": 0.5714
+        },
+        {
+          "model": "e5-small",
+          "mteb_retrieval": 49.0,
+          "p_at_r1": 0.2202,
+          "pr_auc": 0.6895,
+          "best_f1": 0.594
+        },
+        {
+          "model": "labse",
+          "mteb_retrieval": 33.0,
+          "p_at_r1": 0.1727,
+          "pr_auc": 0.7527,
+          "best_f1": 0.6566
+        },
+        {
+          "model": "minilm",
+          "mteb_retrieval": 39.2,
+          "p_at_r1": 0.1548,
+          "pr_auc": 0.3568,
+          "best_f1": 0.4397
+        },
+        {
+          "model": "mpnet",
+          "mteb_retrieval": 43.8,
+          "p_at_r1": 0.2017,
+          "pr_auc": 0.404,
+          "best_f1": 0.4665
+        }
+      ],
+      "elapsed_s": 5.09
+    },
+    "de_jobs": {
+      "models_compared": 10,
+      "spearman_mteb_vs_p_at_r1": -0.0667,
+      "spearman_mteb_vs_pr_auc": 0.4424,
+      "spearman_mteb_vs_best_f1": -0.5152,
+      "per_model": [
+        {
+          "model": "bge-base-en",
+          "mteb_retrieval": 53.3,
+          "p_at_r1": 0.4776,
+          "pr_auc": 0.6529,
+          "best_f1": 0.6376
+        },
+        {
+          "model": "bge-m3",
+          "mteb_retrieval": 54.6,
+          "p_at_r1": 0.4702,
+          "pr_auc": 0.5643,
+          "best_f1": 0.636
+        },
+        {
+          "model": "e5-base",
+          "mteb_retrieval": 50.3,
+          "p_at_r1": 0.4977,
+          "pr_auc": 0.5495,
+          "best_f1": 0.6617
+        },
+        {
+          "model": "e5-base-en",
+          "mteb_retrieval": 50.6,
+          "p_at_r1": 0.5233,
+          "pr_auc": 0.5888,
+          "best_f1": 0.664
+        },
+        {
+          "model": "e5-large",
+          "mteb_retrieval": 52.7,
+          "p_at_r1": 0.5059,
+          "pr_auc": 0.6487,
+          "best_f1": 0.6481
+        },
+        {
+          "model": "e5-large-instruct",
+          "mteb_retrieval": 54.4,
+          "p_at_r1": 0.5047,
+          "pr_auc": 0.5981,
+          "best_f1": 0.6523
+        },
+        {
+          "model": "e5-small",
+          "mteb_retrieval": 49.0,
+          "p_at_r1": 0.4787,
+          "pr_auc": 0.522,
+          "best_f1": 0.6411
+        },
+        {
+          "model": "labse",
+          "mteb_retrieval": 33.0,
+          "p_at_r1": 0.4965,
+          "pr_auc": 0.6433,
+          "best_f1": 0.7011
+        },
+        {
+          "model": "minilm",
+          "mteb_retrieval": 39.2,
+          "p_at_r1": 0.4797,
+          "pr_auc": 0.5109,
+          "best_f1": 0.648
+        },
+        {
+          "model": "mpnet",
+          "mteb_retrieval": 43.8,
+          "p_at_r1": 0.4841,
+          "pr_auc": 0.5258,
+          "best_f1": 0.6563
+        }
+      ],
+      "elapsed_s": 4.62
+    }
+  }
+}

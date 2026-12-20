@@ -1,0 +1,39 @@
+{
+  "id": "H-21",
+  "status": "ok",
+  "elapsed_s": 0.56,
+  "title": "Platt calibration threshold stability across 99 -> 430 growth",
+  "cases": {
+    "a2179_screen": {
+      "raw_threshold_99": 0.0494,
+      "raw_threshold_430": 0.0494,
+      "raw_shift_abs": 0.0,
+      "cal_threshold_99": 0.4256,
+      "cal_threshold_430": 0.1228,
+      "cal_shift_abs": 0.3028,
+      "transfer_99_to_430_raw": {
+        "accuracy": 0.7605,
+        "precision": 0.3154,
+        "recall": 0.9792,
+        "f1": 0.4772,
+        "macro_f1": 0.6609,
+        "tp": 47,
+        "fp": 102,
+        "fn": 1,
+        "tn": 280
+      },
+      "transfer_99_to_430_cal": {
+        "accuracy": 0.7605,
+        "precision": 0.3154,
+        "recall": 0.9792,
+        "f1": 0.4772,
+        "macro_f1": 0.6609,
+        "tp": 47,
+        "fp": 102,
+        "fn": 1,
+        "tn": 280
+      },
+      "elapsed_s": 0.56
+    }
+  }
+}
