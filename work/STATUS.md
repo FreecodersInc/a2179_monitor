@@ -2,7 +2,7 @@
 
 Файл генерирует `python3 eval/status_check.py --write` из `experiments/HYPOTHESES.md` (таблица итогов), строк `| вердикты |` в `experiments/EXP-*.md` и шапок `work/T-*.md`. Руками не править, CI падает, если он разошёлся с источниками (`tests/test_status_sync.py`).
 
-Гипотезы: accepted 5, refuted 12, mixed 1, partial 4, inconclusive 2, waiting 12, blocked 9, proposed 1. Задачи: done 15, review 2, partial 10, waiting 6, blocked 5.
+Гипотезы: accepted 5, refuted 13, mixed 1, partial 4, inconclusive 2, waiting 11, blocked 9, proposed 1. Задачи: done 15, review 2, partial 10, waiting 6, blocked 5.
 
 ## Гипотезы
 | id | статус | где | вывод | решение для приложения или что нужно, чтобы закрыть |
@@ -52,7 +52,7 @@
 | H-43 | **accepted** | EXP-022 | свежие 150: TinyBERT 0.787 против cv_score 0.608, среднее рангов 0.748, на 462 среднее рангов 0.925 | режим вакансий: среднее рангов своего скора и TinyBERT по заголовку, `--job-rerank` (ADR-0036) |
 | H-44 | **accepted** | EXP-023 | вложенная CV 0.916, подобранный профиль на свежих 0.690 | веса cv_score не подгоняем, остаются ручные |
 | H-45 | **refuted** | EXP-026 | подбор k1 и b: A2179 реальные 0.686 → 0.686, вакансии 0.770 → 0.769 | k1 1.5 и b 0.75 остаются (EXP-026) |
-| H-46 | waiting | EXP-031 | A2179 (430): pyg_sage F1 0.8571 vs mlp_baseline 0.8366 (+0.0205), embed_best_single_gated 0.6209 | ждём прогон `gnn_de_jobs` на Air (462 вакансии), чтобы закрыть сравнение на обоих кейсах |
+| H-46 | **refuted** | EXP-031 | A2179 (430): pyg_sage F1 0.8571 vs mlp_baseline 0.8366 (+0.0205, в пределах 1 SD ±0.0341); de_jobs (462): mlp_baseline F1 0.8808 vs pyg_sage 0.8668 (−0.0140), pyg_gcn 0.8209, pyg_gat 0.8082, bge-m3 gated 0.8709 | GNN (`torch_geometric`) в прод не добавляем: граф не даёт стабильного выигрыша над простым MLP на тех же признаках, оставляем правила и эмбеддеры |
 
 ## Задачи
 | id | статус | эксперименты | что осталось |
