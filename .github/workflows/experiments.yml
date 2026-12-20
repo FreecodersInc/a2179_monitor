@@ -38,7 +38,7 @@ jobs:
       github.repository == 'FreecodersInc/a2179_monitor' &&
       github.event_name == 'push' &&
       !contains(github.event.head_commit.message, '[skip ci]')
-    runs-on: [self-hosted, linux, a2179-gpu]
+    runs-on: [self-hosted]
     # secrets TG_BOT_TOKEN / TG_CHAT_ID live in the GitHub environment "experiment"
     environment: experiment
     timeout-minutes: 180
