@@ -22,7 +22,32 @@ if [[ "$PWD" == *'/~/'* ]]; then
 fi
 OUT="${A2179_CI_OUT:-ci_out}"
 mkdir -p "$OUT"
-SYS_PY="$(command -v python3 || command -v python || true)"
+# Python 3.10+ for every ci/*.py step (target 3.11). macOS system python3 is too old: take
+# Homebrew python@3.11 and install it with brew when missing (the runner may install software).
+# Linux keeps its own python3 (3.10+ preferred when there are several).
+py_ok() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; }
+pick_python() {
+  local c
+  for c in python3.11 /opt/homebrew/opt/python@3.11/bin/python3.11 /usr/local/opt/python@3.11/bin/python3.11 \
+           /opt/homebrew/bin/python3.11 /usr/local/bin/python3.11 python3.12 python3.13 python3.10 python3; do
+    if command -v "$c" >/dev/null 2>&1 && py_ok "$c"; then command -v "$c"; return 0; fi
+  done
+  return 1
+}
+SYS_PY="$(pick_python || true)"
+if [[ -z "$SYS_PY" && "$(uname -s)" == "Darwin" ]]; then
+  BREW="$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -n1 || true)"
+  if [[ -n "$BREW" ]]; then
+    echo "no python 3.10+ on this mac: $BREW install python@3.11"
+    "$BREW" install python@3.11 || echo "::warning::brew install python@3.11 failed"
+    SYS_PY="$(pick_python || true)"
+  else
+    echo "::warning::no Homebrew on this mac, cannot install python@3.11"
+  fi
+fi
+[[ -n "$SYS_PY" ]] || SYS_PY="$(command -v python3 || command -v python || true)"
+echo "ci python: $SYS_PY ($("$SYS_PY" --version 2>&1))"
+
 if [[ -z "$SYS_PY" ]]; then
   echo "::error::no python3 on the runner PATH (install python3 for the runner user)"
   exit 2
@@ -57,10 +82,23 @@ export A2179_CI_DENSE="${A2179_CI_DENSE:-auto}" A2179_CI_STEP_TIMEOUT="${A2179_C
 #    venv from A2179_CI_PYTHON (exported above from the repo variables, read by setup_venv.sh).
 #    Hugging Face cache: HF_HOME if set, else the standard ~/.cache/huggingface of the runner
 #    user, the same cache your own runs with that venv use.
-VENV="$(expand_home_path "${A2179_CI_VENV:-$HOME/.cache/a2179-ci/venv}")"
+VENV="$(expand_home_path "${A2179_CI_VENV:-${A2179_VENV:-${RUNNER_WORKSPACE:-$PWD/..}/.venv}}")"
+# A venv or python path from repo variables that cannot live on this machine (e.g. a Linux
+# /home/<user> path on macOS, where /home is autofs) falls back to the portable default in $HOME.
+if ! mkdir -p "$(dirname "$VENV")" 2>/dev/null || [[ ! -w "$(dirname "$VENV")" ]]; then
+  echo "::warning::A2179_CI_VENV=$VENV is not usable here, using ${RUNNER_WORKSPACE:-$PWD/..}/.venv"
+  VENV="${RUNNER_WORKSPACE:-$PWD/..}/.venv"  # runner _work dir, survives checkouts
+fi
 export A2179_CI_VENV="$VENV"
 if [[ -n "${A2179_CI_PYTHON:-}" ]]; then
   export A2179_CI_PYTHON="$(expand_home_path "$A2179_CI_PYTHON")"
+  # an explicit python that exists but is older than 3.10 is replaced, a missing one fails setup loudly
+  if command -v "$A2179_CI_PYTHON" >/dev/null 2>&1 && ! py_ok "$A2179_CI_PYTHON"; then
+    echo "::warning::A2179_CI_PYTHON=$A2179_CI_PYTHON is older than 3.10, using $SYS_PY"
+    export A2179_CI_PYTHON="$SYS_PY"
+  fi
+else
+  export A2179_CI_PYTHON="$SYS_PY"
 fi
 # A pending EXP-030 request opts this run into the full registry, including heavy models.
 if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; sys.exit("exp030" not in (runner_request() or {}).get("steps", []))'; then
