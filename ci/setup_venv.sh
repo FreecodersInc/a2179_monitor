@@ -5,8 +5,13 @@
 # there. See docs/ci.md. No sudo, nothing outside $HOME.
 set -euo pipefail
 source "$(dirname "$0")/home_path.sh"
-VENV="$(expand_home_path "${A2179_CI_VENV:-$HOME/.cache/a2179-ci/venv}")"
+VENV="$(expand_home_path "${A2179_CI_VENV:-${A2179_VENV:-${RUNNER_WORKSPACE:-$PWD/..}/.venv}}")"
 PY="$(expand_home_path "${A2179_CI_PYTHON:-python3}")"
+if [[ -x "$VENV/bin/python" ]] && ! "$VENV/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null \
+   && "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+  echo "venv $VENV has python < 3.10 and $PY is newer: recreating"
+  rm -rf "$VENV"
+fi
 if [[ ! -x "$VENV/bin/python" ]]; then
   echo "creating venv $VENV with $("$PY" --version)"
   mkdir -p "$(dirname "$VENV")"
