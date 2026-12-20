@@ -1,0 +1,56 @@
+{
+ "schema": 3,
+ "generated_utc": "2026-12-20T19:52:32Z",
+ "commit": {
+  "sha": "ae6990ab8a640ea068463feb0eb1026a6d95024f",
+  "short": "ae6990a",
+  "subject": "ci(macos): python 3.11 via Homebrew for all ci steps, venv in runner _work, ignore unusable /home venv path",
+  "ref": "refs/heads/main",
+  "repository": "FreecodersInc/a2179_monitor",
+  "run_id": "50672130264",
+  "run_attempt": "1",
+  "workflow": "experiments",
+  "actor": "leonid133",
+  "run_url": "https://github.com/FreecodersInc/a2179_monitor/actions/runs/50672130264"
+ },
+ "runner": {
+  "name": "air",
+  "os": "macOS",
+  "arch": "X64"
+ },
+ "dense": {},
+ "secrets": {
+  "GITHUB_TOKEN": "present",
+  "TG_BOT_TOKEN": "present",
+  "TG_CHAT_ID": "present"
+ },
+ "steps": [
+  {
+   "name": "setup_venv",
+   "cmd": [
+    "bash",
+    "ci/setup_venv.sh"
+   ],
+   "exit_code": 127,
+   "signal": null,
+   "timed_out": null,
+   "duration_s": 0,
+   "ok": false,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": "ci/setup_venv.sh: line 16: /home/vessyl-runner/a2179_monitor/.venv/bin/python3: No such file or directory\ncreating venv /Users/leonid/actions-runner/_work/a2179_monitor/.venv with \nci/setup_venv.sh: line 18: /home/vessyl-runner/a2179_monitor/.venv/bin/python3: No such file or directory\n"
+  }
+ ],
+ "metrics": {
+  "eval": null,
+  "sweep": null,
+  "ranking": null,
+  "review": null,
+  "targets": null
+ },
+ "ok": false,
+ "tests_ok": null,
+ "workflow_in_sync": false,
+ "total_duration_s": 0
+}

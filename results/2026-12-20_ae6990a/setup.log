@@ -1,0 +1,3 @@
+ci/setup_venv.sh: line 16: /home/vessyl-runner/a2179_monitor/.venv/bin/python3: No such file or directory
+creating venv /Users/leonid/actions-runner/_work/a2179_monitor/.venv with 
+ci/setup_venv.sh: line 18: /home/vessyl-runner/a2179_monitor/.venv/bin/python3: No such file or directory
