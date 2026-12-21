@@ -75,6 +75,43 @@
     },
     {
       "target": "de_jobs",
+      "role": "split_v1_train",
+      "split": "train",
+      "seed": 42,
+      "path": "datasets/de_jobs/split_v1_train.jsonl",
+      "aliases": [],
+      "label_version": "2026-12-21",
+      "class_balance": {
+        "positives": 226,
+        "negatives": 237,
+        "pos_rate": 0.4881
+      },
+      "notes": "EXP-040 fixed deduplicated stratified group 80/20 train split (seed=42, 463/579 rows after removing 33 exact norm(title, company) duplicates from 612-row labeled+holdout pool). Used for all model training, CV 5x3 selection, and threshold tuning.",
+      "rows": 463,
+      "positives": 226,
+      "sha256": "c99152aff59119174ac3c4b1f8a169cbef00f57f114e3ea9cfba7b42fb6204d8"
+    },
+    {
+      "target": "de_jobs",
+      "role": "split_v1_test",
+      "split": "test",
+      "seed": 42,
+      "frozen": true,
+      "path": "datasets/de_jobs/split_v1_test.jsonl",
+      "aliases": [],
+      "label_version": "2026-12-21",
+      "class_balance": {
+        "positives": 56,
+        "negatives": 60,
+        "pos_rate": 0.4828
+      },
+      "notes": "EXP-040 FROZEN stratified group 80/20 test split (seed=42, 116/579 rows, zero exact/near-dup overlap with split_v1_train.jsonl). Keep frozen and untouched during development; note hand-written cv_score rules remain optimistic on these rows because they saw labeled+holdout prior to EXP-040.",
+      "rows": 116,
+      "positives": 56,
+      "sha256": "c64b59473ab2aace4dc23af1c91ac2e320f8bcbf1d93d23098235364cbeb5501"
+    },
+    {
+      "target": "de_jobs",
       "role": "audit_exp039",
       "path": "datasets/de_jobs/exp039_blind_holdout.jsonl",
       "aliases": [],

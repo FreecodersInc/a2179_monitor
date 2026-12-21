@@ -1,0 +1,425 @@
+{
+  "exp": "EXP-040",
+  "date": "2026-12-21",
+  "seed": 42,
+  "split": {
+    "seed": 42,
+    "target_test_fraction": 0.2,
+    "raw_pool": {
+      "labeled_rows": 462,
+      "labeled_positives": 218,
+      "holdout_rows": 150,
+      "holdout_positives": 87,
+      "total_rows": 612,
+      "total_positives": 305,
+      "pos_rate": 0.4984
+    },
+    "deduplication": {
+      "exact_duplicates_removed": 33,
+      "exact_duplicate_label_conflicts": 0,
+      "dedup_pool_rows": 579,
+      "dedup_pool_positives": 282,
+      "dedup_pool_pos_rate": 0.487,
+      "near_dup_groups_total": 515,
+      "near_dup_multi_row_groups": 40,
+      "near_dup_max_group_size": 10,
+      "near_dup_edges": {
+        "same_norm_title": 94,
+        "same_company_jacc_ge_075": 22,
+        "any_company_jacc_ge_085": 3
+      }
+    },
+    "train": {
+      "path": "datasets/de_jobs/split_v1_train.jsonl",
+      "rows": 463,
+      "positives": 226,
+      "negatives": 237,
+      "pos_rate": 0.4881,
+      "fraction": 0.7997,
+      "from_labeled": 343,
+      "from_holdout": 120
+    },
+    "test": {
+      "path": "datasets/de_jobs/split_v1_test.jsonl",
+      "rows": 116,
+      "positives": 56,
+      "negatives": 60,
+      "pos_rate": 0.4828,
+      "fraction": 0.2003,
+      "from_labeled": 86,
+      "from_holdout": 30,
+      "frozen": true
+    },
+    "zero_overlap_verified": true
+  },
+  "feature_notes": {
+    "dense_scores_note": "Precomputed dense_scores exist only for the 462 labeled.jsonl rows, not for the 150 holdout.jsonl rows; therefore all_feat_logreg uses tfidf_feat + 5 cv_score components across the combined 579-row pool.",
+    "tfidf_svd_fit": "Fitted strictly on train (and per-fold tr_idx during train CV); test texts never touch vocab, IDF, SVD, or scalers.",
+    "stack_base_members": [
+      "tfidf_feat",
+      "all_feat_logreg",
+      "cv_score"
+    ],
+    "stack_convex_weights": {
+      "tfidf_feat": 0.0,
+      "all_feat_logreg": 0.6807,
+      "cv_score": 0.3193
+    },
+    "stack_logreg_weights": {
+      "tfidf_feat": 0.8181,
+      "all_feat_logreg": -0.3024,
+      "cv_score": 0.8573
+    }
+  },
+  "train_cv_5x3_seed42": {
+    "pure_tfidf_svd": {
+      "best_f1": 0.8953,
+      "precision": 0.9013,
+      "recall": 0.8894,
+      "thr": 0.61,
+      "pr_auc": 0.9584,
+      "roc_auc": 0.9641
+    },
+    "tfidf_feat": {
+      "best_f1": 0.9435,
+      "precision": 0.9274,
+      "recall": 0.9602,
+      "thr": 0.465,
+      "pr_auc": 0.9834,
+      "roc_auc": 0.9852
+    },
+    "all_feat_logreg": {
+      "best_f1": 0.9755,
+      "precision": 0.9821,
+      "recall": 0.969,
+      "thr": 0.365,
+      "pr_auc": 0.9858,
+      "roc_auc": 0.9886
+    },
+    "cv_score": {
+      "best_f1": 0.9732,
+      "precision": 0.982,
+      "recall": 0.9646,
+      "thr": 0.575,
+      "pr_auc": 0.9855,
+      "roc_auc": 0.9848
+    },
+    "stack_logreg": {
+      "best_f1": 0.9655,
+      "precision": 0.9619,
+      "recall": 0.969,
+      "pr_auc": 0.9843,
+      "roc_auc": 0.9892
+    },
+    "stack_convex": {
+      "best_f1": 0.9711,
+      "precision": 0.9747,
+      "recall": 0.9676,
+      "pr_auc": 0.986,
+      "roc_auc": 0.9887
+    },
+    "moe_gating": {
+      "best_f1": 0.9626,
+      "precision": 0.9563,
+      "recall": 0.969,
+      "pr_auc": 0.9868,
+      "roc_auc": 0.9898
+    }
+  },
+  "train_cv_raw_cv_score": {
+    "best_f1": 0.9732,
+    "precision": 0.982,
+    "recall": 0.9646,
+    "thr": 0.26,
+    "pr_auc": 0.9898,
+    "roc_auc": 0.9889
+  },
+  "frozen_train_thresholds": {
+    "pure_tfidf_svd": 0.61,
+    "tfidf_feat": 0.465,
+    "all_feat_logreg": 0.365,
+    "cv_score": 0.575,
+    "cv_score_raw": 0.26,
+    "stack_logreg": 0.195,
+    "stack_convex": 0.395,
+    "moe_gating": 0.365
+  },
+  "test_frozen_eval": {
+    "pure_tfidf_svd": {
+      "frozen_thr": 0.61,
+      "f1": 0.8909,
+      "precision": 0.9074,
+      "recall": 0.875,
+      "tp": 49,
+      "fp": 5,
+      "fn": 7,
+      "tn": 55,
+      "pr_auc": 0.9801,
+      "roc_auc": 0.9798,
+      "spearman": 0.8305,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.8224,
+          0.9464
+        ],
+        "pr_auc_ci95": [
+          0.9578,
+          0.9944
+        ],
+        "roc_auc_ci95": [
+          0.9584,
+          0.994
+        ]
+      }
+    },
+    "tfidf_feat": {
+      "frozen_thr": 0.465,
+      "f1": 0.9369,
+      "precision": 0.9455,
+      "recall": 0.9286,
+      "tp": 52,
+      "fp": 3,
+      "fn": 4,
+      "tn": 57,
+      "pr_auc": 0.9949,
+      "roc_auc": 0.9949,
+      "spearman": 0.8568,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.8833,
+          0.9811
+        ],
+        "pr_auc_ci95": [
+          0.9857,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9866,
+          1.0
+        ]
+      }
+    },
+    "cv_score": {
+      "frozen_thr": 0.575,
+      "f1": 0.963,
+      "precision": 1.0,
+      "recall": 0.9286,
+      "tp": 52,
+      "fp": 0,
+      "fn": 4,
+      "tn": 60,
+      "pr_auc": 0.99,
+      "roc_auc": 0.9917,
+      "spearman": 0.8644,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.9204,
+          0.9917
+        ],
+        "pr_auc_ci95": [
+          0.9789,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9811,
+          0.9986
+        ]
+      }
+    },
+    "cv_score_raw": {
+      "frozen_thr": 0.26,
+      "f1": 0.963,
+      "precision": 1.0,
+      "recall": 0.9286,
+      "tp": 52,
+      "fp": 0,
+      "fn": 4,
+      "tn": 60,
+      "pr_auc": 0.99,
+      "roc_auc": 0.9917,
+      "spearman": 0.8644,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.9204,
+          0.9917
+        ],
+        "pr_auc_ci95": [
+          0.9789,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9811,
+          0.9986
+        ]
+      }
+    },
+    "all_feat_logreg": {
+      "frozen_thr": 0.365,
+      "f1": 0.9725,
+      "precision": 1.0,
+      "recall": 0.9464,
+      "tp": 53,
+      "fp": 0,
+      "fn": 3,
+      "tn": 60,
+      "pr_auc": 0.9991,
+      "roc_auc": 0.9991,
+      "spearman": 0.864,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.9369,
+          1.0
+        ],
+        "pr_auc_ci95": [
+          0.9959,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9964,
+          1.0
+        ]
+      }
+    },
+    "stack_logreg": {
+      "frozen_thr": 0.195,
+      "f1": 0.9725,
+      "precision": 1.0,
+      "recall": 0.9464,
+      "tp": 53,
+      "fp": 0,
+      "fn": 3,
+      "tn": 60,
+      "pr_auc": 0.999,
+      "roc_auc": 0.9991,
+      "spearman": 0.864,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.9369,
+          1.0
+        ],
+        "pr_auc_ci95": [
+          0.996,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9964,
+          1.0
+        ]
+      }
+    },
+    "stack_convex": {
+      "frozen_thr": 0.395,
+      "f1": 0.9725,
+      "precision": 1.0,
+      "recall": 0.9464,
+      "tp": 53,
+      "fp": 0,
+      "fn": 3,
+      "tn": 60,
+      "pr_auc": 0.9991,
+      "roc_auc": 0.9991,
+      "spearman": 0.864,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.9369,
+          1.0
+        ],
+        "pr_auc_ci95": [
+          0.9959,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9964,
+          1.0
+        ]
+      }
+    },
+    "moe_gating": {
+      "frozen_thr": 0.365,
+      "f1": 0.9725,
+      "precision": 1.0,
+      "recall": 0.9464,
+      "tp": 53,
+      "fp": 0,
+      "fn": 3,
+      "tn": 60,
+      "pr_auc": 0.9994,
+      "roc_auc": 0.9994,
+      "spearman": 0.8645,
+      "bootstrap_95ci": {
+        "n_boot": 2000,
+        "f1_ci95": [
+          0.9369,
+          1.0
+        ],
+        "pr_auc_ci95": [
+          0.997,
+          1.0
+        ],
+        "roc_auc_ci95": [
+          0.9973,
+          1.0
+        ]
+      }
+    }
+  },
+  "reference_benchmarks": {
+    "exp036_cv_cv_score_f1": 0.9765,
+    "exp038_old_esci_holdout_cv_score_f1": 0.8729,
+    "exp039_clean_frozen_holdout_cv_score_f1": 0.8864
+  },
+  "leakage_audit": {
+    "pure_tfidf_svd": {
+      "status": "clean",
+      "reason": "Trained strictly on split_v1_train.jsonl (char 3..5-gram TF-IDF + SVD + title_len + has_snippet). Zero hand-written rules, zero targets/de_jobs.json, zero cv_score."
+    },
+    "tfidf_feat": {
+      "status": "mild_indirect_target_rules",
+      "reason": "TF-IDF+SVD+LogReg fitted strictly on split_v1_train.jsonl and does NOT use cv_score, but includes targets/de_jobs.json prototype similarities and regex classify() flags."
+    },
+    "cv_score": {
+      "status": "optimistic_rule_leakage",
+      "reason": "Hand-written cv_score rules (targets/de_jobs.json + eval/cv_distance.py) were manually tuned after inspecting both EXP-035 (labeled.jsonl) and EXP-039 (holdout.jsonl)."
+    },
+    "all_feat_logreg": {
+      "status": "optimistic_rule_leakage",
+      "reason": "Includes 5 cv_score component features (dense_scores are not precomputed for the 150 holdout.jsonl rows), so it inherits cv_score rule leakage."
+    },
+    "stack_logreg": {
+      "status": "optimistic_rule_leakage",
+      "reason": "Meta-learner fitted strictly on train OOF, but uses cv_score and all_feat_logreg as base members."
+    },
+    "stack_convex": {
+      "status": "optimistic_rule_leakage",
+      "reason": "Convex weights fitted strictly on train OOF, but uses cv_score and all_feat_logreg as base members."
+    },
+    "moe_gating": {
+      "status": "optimistic_rule_leakage",
+      "reason": "MoE gater fitted strictly on train OOF, but uses cv_score and all_feat_logreg as base members."
+    }
+  },
+  "fresh_unseen_data_audit": {
+    "cached_ats_dir": "data/cache/jobs/ats",
+    "cached_ats_files": 155,
+    "cached_ats_unique_items": 3223,
+    "cached_ats_unseen_by_url": 2723,
+    "cached_ats_unseen_by_url_and_title_company": 2636,
+    "cached_ats_caveat": "Cached ATS JSONs are from the 2026-11-19/20 scrape (same vintage/company list as labeled.jsonl and holdout.jsonl), though those 2,636 rows were never inspected or labeled.",
+    "live_collectors": [
+      "monitor.py",
+      "a2179/ats.py",
+      "a2179/jobs.py",
+      "a2179/jobmode.py",
+      "targets/ats_companies.json",
+      "targets/de_jobs.json"
+    ],
+    "recommended_unseen_protocol": "1) Run a fresh live scrape (via monitor.py / daily cron T-023 in experiments.yml) or draw a stratified sample from unseen ATS postings; 2) Deduplicate against labeled.jsonl + holdout.jsonl by URL and normalized (title, company); 3) Blind-label 150-200 new postings strictly per docs/labeling_rules_2026-12-21.md; 4) Freeze as split_v2_unseen_test.jsonl BEFORE inspecting errors or editing cv_score rules."
+  }
+}
