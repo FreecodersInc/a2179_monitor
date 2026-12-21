@@ -46,7 +46,7 @@ class TestGnnExperimentHelpers(unittest.TestCase):
         tg = load_target("de_jobs")
         rows = G.load_rows(ROOT / tg.eval["data"])
         self.assertEqual(len(rows), 462)
-        self.assertEqual(sum(int(r["label"]) for r in rows), 213)
+        self.assertEqual(sum(int(r["label"]) for r in rows), 218)
 
         dense_paths = G.find_dense_files(None, target_name=tg.name)
         self.assertIn("minilm", dense_paths)

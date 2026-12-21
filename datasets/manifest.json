@@ -44,10 +44,10 @@
       "aliases": [
         "eval/de_jobs/labeled.jsonl"
       ],
-      "notes": "Main train/eval set (462 vacancies: 213 E+S positives, labeler=bot, ADR-0024).",
+      "notes": "Main train/eval set (462 vacancies: 218 positives after EXP-035 full blind relabel under docs/labeling_rules_2026-12-21.md; pre-EXP-035 labels archived in datasets/de_jobs/labeled_pre_exp035.jsonl).",
       "rows": 462,
-      "positives": 213,
-      "sha256": "42b236a019257499bebba8f7aed95d212a6a024d7b1e2285fa4ba216477617a7"
+      "positives": 218,
+      "sha256": "17b7ab86768c2ca7dade01ac54e97f40ad2772c96a230361970d0cb0a0892e45"
     },
     {
       "target": "de_jobs",
