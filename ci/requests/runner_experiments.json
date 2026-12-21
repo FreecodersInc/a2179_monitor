@@ -1,6 +1,6 @@
 {
- "id": "exp041-unseen-v2-zoo-2026-12-21",
- "why": "EXP-041: heavy model suite on frozen split_v2_unseen_test.jsonl (PyG GNNs vs mlp_baseline, dense multilingual LogReg, SetFit, LightGBM/CatBoost, 3-seed gbert/xlm-roberta fine-tune + top-3 calibration)",
+ "id": "exp041-unseen-v2-zoo-2026-12-21-r2",
+ "why": "EXP-041 full Air CI pass: 9-model nested-CV zoo + calibration + uniqueness cross AND heavy suite (PyG GNNs vs mlp_baseline, dense multilingual LogReg, SetFit, LightGBM/CatBoost, 3-seed gbert/xlm-roberta fine-tune) on frozen split_v2_unseen_test.jsonl",
  "steps": [
   "exp041_air_suite"
  ]
