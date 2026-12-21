@@ -10,7 +10,7 @@
 | данные | `eval/labeled.jsonl`, только реальные строки: 371 строка, 17 позитивов, blob `89e2f32`, sha256 `f0248ee0b1dce32e0f794b0117f2e9b2fbabeadea925ba63ee2ec6c6f240abda` |
 | окружение | self-hosted раннер `a2179-gpu`, NVIDIA GeForce MX130, torch 2.14.1+cu126, CUDA 12.6. Шаг `exp029` в том же job после EXP-028, CUDA видна только на этом шаге |
 | seed | детерминировано |
-| артефакты | `results/<base>/reports/runner_exp/runner-exp-2026-11-20-v2/` (`exp029_h11.json`) |
+| артефакты | `results/2026-11-20_fb17a84/reports/runner_exp/runner-exp-2026-11-20-v2/` (`exp029_h11.json`) |
 
 ## Вопрос и гипотеза (до прогона)
 

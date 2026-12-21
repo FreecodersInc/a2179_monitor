@@ -5,7 +5,7 @@
 | статус | done (замер), P@10 ждёт оценки Лёни |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | парсеры Arbeitnow, WWR, HN в `a2179/jobs.py`, тесты `tests/test_jobs_t037.py` |
+| код (commit) | `868cada`, парсеры Arbeitnow, WWR, HN в `a2179/jobs.py`, тесты `tests/test_jobs_t037.py` |
 | данные | живые ответы API 2026-11-20, `eval/de_jobs/labeled.jsonl` (462 строки) |
 | артефакты | `reports/exp018/trial_2026-11-20.txt`, `reports/exp018/esci_text_120.txt` |
 

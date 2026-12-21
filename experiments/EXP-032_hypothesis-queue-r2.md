@@ -5,7 +5,7 @@
 | статус | done (прогнан в `0f5046c`, база `87dc211`) |
 | дата | 2026-12-20 |
 | автор | ci/air |
-| код | `eval/hypothesis_queue.py`, `ci/run_experiments.py`, `ci/requests/runner_experiments.json` |
+| код | `9a4ee34`, `eval/hypothesis_queue.py`, `ci/run_experiments.py`, `ci/requests/runner_experiments.json` |
 | данные | A2179 430 строк (48 pos, 382 neg), `de_jobs` 462 строки (213 pos, 249 neg, `labeler: bot`) |
 | окружение | Intel macOS Air runner, CPU, epochs 120 |
 | seed | 5-fold grouped CV × 3 repeats, как EXP-031 |

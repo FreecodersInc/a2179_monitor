@@ -6,7 +6,7 @@
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
 | код (commit) | `eval/nested_cv.py` (без изменений), скоры с раннера после 327139c |
-| данные | `eval/de_jobs/labeled.jsonl` 462 строки, 213 позитивов, синтетики нет. Скоры `results/<base 327139c>/targets/de_jobs/dense_scores*.jsonl` (cached-small: e5-small, e5-base и варианты, bge-base-en, mpnet, MiniLM) |
+| данные | `eval/de_jobs/labeled.jsonl` 462 строки, 213 позитивов, синтетики нет. Скоры с прогона после `327139c` (канонический кэш `datasets/de_jobs/dense_scores/`) (cached-small: e5-small, e5-base и варианты, bge-base-en, mpnet, MiniLM) |
 | артефакты | `reports/exp014/` |
 
 ## Гипотеза (до прогона)

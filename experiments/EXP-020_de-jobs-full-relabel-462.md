@@ -5,6 +5,7 @@
 | статус | done |
 | вердикты | H-35 refuted, H-37 mixed |
 | дата | 2026-11-20 |
+| код (commit) | `8afede1` |
 | автор | Grok Ebanutyi, ревью Лёня |
 | данные | `eval/de_jobs/labeled.jsonl` 462 строки, `esci_text` для всех (120 из EXP-018 плюс 342 здесь) |
 | артефакты | `reports/exp020/` |

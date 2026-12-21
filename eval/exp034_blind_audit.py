@@ -121,7 +121,8 @@ def _oof_rule(rule_raw: np.ndarray, y: np.ndarray, folds_per_repeat: list) -> np
 
 
 def run_case(case_name: str) -> dict:
-    b = HQ.load_case_bundle(case_name, folds=5, repeats=3, seed=42)
+    data_path = ROOT / "datasets/de_jobs/labeled_pre_exp035.jsonl" if case_name == "de_jobs" else None
+    b = HQ.load_case_bundle(case_name, folds=5, repeats=3, seed=42, data_path=data_path)
     rows, y_old, x_raw, feat_names = b["rows"], b["y"].astype(int), b["x_raw"], b["feat_names"]
     folds_per_repeat = b["folds_per_repeat"]
     tg = E33.resolve_bundle_target(b, case_name)

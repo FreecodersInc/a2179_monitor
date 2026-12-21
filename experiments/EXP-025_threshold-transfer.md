@@ -5,6 +5,7 @@
 | статус | done |
 | вердикты | H-03 accepted |
 | дата | 2026-11-20 |
+| код (commit) | `c8dc0da` |
 | автор | Grok Ebanutyi, ревью Лёня |
 | данные | 371 реальная строка A2179 (`eval/labeled.jsonl`), 462 вакансии (`eval/de_jobs/labeled.jsonl`, позитив E или S по `esci_text`) |
 | артефакты | `reports/exp025/threshold_transfer.json` |

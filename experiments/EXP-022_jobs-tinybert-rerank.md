@@ -5,10 +5,11 @@
 | статус | done |
 | вердикты | H-43 accepted |
 | дата | 2026-11-20 |
+| код (commit) | `e778190` |
 | автор | Grok Ebanutyi, ревью Лёня |
 | данные | `eval/de_jobs/labeled.jsonl` 462 строки (метки по тексту `esci_text`, EXP-020), `eval/de_jobs/batch3.jsonl` 150 свежих (EXP-011) |
 | модель | `cross-encoder/ms-marco-TinyBERT-L2-v2`, 4.4 M параметров, нужные файлы ~18.5 MB (model.safetensors 17.6 MB, tokenizer.json 0.7 MB, vocab 0.2 MB, конфиги) |
-| артефакты | `reports/exp022/` (через CI: `results/<base>/reports/runner_exp/<id>/rerank_jobs.json`) |
+| артефакты | `results/2026-11-20_a067380/reports/runner_exp/runner-exp-2026-11-20-v1/rerank_jobs.json` |
 
 ## Вопрос и гипотеза (до прогона)
 **H-43.** Готовый cross-encoder с MS MARCO без дообучения ранжирует вакансии по пригодности лучше прозрачного cv_score на свежих данных: на batch3 (150, метки по тексту) AUC cross-encoder ≥ AUC cv_score + 0.05 (cv_score A там 0.656, EXP-011), а среднее рангов cross-encoder и cv_score ≥ cv_score + 0.03. Опровержение: AUC cross-encoder на batch3 ниже cv_score.

@@ -5,8 +5,9 @@
 | статус | done |
 | вердикты | H-12 refuted |
 | дата | 2026-11-20 |
+| код (commit) | `582c7f1` |
 | автор | Grok Ebanutyi, ревью Лёня |
-| данные | 371 реальная строка из `eval/labeled.jsonl`, dense скоры `results/2026-11-20_a43706f/dense_scores.jsonl` (MiniLM из кэша CI) |
+| данные | 371 реальная строка из `eval/labeled.jsonl`, dense скоры MiniLM из кэша CI прогона `a43706f` (канонический кэш `datasets/a2179_screen/dense_scores/dense_scores.jsonl`) |
 | артефакты | `reports/exp024/candidates.json` |
 
 ## Вопрос и гипотеза (до прогона)

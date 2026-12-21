@@ -5,7 +5,7 @@
 | статус | done (заявлено в 1fc28ee до прогона) |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | профиль v2 `targets/de_jobs.json` (модель `ml_sre_infra`, расширенный `strong_part`), `eval/nested_cv.py --relabel-rx`, `eval/strata_eval.py --rules-now` |
+| код (commit) | `d09bea6`, профиль v2 `targets/de_jobs.json` (модель `ml_sre_infra`, расширенный `strong_part`), `eval/nested_cv.py --relabel-rx`, `eval/strata_eval.py --rules-now` |
 | данные | `eval/de_jobs/labeled.jsonl` 462 строки. 6 строк перемечены C → S по новому определению (ML engineer роли, старая метка в `esci_v1`), позитивов 213. Dense MiniLM из CI 927c7e7 (прототипы не менялись, скоры валидны) |
 | seed | CV 0…11, bootstrap 0 |
 | артефакты | `reports/exp009/` |

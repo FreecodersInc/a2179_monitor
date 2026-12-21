@@ -6,7 +6,7 @@
 | вердикты | H-14 refuted, H-16 partial |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/nested_cv.py --rrf`, `--title-weight`, рабочая точка `eval.operating_point` в профилях |
+| код (commit) | `127f183`, `eval/nested_cv.py --rrf`, `--title-weight`, рабочая точка `eval.operating_point` в профилях |
 | данные | A2179 `eval/labeled.jsonl` 430 строк (dense из results/2026-11-19_247d60c), вакансии `eval/de_jobs/labeled.jsonl` 462 строки (MiniLM из CI) |
 | артефакты | `reports/exp012/` |
 

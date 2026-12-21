@@ -6,7 +6,7 @@
 | вердикты | H-35 accepted |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/cv_distance.py`, канал `dense:cv` в `eval/nested_cv.py` |
+| код (commit) | `a0228fa`, `eval/cv_distance.py`, канал `dense:cv` в `eval/nested_cv.py` |
 | данные | `eval/de_jobs/labeled.jsonl` (метки только для проверки), тексты вакансий из кэша `data/cache/jobs` (описания ATS досок, Remotive и Remote OK, собраны заново 2026-11-20 с полным текстом) |
 | эталон | публичный профиль навыков `targets/de_jobs.json` (skills.required, skills.plus, skills.groups), он написан по одобренному CV. Полное CV лежит только в `private/`, в коде и в репо его нет |
 | артефакты | `reports/exp010/` |

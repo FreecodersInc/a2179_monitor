@@ -6,8 +6,8 @@
 | вердикты | H-15 partial |
 | дата | 2026-11-19 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/nested_cv.py`, коммит с этой записью |
-| данные | `eval/labeled.jsonl` blob 89e2f32dfd8b, sha256 f0248ee0b1dc…, 430 строк (48 позитивов, из них 17 реальных). Dense скоры из CI прогона 247d60c: `results/2026-11-19_247d60c/dense_scores*.jsonl` |
+| код (commit) | `ab4582f`, `eval/nested_cv.py`, коммит с этой записью |
+| данные | `eval/labeled.jsonl` blob 89e2f32dfd8b, sha256 f0248ee0b1dc…, 430 строк (48 позитивов, из них 17 реальных). Dense скоры из CI прогона `247d60c` (канонический кэш `datasets/a2179_screen/dense_scores/`) |
 | окружение | стандартная библиотека Python 3.14, без torch (эмбеддинги не считаются, только читаются) |
 | seed | 0…11 (12 повторов), детерминировано при том же seed |
 | артефакты | [reports/exp004/nested_cv.md](../reports/exp004/nested_cv.md), [nested_cv.json](../reports/exp004/nested_cv.json), абляция ничьей [nested_cv_tie_strict.md](../reports/exp004/nested_cv_tie_strict.md) |

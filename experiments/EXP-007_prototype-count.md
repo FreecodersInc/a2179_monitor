@@ -6,11 +6,11 @@
 | вердикты | H-06 inconclusive |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/nested_cv.py --proto-frac` |
+| код (commit) | `72d5ddb`, `eval/nested_cv.py --proto-frac` |
 | данные | A2179: `eval/labeled.jsonl` 430 строк, прототипы `targets/a2179_screen.json` (15 позитивных, 18 негативных). Вакансии: `eval/de_jobs/labeled.jsonl` 462 строки, `targets/de_jobs.json` (15 и 15) |
 | окружение | стандартная библиотека Python, без моделей |
 | seed | подвыборка прототипов seed 0…4, CV seed 0…11 |
-| артефакты | [reports/exp007/summary.md](../reports/exp007/summary.md), по прогону `reports/exp007/{a,d}_{full,half_N}.md` |
+| артефакты | [reports/exp007/summary.md](../reports/exp007/summary.md), по прогону `reports/exp007/` (файлы `{a,d}_{full,half_0..4}.{md,json}`) |
 
 ## Вопрос и гипотеза
 H-06: «Прототипов достаточно ~15 на сторону: удвоение меняет F1 TF-IDF канала < 0.01, половина роняет > 0.03». Удвоить нечем (новых прототипов нет), поэтому проверяем только половину.
