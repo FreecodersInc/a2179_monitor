@@ -5,7 +5,7 @@
 | дата | 2026-12-21 |
 | статус | done |
 | автор | Grok Ebanutyi, постановка Лёня |
-| код | `d8ded2d`, `eval/exp038_heldout_cv_score.py`, `targets/de_jobs.json`, `eval/cv_distance.py` |
+| код | `07380ca`, `eval/exp038_heldout_cv_score.py`, `targets/de_jobs.json`, `eval/cv_distance.py` |
 | данные | `datasets/de_jobs/holdout.jsonl` (150 вакансий, 0 пересечений с `datasets/de_jobs/labeled.jsonl`), `datasets/de_jobs/labeled.jsonl` (462 строки, `label_version: "EXP-035"`), `datasets/a2179_screen/holdout.jsonl` (85 строк, 6 позитивов), `datasets/a2179_screen/unlabeled_pool.jsonl` (31 строка, 1 авто-позитив) |
 | артефакты | `reports/exp038/results.json` |
 | вердикты | H-35 остаётся `refuted` (на невидимых 150 вакансиях `datasets/de_jobs/holdout.jsonl`: против `esci` F1 0.8729, PR-AUC 0.9115, ROC-AUC 0.8754 против 0.9765 CV в `EXP-036`; против `esci_text` F1 0.6013, ROC-AUC 0.6285 < 0.70) |
