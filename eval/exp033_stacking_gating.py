@@ -723,28 +723,21 @@ def _train_heteroconv_fold(
         return F.softmax(model(x_dict, edge_dict), dim=1)[:, 1].detach().cpu().numpy()
 
 
-def run_case(
-    target_name: str,
-    folds: int = 5,
-    repeats: int = 3,
-    epochs: int = 120,
-    hidden: int = 64,
-    seed: int = 42,
-    device: str = "cpu",
-) -> dict:
-    t0 = time.time()
-    b = HQ.load_case_bundle(target_name, folds=folds, repeats=repeats, seed=seed)
-    rows, y, x_raw, feat_names = b["rows"], b["y"], b["x_raw"], b["feat_names"]
-    dense_map, folds_per_repeat = b["dense_map"], b["folds_per_repeat"]
-    tg = b["target"]
-    n = len(y)
+def resolve_bundle_target(bundle: dict, target_name: str):
+    """Resolve the Target object from a load_case_bundle dict (b['target'] is a string name)."""
+    tg = bundle.get("tg")
+    if tg is not None and not isinstance(tg, str):
+        return tg
+    cand = bundle.get("target")
+    if cand is not None and not isinstance(cand, str):
+        return cand
+    return load_target(target_name)
 
-    non_dense_cols = [i for i, fn in enumerate(feat_names) if not fn.startswith("dense_")]
-    if not non_dense_cols:
-        non_dense_cols = list(range(x_raw.shape[1]))
 
+def build_rule_member(target_name: str, rows: list[dict], tg) -> tuple[np.ndarray, str, list[str], str]:
+    """Build raw rule/domain features for the 5th base member (pure Python/NumPy)."""
     if target_name == "de_jobs":
-        stack = CVD.stack_rx(tg)
+        stack = CVD.stack_terms(json.loads((ROOT / "targets" / f"{target_name}.json").read_text(encoding="utf-8")).get("skills", {}))
         rule_raw = np.array([
             float(CVD.parts(str(r.get("title", "")), str(r.get("snippet", "")), tg, stack)["cv_score"])
             for r in rows
@@ -765,6 +758,30 @@ def run_case(
         rule_member_name = "regex_rule"
         members = ["supcon_mlp", "hetero_conv", "mlp_baseline", "tfidf_feat", "regex_rule"]
         note_tinybert = ""
+    return rule_raw, rule_member_name, members, note_tinybert
+
+
+def run_case(
+    target_name: str,
+    folds: int = 5,
+    repeats: int = 3,
+    epochs: int = 120,
+    hidden: int = 64,
+    seed: int = 42,
+    device: str = "cpu",
+) -> dict:
+    t0 = time.time()
+    b = HQ.load_case_bundle(target_name, folds=folds, repeats=repeats, seed=seed)
+    rows, y, x_raw, feat_names = b["rows"], b["y"], b["x_raw"], b["feat_names"]
+    dense_map, folds_per_repeat = b["dense_map"], b["folds_per_repeat"]
+    tg = resolve_bundle_target(b, target_name)
+    n = len(y)
+
+    non_dense_cols = [i for i, fn in enumerate(feat_names) if not fn.startswith("dense_")]
+    if not non_dense_cols:
+        non_dense_cols = list(range(x_raw.shape[1]))
+
+    rule_raw, rule_member_name, members, note_tinybert = build_rule_member(target_name, rows, tg)
 
     bi_edges, n_attrs = HQ._build_bipartite_attr_edges(rows)
     meta_X_base = build_meta_features_base(rows, target_name, dense_map)
