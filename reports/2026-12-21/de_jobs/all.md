@@ -34,9 +34,6 @@
 | Python and Kubernetes Software Engineer - Data, Workflows, AI/ML & Analytics | canonical | Home based - Worldwide | 0.195 | match | [link](https://job-boards.greenhouse.io/canonical/jobs/5703396) | 2026-12-20T20:09:26Z |
 | Senior Software Engineer - Kubernetes Platform | cloudflare | Distributed; Hybrid | 0.193 | match | [link](https://boards.greenhouse.io/cloudflare/jobs/8263016?gh_jid=8263016) | 2026-12-20T20:09:26Z |
 | Senior / Staff Machine Learning Engineer - 3D Sensor Simulation | zoox | Foster City, CA, Seattle, WA | 0.192 | match | [link](https://jobs.lever.co/zoox/d6748d5e-b0ee-424b-b303-c5688713662a) | 2026-12-20T20:09:26Z |
-| Senior Client Platform Engineer, Endpoint Platform & Automation | dropbox | Remote - US: Select locations | 0.190 | match | [link](https://jobs.dropbox.com/listing/8356941?gh_jid=8356941) | 2026-12-20T20:09:26Z |
-| Senior Client Platform Engineer, Endpoint Platform & Automation | dropbox | Remote - Ireland | 0.190 | match | [link](https://jobs.dropbox.com/listing/8356939?gh_jid=8356939) | 2026-12-20T20:09:26Z |
-| Senior Client Platform Engineer, Endpoint Platform & Automation | dropbox | Remote - Canada: Select locations | 0.190 | match | [link](https://jobs.dropbox.com/listing/8356942?gh_jid=8356942) | 2026-12-20T20:09:26Z |
 | Staff SRE for K8s Platform Team (AWS, Kubernetes, Platform Creation, Helm, Karpenter, Istio) | okta | Bengaluru, India | 0.190 | match | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8102369) | 2026-12-20T20:09:26Z |
 | Software Engineer, Infrastructure | chime | Chicago, IL, USA; New York, NY, USA; San Francisco, CA, USA | 0.186 | match | [link](https://boards.greenhouse.io/chime/jobs/8616359002?gh_jid=8616359002) | 2026-12-20T20:09:26Z |
 | Infrastructure Software Engineer, Apps Platform | scaleai | London, UK | 0.186 | match | [link](https://job-boards.greenhouse.io/scaleai/jobs/4745021005) | 2026-12-20T20:09:26Z |
@@ -49,7 +46,6 @@
 | Senior Analytics Engineer, Product | harvey | San Francisco, New York, Remote | 0.183 | match | [link](https://jobs.ashbyhq.com/harvey/754bb046-a622-40dd-8416-0af87f1f0301) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer - Databases SRE / Germany / Remote | grafanalabs | Germany (Remote) | 0.183 | match | [link](https://job-boards.greenhouse.io/grafanalabs/jobs/6103688004) | 2026-12-20T20:09:26Z |
 | Senior Analytics Engineer, Finance | harvey | New York, San Francisco, Remote | 0.183 | match | [link](https://jobs.ashbyhq.com/harvey/cf7b6b62-44c6-40ae-ac94-7f903370dcd5) | 2026-12-20T20:09:26Z |
-| Client Platform Engineer | openai | San Francisco, Remote | 0.181 | match | [link](https://jobs.ashbyhq.com/openai/329fe50f-7701-4f07-982d-a4e10cbec236) | 2026-12-20T20:09:26Z |
 | Senior Site Reliability Engineer | airbyte | San Francisco, Remote | 0.180 | match | [link](https://jobs.ashbyhq.com/airbyte/5930fed9-c4f6-43c3-87be-3402c2c46489) | 2026-12-20T20:09:26Z |
 | Platform Engineer - Compute | supabase | Remote, Global | 0.178 | match | [link](https://jobs.ashbyhq.com/supabase/6b314e83-6617-49fc-8c73-021ebae9a757) | 2026-12-20T20:09:26Z |
 | Senior Software Engineer - Simulation Data Platform | zoox | Foster City, CA | 0.177 | match | [link](https://jobs.lever.co/zoox/17553007-7510-462d-b51f-be00606f7265) | 2026-12-20T20:09:26Z |
@@ -65,8 +61,6 @@
 | Platform Engineer - Database | supabase | Remote, EMEA | 0.166 | match | [link](https://jobs.ashbyhq.com/supabase/e1880633-5d58-4f38-833e-1bdef24d0bf9) | 2026-12-20T20:09:26Z |
 | Lead Analytics Engineer – Enterprise Data (Manufacturing and Supply Chain) | zoox | Foster City, CA | 0.165 | match | [link](https://jobs.lever.co/zoox/a51588ec-48ef-4e12-8966-5dd37a808762) | 2026-12-20T20:09:26Z |
 | Senior Platform Engineer - Container Services | adyen | Chicago | 0.165 | match | [link](https://job-boards.greenhouse.io/adyen/jobs/7989148) | 2026-12-20T20:09:26Z |
-| Senior Corporate Enterprise Platform Engineer, Windows | dropbox | Remote - US: Select locations | 0.163 | match | [link](https://jobs.dropbox.com/listing/8280093?gh_jid=8280093) | 2026-12-20T20:09:26Z |
-| Senior Corporate Enterprise Platform Engineer, Windows | dropbox | Remote - Canada: Select locations | 0.163 | match | [link](https://jobs.dropbox.com/listing/8280094?gh_jid=8280094) | 2026-12-20T20:09:26Z |
 | Senior Analytics Platform Engineer (React) | purestorage | Bangalore, India | 0.163 | match | [link](https://job-boards.greenhouse.io/purestorage/jobs/8440467) | 2026-12-20T20:09:26Z |
 | Senior Platform Engineer | mongodb | Gurugram | 0.161 | match | [link](https://www.mongodb.com/careers/job/?gh_jid=8071475) | 2026-12-20T20:09:26Z |
 | Platform Engineer, Managed Postgres | supabase | Remote, AMER | 0.161 | match | [link](https://jobs.ashbyhq.com/supabase/9073c0cd-2545-473a-b2ac-63e4615c69b5) | 2026-12-20T20:09:26Z |
@@ -85,6 +79,7 @@
 | Senior Analytics Engineer I | braze | Toronto | 0.156 | match | [link](https://job-boards.greenhouse.io/braze/jobs/8412509) | 2026-12-20T20:09:26Z |
 | Senior Analytics Engineer | deliveroo | Hyderabad, India | 0.155 | match | [link](https://job-boards.greenhouse.io/deliveroo/jobs/8202502) | 2026-12-20T20:09:26Z |
 | Software Engineer, Cloud Infrastructure | openai | San Francisco | 0.155 | match | [link](https://jobs.ashbyhq.com/openai/12342ebb-dcd4-45e2-b875-fc5447fdb7d8) | 2026-12-20T20:09:26Z |
+| Staff Engineer - Cloud Networks | datadog | Boston, Massachusetts, USA; Denver, Colorado, USA; New York, New York, USA | 0.155 | match | [link](https://careers.datadoghq.com/detail/8128450/?gh_jid=8128450) | 2026-12-20T20:09:26Z |
 | Senior Software Engineer, Machine Learning Platform | chime | San Francisco, CA, USA | 0.153 | match | [link](https://boards.greenhouse.io/chime/jobs/8765684002?gh_jid=8765684002) | 2026-12-20T20:09:26Z |
 | Software Engineer, AI Orchestration (OSS) - Bay Area | astronomer | Bay Area, Remote | 0.153 | match | [link](https://jobs.ashbyhq.com/astronomer/713d8209-b6be-4146-8032-db9748f06b58) | 2026-12-20T20:09:26Z |
 | Senior Cloud Data Infrastructure Engineer (US Remote) | clickhouse | United States, Canada, Remote | 0.152 | match | [link](https://jobs.ashbyhq.com/clickhouse/9e205698-0e50-42e5-8783-a79a7ff7efaa) | 2026-12-20T20:09:26Z |
@@ -149,8 +144,6 @@
 | Sr Specialist Solutions Engineer - AI & ML | databricks | Stockholm, Sweden | 0.138 | match | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8977871002) | 2026-12-20T20:09:26Z |
 | Member of Technical Staff (Search Core DevOps Engineer) | perplexity | Belgrade, London, Dublin | 0.138 | match | [link](https://jobs.ashbyhq.com/Perplexity/739411fa-6580-4c8b-9960-035d5fa3c00e) | 2026-12-20T20:09:26Z |
 | Sr. Specialist Solutions Engineer - AI & ML | databricks | Amsterdam, Netherlands | 0.138 | match | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8982504002) | 2026-12-20T20:09:26Z |
-| Principal Client Platform Engineer | roblox | San Mateo, CA, United States | 0.138 | match | [link](https://careers.roblox.com/jobs/8212529?gh_jid=8212529) | 2026-12-20T20:09:26Z |
-| Principal Endpoint Platform Engineer | roblox | San Mateo, CA, United States | 0.137 | match | [link](https://careers.roblox.com/jobs/8351078?gh_jid=8351078) | 2026-12-20T20:09:26Z |
 | AI/ML Engineer | chime | Chicago, IL, USA; New York, NY, USA; San Francisco, CA, USA | 0.137 | match | [link](https://boards.greenhouse.io/chime/jobs/8569366002?gh_jid=8569366002) | 2026-12-20T20:09:26Z |
 | Senior Applied AI Engineer | scaleai | London, UK | 0.137 | match | [link](https://job-boards.greenhouse.io/scaleai/jobs/4751081005) | 2026-12-20T20:09:26Z |
 | Senior Applied AI Engineer | scaleai | Kuwait City, Kuwait | 0.137 | match | [link](https://job-boards.greenhouse.io/scaleai/jobs/4751149005) | 2026-12-20T20:09:26Z |
@@ -320,13 +313,11 @@
 | Staff Machine Learning Engineer, Pricing and Customization | hopper | Spain - Remote, Madrid - Remote, Valencia - Remote, Barcelona - Remote | 0.104 | match | [link](https://jobs.ashbyhq.com/hopper/c26fd4a6-a361-4086-b498-3713a1bc9759) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer, Pricing and Customization | hopper | US - Remote, New York - Remote, Boston - Remote, California - Remote, Chicago - Remote, Texas - Remote | 0.104 | match | [link](https://jobs.ashbyhq.com/hopper/b9b82feb-fd3f-4461-a4f6-b2e7c6af02f3) | 2026-12-20T20:09:26Z |
 | Lead, Platform Engineer | modal | New York | 0.104 | match | [link](https://jobs.ashbyhq.com/modal/60632beb-2b6d-4c21-a7aa-2905c6b42fc0) | 2026-12-20T20:09:26Z |
-| IT Systems Engineer, Client Platform Engineer, macOS | anthropic | Boston, MA; Remote-Friendly (Travel-Required) / San Francisco, CA / Seattle, WA / New York City, NY; Washington, DC | 0.104 | match | [link](https://job-boards.greenhouse.io/anthropic/jobs/5445625008) | 2026-12-20T20:09:26Z |
 | Senior Cloud Engineer - Product Metrics (EMEA Remote) | clickhouse | The Netherlands, Denmark, Portugal, France, United Kingdom, Spain, Germany, Italy, Remote | 0.104 | match | [link](https://jobs.ashbyhq.com/clickhouse/b2ac526a-4dd3-4a32-83cb-9bfe41189632) | 2026-12-20T20:09:26Z |
 | Sr. Site Reliability Engineer- Federal | zscaler | Crystal City, Virginia, USA; Santa Clara, California, USA | 0.104 | match | [link](https://job-boards.greenhouse.io/zscaler/jobs/5256468007) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer - Central Technology, Anti-Cheat | riotgames | Los Angeles, USA | 0.104 | match | [link](https://www.riotgames.com/en/work-with-us/job/8202900?gh_jid=8202900) | 2026-12-20T20:09:26Z |
 | Site Reliability Engineer | singlestore | Portugal | 0.103 | match | [link](https://job-boards.greenhouse.io/singlestore/jobs/8185122) | 2026-12-20T20:09:26Z |
 | Staff AI Engineer, Agentic AI for Finance | purestorage | Bangalore, India | 0.103 | match | [link](https://job-boards.greenhouse.io/purestorage/jobs/8330271) | 2026-12-20T20:09:26Z |
-| IT Systems Engineer, Client Platform Engineer, ChromeOS | anthropic | Boston, MA; Remote-Friendly (Travel-Required) / San Francisco, CA / Seattle, WA / New York City, NY; Washington, DC | 0.103 | match | [link](https://job-boards.greenhouse.io/anthropic/jobs/5456018008) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer, 3D Data | roblox | San Mateo, CA, United States | 0.103 | match | [link](https://careers.roblox.com/jobs/8084095?gh_jid=8084095) | 2026-12-20T20:09:26Z |
 | Senior Site Reliability Engineer (Hosted Infra) | elastic | Australia | 0.103 | match | [link](https://jobs.elastic.co/jobs?gh_jid=8166580&gh_jid=8166580) | 2026-12-20T20:09:26Z |
 | Analytics Engineer | modal | New York, Stockholm, San Francisco | 0.103 | match | [link](https://jobs.ashbyhq.com/modal/a518f2cd-e0c7-4105-9004-d7971f7b1daf) | 2026-12-20T20:09:26Z |
@@ -364,7 +355,6 @@
 | AI Engineer - Cybersecurity | cohere | Prague | 0.099 | match | [link](https://jobs.ashbyhq.com/cohere/6feace09-9785-4f66-92e7-a310dd513cb0) | 2026-12-20T20:09:26Z |
 | Principal Machine Learning Engineer | hubspotjobs | Flex - Cambridge, Massachusetts | 0.099 | match | [link](https://careers.hubspot.com/en/jobs/8236723?gh_jid=8236723) | 2026-12-20T20:09:26Z |
 | Principal Machine Learning Engineer | hubspotjobs | Remote - USA | 0.099 | match | [link](https://careers.hubspot.com/en/jobs/8175193?gh_jid=8175193) | 2026-12-20T20:09:26Z |
-| Site Reliability Engineer - Client Platform | coinbase | Remote - USA | 0.099 | match | [link](https://www.coinbase.com/careers/positions/8460910?gh_jid=8460910) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer(Platform - Identity) | coinbase | Remote - USA | 0.098 | match | [link](https://www.coinbase.com/careers/positions/7891045?gh_jid=7891045) | 2026-12-20T20:09:26Z |
 | DevOps Engineer | palantir | Washington, D.C. | 0.097 | match | [link](https://jobs.lever.co/palantir/51ea4a3b-7764-4c87-96e4-310e19c856d5) | 2026-12-20T20:09:26Z |
 | DevOps Engineer | palantir | New York, NY | 0.097 | match | [link](https://jobs.lever.co/palantir/c3f40e41-6258-4233-a7f9-091bf67df30b) | 2026-12-20T20:09:26Z |
@@ -372,7 +362,6 @@
 | Machine Learning Engineer II, Responsible AI | pinterest | San Francisco, CA, US; Remote, US | 0.097 | match | [link](https://www.pinterestcareers.com/jobs/?gh_jid=7697137) | 2026-12-20T20:09:26Z |
 | Senior Staff Machine Learning Engineer, Data & Eval | airbnb | United States | 0.097 | match | [link](https://careers.airbnb.com/positions/6757302?gh_jid=6757302) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer | pinterest | San Francisco, CA, US; Remote, US | 0.097 | match | [link](https://www.pinterestcareers.com/jobs/?gh_jid=8240355) | 2026-12-20T20:09:26Z |
-| Client Platform Engineer | gusto | Denver, CO - Hybrid | 0.097 | match | [link](https://job-boards.greenhouse.io/gusto/jobs/8193619) | 2026-12-20T20:09:26Z |
 | Machine Learning Engineer, EPD Ads | pinterest | San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US | 0.096 | match | [link](https://www.pinterestcareers.com/jobs/?gh_jid=6121543) | 2026-12-20T20:09:26Z |
 | Sr. Machine Learning Engineer, Growth Science | pinterest | Toronto, ON, CA | 0.096 | match | [link](https://www.pinterestcareers.com/jobs/?gh_jid=5691478) | 2026-12-20T20:09:26Z |
 | Sr. Software Engineer - SysAdmin & Internal Ops Platform | clickhouse | Europe or US, Remote | 0.096 | match | [link](https://jobs.ashbyhq.com/clickhouse/5822f2c8-a00c-4499-b595-85e8796db3cd) | 2026-12-20T20:09:26Z |
@@ -392,7 +381,6 @@
 | [2027] Machine Learning Engineer, Early Career | roblox | San Mateo, CA, United States | 0.095 | match | [link](https://careers.roblox.com/jobs/8486186?gh_jid=8486186) | 2026-12-20T20:09:26Z |
 | Edge Infrastructure Engineer | palantir | Warsaw, Poland | 0.095 | match | [link](https://jobs.lever.co/palantir/3d06b4bc-6a7b-4f73-b5c5-4544354e3d0f) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer, Behavioral Detection | roblox | San Mateo, CA, United States | 0.094 | match | [link](https://careers.roblox.com/jobs/8311549?gh_jid=8311549) | 2026-12-20T20:09:26Z |
-| Staff Client Platform Engineer | okta | San Francisco, California | 0.094 | match | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8332521) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer, Ads Bidding & Pacing | pinterest | San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US | 0.094 | match | [link](https://www.pinterestcareers.com/jobs/?gh_jid=8238679) | 2026-12-20T20:09:26Z |
 | [2027] Senior Machine Learning Engineer - PhD Early Career | roblox | San Mateo, CA, United States | 0.094 | match | [link](https://careers.roblox.com/jobs/8242623?gh_jid=8242623) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer - Economy ML | roblox | San Mateo, CA, United States | 0.094 | match | [link](https://careers.roblox.com/jobs/7729109?gh_jid=7729109) | 2026-12-20T20:09:26Z |
@@ -416,7 +404,6 @@
 | Senior Machine Learning Engineer | reddit | Remote - United States | 0.092 | match | [link](https://job-boards.greenhouse.io/reddit/jobs/6960831) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer | reddit | Remote - Ontario, Canada | 0.092 | match | [link](https://job-boards.greenhouse.io/reddit/jobs/6960833) | 2026-12-20T20:09:26Z |
 | Senior Site Reliability Engineer - (Canada-Remote) | clickhouse | Canada, Remote | 0.091 | match | [link](https://jobs.ashbyhq.com/clickhouse/d1339d58-daaf-4ac6-9c48-87b0361be11d) | 2026-12-20T20:09:26Z |
-| Staff Client Platform Engineer, Tech Foundations | airbnb | San Francisco, CA | 0.091 | match | [link](https://careers.airbnb.com/positions/8469738?gh_jid=8469738) | 2026-12-20T20:09:26Z |
 | Member of Technical Staff (Machine Learning Engineer, Search) | perplexity | Belgrade, London, Dublin, Remote | 0.091 | match | [link](https://jobs.ashbyhq.com/Perplexity/0190699f-010b-44f2-8399-278899fef018) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer | coinbase | Remote - USA | 0.091 | match | [link](https://www.coinbase.com/careers/positions/8347602?gh_jid=8347602) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer, CX | coinbase | Remote - USA | 0.091 | match | [link](https://www.coinbase.com/careers/positions/8292793?gh_jid=8292793) | 2026-12-20T20:09:26Z |
@@ -446,14 +433,12 @@
 | Senior Staff Machine Learning Engineer, Post Training | airbnb | Remote - USA | 0.088 | match | [link](https://careers.airbnb.com/positions/7858738?gh_jid=7858738) | 2026-12-20T20:09:26Z |
 | Senior Data Engineer | sofi | Cottonwood Heights, Utah, United States | 0.088 | match | [link](https://sofi.com/careers/job/8040823003?gh_jid=8040823003) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer - Risk | gusto | San Francisco, CA - Hybrid | 0.088 | match | [link](https://job-boards.greenhouse.io/gusto/jobs/7168696) | 2026-12-20T20:09:26Z |
-| Canada- Jr Software Engineer (SRE) | pointclickcare | Remote or Mississauga | 0.088 | match | [link](https://jobs.lever.co/pointclickcare/e56d6df3-16fb-4652-9d97-c6140700d2e0) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer, Ads Forecasting & Scenarios | reddit | Remote - United States | 0.088 | match | [link](https://job-boards.greenhouse.io/reddit/jobs/8029120) | 2026-12-20T20:09:26Z |
 | Staff Observability Infrastructure Engineer | okta | San Francisco, CA, United States | 0.087 | match | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8359929) | 2026-12-20T20:09:26Z |
 | Azure Cloud Engineer I | Rackspace | Asia | 0.087 | match | [link](https://remoteOK.com/remote-jobs/remote-azure-cloud-engineer-i-rackspace-1139280) | 2026-12-20T20:09:26Z |
 | Machine Learning Engineer - 3D Sensor Simulation | zoox | Foster City, CA, Seattle, WA | 0.087 | match | [link](https://jobs.lever.co/zoox/2347453a-f11f-4dc2-ad14-572bc1f6247f) | 2026-12-20T20:09:26Z |
 | Member of Technical Staff (Machine Learning Engineer, Search Agent RL) | perplexity | Belgrade, London, Dublin, Remote | 0.087 | match | [link](https://jobs.ashbyhq.com/Perplexity/9cec9b33-06f2-4ba1-8c9e-20a598361ca2) | 2026-12-20T20:09:26Z |
 | Senior MLOps Engineer | later | Boston, Massachusetts, United States; Vancouver, British Columbia, Canada | 0.086 | match | [link](https://job-boards.greenhouse.io/later/jobs/8552308002) | 2026-12-20T20:09:26Z |
-| Senior Client Platform Engineer | robinhood | Menlo Park, CA | 0.086 | match | [link](https://boards.greenhouse.io/robinhood/jobs/8354333?t=gh_src=&gh_jid=8354333) | 2026-12-20T20:09:26Z |
 | Senior Machine Learning Engineer - AML Tech | adyen | Amsterdam | 0.086 | match | [link](https://job-boards.greenhouse.io/adyen/jobs/8288674) | 2026-12-20T20:09:26Z |
 | Staff Machine Learning Engineer, AI Platform & Agentic Apps | robinhood | Menlo Park, CA | 0.086 | match | [link](https://boards.greenhouse.io/robinhood/jobs/8107212?t=gh_src=&gh_jid=8107212) | 2026-12-20T20:09:26Z |
 | Senior Data Engineer | mozilla | Remote US | 0.085 | match | [link](https://job-boards.greenhouse.io/mozilla/jobs/8180982) | 2026-12-20T20:09:26Z |
@@ -661,6 +646,9 @@
 | Senior Software Engineer, AI Teammates Platform | asana | Vancouver, BC | 0.192 | no | [link](https://www.asana.com/jobs/apply/8486270?gh_jid=8486270) | 2026-12-20T20:09:26Z |
 | Senior Software Engineer, Builder Platform | temporal | United States (Remote), Vancouver, British Columbia, Toronto, Ontario, Ottawa, Ontario | 0.191 | no | [link](https://jobs.ashbyhq.com/temporal/86db065f-0f55-4985-b0f1-ce6a5e75f622) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer, Builder Platform | temporal | United States (Remote), Vancouver, British Columbia, Toronto, Ontario, Ottawa, Ontario | 0.190 | no | [link](https://jobs.ashbyhq.com/temporal/a1e22a53-a8c2-410d-9385-814a488dd6c1) | 2026-12-20T20:09:26Z |
+| Senior Client Platform Engineer, Endpoint Platform & Automation | dropbox | Remote - US: Select locations | 0.190 | no | [link](https://jobs.dropbox.com/listing/8356941?gh_jid=8356941) | 2026-12-20T20:09:26Z |
+| Senior Client Platform Engineer, Endpoint Platform & Automation | dropbox | Remote - Ireland | 0.190 | no | [link](https://jobs.dropbox.com/listing/8356939?gh_jid=8356939) | 2026-12-20T20:09:26Z |
+| Senior Client Platform Engineer, Endpoint Platform & Automation | dropbox | Remote - Canada: Select locations | 0.190 | no | [link](https://jobs.dropbox.com/listing/8356942?gh_jid=8356942) | 2026-12-20T20:09:26Z |
 | Senior Backend Engineer - Databases - Analytics / US / Remote | grafanalabs | United States (Remote) | 0.189 | no | [link](https://job-boards.greenhouse.io/grafanalabs/jobs/6206556004) | 2026-12-20T20:09:26Z |
 | [2027] Applied Scientist - PhD Intern | roblox | San Mateo, CA, United States | 0.189 | no | [link](https://careers.roblox.com/jobs/8242621?gh_jid=8242621) | 2026-12-20T20:09:26Z |
 | Senior Staff Software Engineer, Builder Platform | temporal | United States (Remote), Vancouver, British Columbia, Toronto, Ontario, Ottawa, Ontario | 0.189 | no | [link](https://jobs.ashbyhq.com/temporal/dfa01032-82b4-443f-bfdc-1a20bd976b9c) | 2026-12-20T20:09:26Z |
@@ -684,6 +672,7 @@
 | FDE & AI Platform Engineering Manager, Corp IT | dropbox | Remote - US: Select locations | 0.182 | no | [link](https://jobs.dropbox.com/listing/8328491?gh_jid=8328491) | 2026-12-20T20:09:26Z |
 | FDE & AI Platform Engineering Manager, Corp IT | dropbox | Remote - Canada: Select locations | 0.182 | no | [link](https://jobs.dropbox.com/listing/8328492?gh_jid=8328492) | 2026-12-20T20:09:26Z |
 | AI Staff Application Security Engineer / Germany / Remote | grafanalabs | Germany (Remote) | 0.182 | no | [link](https://job-boards.greenhouse.io/grafanalabs/jobs/6285000004) | 2026-12-20T20:09:26Z |
+| Client Platform Engineer | openai | San Francisco, Remote | 0.181 | no | [link](https://jobs.ashbyhq.com/openai/329fe50f-7701-4f07-982d-a4e10cbec236) | 2026-12-20T20:09:26Z |
 | Manager, People Analytics | canonical | Home based - EMEA | 0.180 | no | [link](https://job-boards.greenhouse.io/canonical/jobs/7836561) | 2026-12-20T20:09:26Z |
 | Senior / Staff Machine Learning Research Scientist, Agents | scaleai | San Francisco, CA; Seattle, WA; New York, NY | 0.177 | no | [link](https://job-boards.greenhouse.io/scaleai/jobs/4488520005) | 2026-12-20T20:09:26Z |
 | Sales Engineer - Cloud | rubrik | United Kingdom | 0.177 | no | [link](https://www.rubrik.com/company/careers/departments/job.8487202?gh_jid=8487202) | 2026-12-20T20:09:26Z |
@@ -743,6 +732,8 @@
 | Engineering Manager - Data Platform | canonical | Home based - Worldwide | 0.164 | no | [link](https://job-boards.greenhouse.io/canonical/jobs/5667860) | 2026-12-20T20:09:26Z |
 | Senior Data Scientist, Lending | chime | San Francisco, CA, USA | 0.164 | no | [link](https://boards.greenhouse.io/chime/jobs/8612037002?gh_jid=8612037002) | 2026-12-20T20:09:26Z |
 | Software Engineer, Infrastructure - Analytics Platform | openai | San Francisco, Remote | 0.163 | no | [link](https://jobs.ashbyhq.com/openai/e44bfa94-0b82-4d0c-b224-02155b76eea9) | 2026-12-20T20:09:26Z |
+| Senior Corporate Enterprise Platform Engineer, Windows | dropbox | Remote - US: Select locations | 0.163 | no | [link](https://jobs.dropbox.com/listing/8280093?gh_jid=8280093) | 2026-12-20T20:09:26Z |
+| Senior Corporate Enterprise Platform Engineer, Windows | dropbox | Remote - Canada: Select locations | 0.163 | no | [link](https://jobs.dropbox.com/listing/8280094?gh_jid=8280094) | 2026-12-20T20:09:26Z |
 | Staff, Applied Data Scientist | twilio | Remote - US | 0.163 | no | [link](https://job-boards.greenhouse.io/twilio/jobs/8405793) | 2026-12-20T20:09:26Z |
 | Senior Web Growth & Analytics Manager (Hrbrid) | fivetran | Oakland, California, United States, AMER | 0.163 | no | [link](https://www.fivetran.com/careers/job?gh_jid=8219819003) | 2026-12-20T20:09:26Z |
 | Senior Web Growth & Analytics Manager (Hrbrid) | fivetran | Denver, Colorado, United States, AMER | 0.163 | no | [link](https://www.fivetran.com/careers/job?gh_jid=8222882003) | 2026-12-20T20:09:26Z |
@@ -792,7 +783,6 @@
 | Senior Software Engineer, Realtime Analytics Platform | roblox | San Mateo, CA, United States | 0.155 | no | [link](https://careers.roblox.com/jobs/8287853?gh_jid=8287853) | 2026-12-20T20:09:26Z |
 | Engineering Manager, Model Experimentation Platform | openai | San Francisco, Remote | 0.155 | no | [link](https://jobs.ashbyhq.com/openai/37ee9010-079f-4932-9fc9-45cd9372b6dd) | 2026-12-20T20:09:26Z |
 | Marketing Analytics Manager | amplitude | San Francisco , Remote-NAMER | 0.155 | no | [link](https://jobs.ashbyhq.com/amplitude/0a3d707a-5926-4e44-b90f-78cf595e3882) | 2026-12-20T20:09:26Z |
-| Staff Engineer - Cloud Networks | datadog | Boston, Massachusetts, USA; Denver, Colorado, USA; New York, New York, USA | 0.155 | no | [link](https://careers.datadoghq.com/detail/8128450/?gh_jid=8128450) | 2026-12-20T20:09:26Z |
 | Staff Applied Scientist, LTV Modeling | faire | New York City, NY; San Francisco, CA | 0.154 | no | [link](https://boards.greenhouse.io/faire/jobs/8801834002?gh_jid=8801834002) | 2026-12-20T20:09:26Z |
 | Software Engineer 3, Atlas Clusters Platform | mongodb | New York City | 0.154 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8089859) | 2026-12-20T20:09:26Z |
 | Staff Applied AI/ML Scientist, Acquisition | faire | San Francisco, CA | 0.154 | no | [link](https://boards.greenhouse.io/faire/jobs/8942108002?gh_jid=8942108002) | 2026-12-20T20:09:26Z |
@@ -992,7 +982,9 @@
 | Manager, Applied AI Architect | openai | San Francisco, New York City, Remote | 0.138 | no | [link](https://jobs.ashbyhq.com/openai/ab463045-cd9b-4100-a037-f1135ace1464) | 2026-12-20T20:09:26Z |
 | Senior Manager, Fraud Analytics, OM, UK/EU | tide | United Kingdom | 0.138 | no | [link](https://job-boards.greenhouse.io/tide/jobs/8204623003) | 2026-12-20T20:09:26Z |
 | Software Engineer - Cloud Images | canonical | Home Based - Americas; Home based - EMEA | 0.138 | no | [link](https://job-boards.greenhouse.io/canonical/jobs/4398031) | 2026-12-20T20:09:26Z |
+| Principal Client Platform Engineer | roblox | San Mateo, CA, United States | 0.138 | no | [link](https://careers.roblox.com/jobs/8212529?gh_jid=8212529) | 2026-12-20T20:09:26Z |
 | Senior Tax Analyst | mongodb | Cork, Ireland; Dublin, Ireland | 0.138 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8443961) | 2026-12-20T20:09:26Z |
+| Principal Endpoint Platform Engineer | roblox | San Mateo, CA, United States | 0.137 | no | [link](https://careers.roblox.com/jobs/8351078?gh_jid=8351078) | 2026-12-20T20:09:26Z |
 | Principal Clinical Scientist | abcellera | Remote | 0.137 | no | [link](https://job-boards.greenhouse.io/abcellera/jobs/8238026003) | 2026-12-20T20:09:26Z |
 | Principal Clinical Scientist | abcellera | California | 0.137 | no | [link](https://job-boards.greenhouse.io/abcellera/jobs/8238009003) | 2026-12-20T20:09:26Z |
 | Software Engineer I, Session Replay - Infrastructure | amplitude | Vancouver | 0.137 | no | [link](https://jobs.ashbyhq.com/amplitude/6188144e-15cc-4044-aba8-6f5e9e33291f) | 2026-12-20T20:09:26Z |
@@ -1540,6 +1532,7 @@
 | Cloud Native Escalation Engineer | purestorage | Bangalore, India | 0.104 | no | [link](https://job-boards.greenhouse.io/purestorage/jobs/8239156) | 2026-12-20T20:09:26Z |
 | Product Builder, AI Insights | figma | San Francisco, CA • New York, NY • United States | 0.104 | no | [link](https://boards.greenhouse.io/figma/jobs/6227402004?gh_jid=6227402004) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer, Applied AI | harvey | New York, Remote | 0.104 | no | [link](https://jobs.ashbyhq.com/harvey/00e4fffc-b066-4f5b-a829-2aa0b1061614) | 2026-12-20T20:09:26Z |
+| IT Systems Engineer, Client Platform Engineer, macOS | anthropic | Boston, MA; Remote-Friendly (Travel-Required) / San Francisco, CA / Seattle, WA / New York City, NY; Washington, DC | 0.104 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5445625008) | 2026-12-20T20:09:26Z |
 | Partner Solutions Engineer, AI Builder | supabase | Remote, AMER | 0.104 | no | [link](https://jobs.ashbyhq.com/supabase/282d1dfb-b162-4ce4-a938-c4b2173230e0) | 2026-12-20T20:09:26Z |
 | Principal Engineer, AI Platform | epicgames | Cary,North Carolina,United States | 0.104 | no | [link](https://epicgames.com/careers/jobs/6122975004?gh_jid=6122975004) | 2026-12-20T20:09:26Z |
 | Principal Engineer, AI Platform | epicgames | BLANK,BLANK,Multiple Locations | 0.104 | no | [link](https://epicgames.com/careers/jobs/6122977004?gh_jid=6122977004) | 2026-12-20T20:09:26Z |
@@ -1559,6 +1552,7 @@
 | PhD Data Scientist, Intern | stripe | Toronto | 0.103 | no | [link](https://stripe.com/jobs/search?gh_jid=8194285) | 2026-12-20T20:09:26Z |
 | AI Enablement Engineer | purestorage | Santa Clara, California | 0.103 | no | [link](https://job-boards.greenhouse.io/purestorage/jobs/8331163) | 2026-12-20T20:09:26Z |
 | Full stack AI Engineer | celonis | Bangalore, India | 0.103 | no | [link](https://job-boards.greenhouse.io/celonis/jobs/7885808003?gh_jid=7885808003) | 2026-12-20T20:09:26Z |
+| IT Systems Engineer, Client Platform Engineer, ChromeOS | anthropic | Boston, MA; Remote-Friendly (Travel-Required) / San Francisco, CA / Seattle, WA / New York City, NY; Washington, DC | 0.103 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5456018008) | 2026-12-20T20:09:26Z |
 | Program Manager, Infrastructure Systems Transformation | openai | San Francisco, Remote | 0.103 | no | [link](https://jobs.ashbyhq.com/openai/681d205f-5b03-4d4d-a024-5ae7815bfde5) | 2026-12-20T20:09:26Z |
 | Manager, Technical Solutions Spark | databricks | Bengaluru, India | 0.103 | no | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8619213002) | 2026-12-20T20:09:26Z |
 | Senior Data Scientist, Transparency & Regulatory | epicgames | Cary,North Carolina,United States | 0.103 | no | [link](https://epicgames.com/careers/jobs/6230436004?gh_jid=6230436004) | 2026-12-20T20:09:26Z |
@@ -1727,6 +1721,7 @@
 | Senior Backend Engineer, Dedicated Server Platform | epicgames | London,England,United Kingdom | 0.099 | no | [link](https://epicgames.com/careers/jobs/6291555004?gh_jid=6291555004) | 2026-12-20T20:09:26Z |
 | Principal Data Scientist, Detection | cloudflare | Hybrid | 0.099 | no | [link](https://boards.greenhouse.io/cloudflare/jobs/8175615?gh_jid=8175615) | 2026-12-20T20:09:26Z |
 | Senior Sales Engineer - Atlanta, GA | Saviynt | US Only | 0.099 | no | [link](https://remoteOK.com/remote-jobs/remote-senior-sales-engineer-atlanta-ga-saviynt-1139028) | 2026-12-20T20:09:26Z |
+| Site Reliability Engineer - Client Platform | coinbase | Remote - USA | 0.099 | no | [link](https://www.coinbase.com/careers/positions/8460910?gh_jid=8460910) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer, Security Platform | coinbase | Remote - USA | 0.099 | no | [link](https://www.coinbase.com/careers/positions/8431811?gh_jid=8431811) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer, Security Platform | coinbase | Remote - India | 0.099 | no | [link](https://www.coinbase.com/careers/positions/8167571?gh_jid=8167571) | 2026-12-20T20:09:26Z |
 | Staff+ Software Engineer, Billing Platform | anthropic | San Francisco, CA / New York City, NY / Seattle, WA | 0.099 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5146298008) | 2026-12-20T20:09:26Z |
@@ -1809,6 +1804,7 @@
 | Engineering Manager, Agent Runtime Platform | anthropic | San Francisco, CA / New York City, NY | 0.097 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5316593008) | 2026-12-20T20:09:26Z |
 | Senior Credit Analyst, Flex | monzo | London; Remote (UK) | 0.097 | no | [link](https://job-boards.greenhouse.io/monzo/jobs/8098960) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer, Data Warehouse | airbnb | USA | 0.097 | no | [link](https://careers.airbnb.com/positions/8197715?gh_jid=8197715) | 2026-12-20T20:09:26Z |
+| Client Platform Engineer | gusto | Denver, CO - Hybrid | 0.097 | no | [link](https://job-boards.greenhouse.io/gusto/jobs/8193619) | 2026-12-20T20:09:26Z |
 | Staff Product Marketing Manager, Dropbox Agent Cloud | dropbox | Remote - Canada: Select locations | 0.096 | no | [link](https://jobs.dropbox.com/listing/8412493?gh_jid=8412493) | 2026-12-20T20:09:26Z |
 | Staff Product Marketing Manager, Dropbox Agent Cloud | dropbox | Remote - US: Select locations | 0.096 | no | [link](https://jobs.dropbox.com/listing/8412492?gh_jid=8412492) | 2026-12-20T20:09:26Z |
 | Forward Deployed Engineer, Agentic Platform (Europe) | cohere | Europe, London, Paris, Berlin, United Kingdom, Prague, Remote | 0.096 | no | [link](https://jobs.ashbyhq.com/cohere/2d256112-b336-4539-8133-a0bf7f6698f0) | 2026-12-20T20:09:26Z |
@@ -1909,6 +1905,7 @@
 | Applied AI Engineer, Fullstack | ramp | New York, NY (HQ), San Francisco, CA, Remote | 0.094 | no | [link](https://jobs.ashbyhq.com/ramp/6a7e382f-240a-4952-b9e5-7fe2b3856bc9) | 2026-12-20T20:09:26Z |
 | Engineering Manager - Unified Platform | deliveroo | London, England; London, United Kingdom | 0.094 | no | [link](https://job-boards.greenhouse.io/deliveroo/jobs/8334695) | 2026-12-20T20:09:26Z |
 | Software Engineer, Backend, AI Spend Management | ramp | New York, NY (HQ), Remote | 0.094 | no | [link](https://jobs.ashbyhq.com/ramp/b7514711-8a29-4bd2-a97a-967be14e336f) | 2026-12-20T20:09:26Z |
+| Staff Client Platform Engineer | okta | San Francisco, California | 0.094 | no | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8332521) | 2026-12-20T20:09:26Z |
 | AI Safety Residency — Scale Labs Preparedness & Policy (SLPreP) | scaleai | United States | 0.094 | no | [link](https://job-boards.greenhouse.io/scaleai/jobs/4744402005) | 2026-12-20T20:09:26Z |
 | Senior Financial Analyst | okta | San Francisco, CA, United States | 0.094 | no | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8438710) | 2026-12-20T20:09:26Z |
 | Senior Business Systems Analyst, Legal Operations | purestorage | Santa Clara, California | 0.094 | no | [link](https://job-boards.greenhouse.io/purestorage/jobs/7654941) | 2026-12-20T20:09:26Z |
@@ -2012,6 +2009,7 @@
 | Technical Program Manager, API Platform | anthropic | San Francisco, CA / Seattle, WA | 0.092 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5256303008) | 2026-12-20T20:09:26Z |
 | Cloud Native Architect, Portworx, (UAE) | purestorage | Remote, UAE | 0.091 | no | [link](https://job-boards.greenhouse.io/purestorage/jobs/8379181) | 2026-12-20T20:09:26Z |
 | Product Support Representative - DBX Agent Cloud | dropbox | Remote - Ireland | 0.091 | no | [link](https://jobs.dropbox.com/listing/8430038?gh_jid=8430038) | 2026-12-20T20:09:26Z |
+| Staff Client Platform Engineer, Tech Foundations | airbnb | San Francisco, CA | 0.091 | no | [link](https://careers.airbnb.com/positions/8469738?gh_jid=8469738) | 2026-12-20T20:09:26Z |
 | Staff Software Development Engineer In Test, Platform Software | lucidmotors | Newark, CA | 0.091 | no | [link](https://lucidmotors.com/careers/search/5279158007?gh_jid=5279158007) | 2026-12-20T20:09:26Z |
 | Public Sector Delivery Analyst | cohere | Ottawa, Remote | 0.091 | no | [link](https://jobs.ashbyhq.com/cohere/9be116c1-c1df-49bd-8e90-31d41b62645f) | 2026-12-20T20:09:26Z |
 | Technical Program Manager, Apps Platform | anthropic | San Francisco, CA / Seattle, WA | 0.091 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5251609008) | 2026-12-20T20:09:26Z |
@@ -2176,6 +2174,7 @@
 | Software Engineer II, Platform Infrastructure - Control | okta | Toronto, Ontario, Canada | 0.088 | no | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8333990) | 2026-12-20T20:09:26Z |
 | Staff Engineer, Core Infrastructure | stripe | Bengaluru, India | 0.088 | no | [link](https://stripe.com/jobs/search?gh_jid=8070949) | 2026-12-20T20:09:26Z |
 | AI and Value Transformation Consultant | celonis | London, United Kingdom | 0.088 | no | [link](https://job-boards.greenhouse.io/celonis/jobs/7742474003?gh_jid=7742474003) | 2026-12-20T20:09:26Z |
+| Canada- Jr Software Engineer (SRE) | pointclickcare | Remote or Mississauga | 0.088 | no | [link](https://jobs.lever.co/pointclickcare/e56d6df3-16fb-4652-9d97-c6140700d2e0) | 2026-12-20T20:09:26Z |
 | Senior Treasury Analyst | braze | New York City | 0.088 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8237197) | 2026-12-20T20:09:26Z |
 | Technical Program Manager, AI Delivery | cohere | Canada, United States, Remote | 0.088 | no | [link](https://jobs.ashbyhq.com/cohere/41cb2a12-e33a-4368-a9f8-0ae0d19c023e) | 2026-12-20T20:09:26Z |
 | Staff Software Engineer, Core AI Platforms | gusto | Denver, CO - Hybrid; New York, NY - Hybrid; San Francisco, CA - Hybrid | 0.088 | no | [link](https://job-boards.greenhouse.io/gusto/jobs/7760341) | 2026-12-20T20:09:26Z |
@@ -2240,6 +2239,7 @@
 | Deal Operations Analyst | harvey | Dallas, Remote | 0.086 | no | [link](https://jobs.ashbyhq.com/harvey/41e581a5-b5ee-47cb-94e5-6224f1559e4d) | 2026-12-20T20:09:26Z |
 | Deal Operations Analyst | harvey | New York | 0.086 | no | [link](https://jobs.ashbyhq.com/harvey/543f6981-bd10-4a81-9b5b-7be2582dbf59) | 2026-12-20T20:09:26Z |
 | Deal Operations Analyst | harvey | San Francisco | 0.086 | no | [link](https://jobs.ashbyhq.com/harvey/2ccccf84-18e7-427b-a9d2-78752ffd0afd) | 2026-12-20T20:09:26Z |
+| Senior Client Platform Engineer | robinhood | Menlo Park, CA | 0.086 | no | [link](https://boards.greenhouse.io/robinhood/jobs/8354333?t=gh_src=&gh_jid=8354333) | 2026-12-20T20:09:26Z |
 | Senior Software Engineer, Application Infrastructure | toast | Dublin, Ireland | 0.086 | no | [link](https://careers.toasttab.com/jobs?gh_jid=8446475) | 2026-12-20T20:09:26Z |
 | TechOps Platform Specialist | monzo | Cardiff, London or Remote (UK) | 0.086 | no | [link](https://job-boards.greenhouse.io/monzo/jobs/8260843) | 2026-12-20T20:09:26Z |
 | Technical Program Manager, AI Delivery for Public Sector & Defense, France | cohere | France | 0.086 | no | [link](https://jobs.ashbyhq.com/cohere/fc5cb642-23df-430e-ae84-67215384be1c) | 2026-12-20T20:09:26Z |
