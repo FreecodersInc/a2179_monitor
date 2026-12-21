@@ -10,7 +10,7 @@
 | окружение | Intel macOS Air runner, CPU, 80.5 с, заявка `exp033-stacking-2026-12-21-r2` |
 | seed | 5-fold grouped CV × 3 repeats (`seed=42`), строгий OOF без утечки |
 | артефакты | `results/2026-12-21_910ca76/reports/runner_exp/exp033-stacking-2026-12-21-r2/exp033_stacking/{exp033_stacking.json,exp033_stacking.md,label_suspects.json,label_suspects.md}` |
-| вердикты | H-53 refuted, H-54 refuted, H-55 accepted |
+| вердикты | H-53 refuted, H-54 refuted, H-55 partial |
 
 ## 1. Главный вывод
 
@@ -86,3 +86,5 @@
 ## 5. Итоги ручной проверки разметки (2026-12-21)
 
 Полный построчный разбор всех 36 подозреваемых вынесен в [EXP-033_label_review.md](EXP-033_label_review.md): на `a2179_screen` 0 правок из 4 (все 4 — трудные, но верные метки), на `de_jobs` исправлено 10 из 32 строк (5 `1→0`, 5 `0→1`, число позитивов осталось 213/462). `H-55` закрыта как **`accepted`**.
+
+> **Обновление (`EXP-034`, 2026-12-21)**: 10 неслепых правок `def5d4b` откачены из `datasets/de_jobs/labeled.jsonl` (сохранены отдельно в `datasets/de_jobs/exp033_unblinded_review.jsonl` вне CV), проведён слепой контроль в [EXP-034_blind-label-audit.md](EXP-034_blind-label-audit.md), итоговый вердикт `H-55` — **`partial`**.

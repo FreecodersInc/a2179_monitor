@@ -47,7 +47,7 @@
       "notes": "Main train/eval set (462 vacancies: 213 E+S positives, labeler=bot, ADR-0024).",
       "rows": 462,
       "positives": 213,
-      "sha256": "4d16c768827fe0feeca17da558a6bcada21cbf6afb7a64d83e8fe6375ce732ca"
+      "sha256": "42b236a019257499bebba8f7aed95d212a6a024d7b1e2285fa4ba216477617a7"
     },
     {
       "target": "de_jobs",
