@@ -119,7 +119,7 @@ if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; sys.
   export A2179_CI_EMBEDDERS=all A2179_CI_STEP_TIMEOUT=4500 A2179_CPU_FP32=1
 fi
 # A pending gnn request needs torch (CPU build, macOS gets the PyPI wheel) and PyTorch Geometric.
-if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; steps = (runner_request() or {}).get("steps", []); sys.exit(0 if any(s in ("gnn", "hypothesis_queue") or s.startswith("gnn_") for s in steps) else 1)'; then
+if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; steps = (runner_request() or {}).get("steps", []); sys.exit(0 if any(s in ("gnn", "hypothesis_queue", "exp033_stacking") or s.startswith("gnn_") for s in steps) else 1)'; then
   export A2179_CI_INSTALL_TORCH="${A2179_CI_INSTALL_TORCH:-cpu}" A2179_CI_INSTALL_PYG=1
 fi
 t0=$(date +%s)

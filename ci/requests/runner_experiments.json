@@ -1,7 +1,7 @@
 {
- "id": "hypothesis-queue-2026-12-20-r2",
- "why": "Sequential fault-tolerant Air queue for H-47..H-52 (SupCon, hard negatives, APPNP/SGC, HeteroConv, learned graph + DropEdge, SimCSE/DGI) plus runnable backlog hypotheses (H-26, H-28, H-36, H-21, H-29, H-10) on both A2179 and de_jobs; r2: H-47..H-52 get 2400 s each, backlog 600 s, cheap backlog first, 9000 s total budget",
+ "id": "exp033-stacking-2026-12-21",
+ "why": "EXP-033 (H-53/H-54/H-55): error diversity, static OOF stacking, input-dependent MoE gating, and cleanlab/consensus label-noise audit on A2179 (430) and de_jobs (462)",
  "steps": [
-  "hypothesis_queue"
+  "exp033_stacking"
  ]
 }
