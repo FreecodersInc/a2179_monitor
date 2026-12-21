@@ -1,0 +1,512 @@
+{
+ "schema": 3,
+ "generated_utc": "2026-12-21T16:44:25Z",
+ "commit": {
+  "sha": "0e1af6369cdfce896f0618ffffd88d7dc5b27952",
+  "short": "0e1af63",
+  "subject": "docs(exp040): record EXP-040 split & frozen eval, sync HYPOTHESES/STATUS/PROJECT_REPORT",
+  "ref": "refs/heads/main",
+  "repository": "FreecodersInc/a2179_monitor",
+  "run_id": "50849206845",
+  "run_attempt": "1",
+  "workflow": "experiments",
+  "actor": "leonid133",
+  "run_url": "https://github.com/FreecodersInc/a2179_monitor/actions/runs/50849206845"
+ },
+ "runner": {
+  "name": "air",
+  "os": "macOS",
+  "arch": "X64",
+  "python": "3.11.18",
+  "implementation": "CPython",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "torch": "2.2.2",
+  "cuda_available": false,
+  "cuda_version": null,
+  "device_name": null,
+  "device_count": 0,
+  "sentence_transformers": "5.7.0",
+  "transformers": "4.57.6"
+ },
+ "dense": {
+  "enabled": true,
+  "reason": "cpu (no CUDA device visible)",
+  "mode": "auto",
+  "hf_offline": true
+ },
+ "secrets": {
+  "GITHUB_TOKEN": "present",
+  "TG_BOT_TOKEN": "present",
+  "TG_CHAT_ID": "present"
+ },
+ "steps": [
+  {
+   "name": "setup_venv",
+   "cmd": [
+    "bash",
+    "ci/setup_venv.sh"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": null,
+   "duration_s": 1,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "env_probe",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "/Users/leonid/actions-runner/_work/a2179_monitor/a2179_monitor/ci/env_probe.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 12.84,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "lint",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "compileall",
+    "-q",
+    "a2179",
+    "eval",
+    "ci",
+    "tests",
+    "monitor.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.78,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "tests",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.test_datasets",
+    "tests.test_exp040_split"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.69,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "check_embedder",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "monitor.py",
+    "--check-embedder"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 15.02,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "eval[de_jobs]",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "eval/run_eval.py",
+    "--target",
+    "de_jobs",
+    "--out-dir",
+    "ci_out/targets/de_jobs/eval",
+    "--config",
+    "ci_out/targets/de_jobs/eval/config.unused.json",
+    "--local-only"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 18.66,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": true,
+   "stderr_tail": null
+  },
+  {
+   "name": "sweep[de_jobs]",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "eval/sweep.py",
+    "--target",
+    "de_jobs",
+    "--out",
+    "ci_out/targets/de_jobs/sweep/sweep.json",
+    "--dense-scores",
+    "ci_out/targets/de_jobs/sweep/dense_scores.jsonl",
+    "--compute-dense",
+    "--embedders",
+    "cached-small",
+    "--device",
+    "cpu"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 4.94,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": true,
+   "stderr_tail": null
+  },
+  {
+   "name": "review",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "eval/review_run.py",
+    "--out-root",
+    "ci_out/reports",
+    "--date",
+    "2026-12-21",
+    "--cases",
+    "a2179_screen,de_jobs",
+    "--fetch",
+    "auto",
+    "--jobs-cache",
+    "/Users/leonid/.cache/a2179-ci/jobs"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 12.11,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": true,
+   "stderr_tail": null
+  },
+  {
+   "name": "tg_integration",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "integration.test_telegram"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 1.16,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  }
+ ],
+ "metrics": {
+  "eval": null,
+  "sweep": null,
+  "ranking": null,
+  "review": {
+   "a2179_screen": {
+    "n": 331,
+    "n_matches": 23,
+    "date": "2026-12-21",
+    "notes": [
+     "listings=eval/candidates_2026-11-19.jsonl n=331"
+    ]
+   },
+   "de_jobs": {
+    "n": 3304,
+    "n_matches": 573,
+    "date": "2026-12-21",
+    "notes": [
+     "Remotive: 14 jobs (cache)",
+     "Remote OK: 99 jobs (cache)",
+     "Greenhouse: 2285 jobs (94 boards, 13654 openings, 2285 kept by the title prefilter)",
+     "Lever: 210 jobs (17 boards, 832 openings, 210 kept by the title prefilter)",
+     "Ashby: 742 jobs (51 boards, 3312 openings, 742 kept by the title prefilter)"
+    ]
+   }
+  },
+  "targets": {
+   "de_jobs": {
+    "eval": {
+     "dataset": {
+      "n": 462,
+      "positives": 218,
+      "negatives": 244,
+      "by_source": {
+       "real:remotive": 15,
+       "real:remoteok": 97,
+       "real:lever": 24,
+       "real:greenhouse": 247,
+       "real:ashby": 79
+      }
+     },
+     "embedder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+     "modes": {
+      "regex": {
+       "precision": 1.0,
+       "recall": 0.5872,
+       "f1": 0.7399,
+       "tp": 128,
+       "fp": 0,
+       "fn": 90,
+       "tn": 244
+      },
+      "tfidf": {
+       "note": "no threshold reaches recall 1.0"
+      },
+      "hybrid_tfidf": {
+       "note": "no threshold reaches recall 1.0"
+      },
+      "embed": {
+       "note": "no threshold reaches recall 1.0"
+      },
+      "hybrid_embed": {
+       "note": "no threshold reaches recall 1.0"
+      }
+     },
+     "errors": {
+      "regex": [
+       16,
+       20,
+       21,
+       23,
+       33,
+       44,
+       120,
+       121,
+       122,
+       123,
+       124,
+       127,
+       129,
+       130,
+       138,
+       139,
+       141,
+       142,
+       145,
+       150,
+       152,
+       153,
+       154,
+       156,
+       157,
+       158,
+       161,
+       162,
+       164,
+       165,
+       166,
+       167,
+       168,
+       169,
+       170,
+       171,
+       172,
+       173,
+       177,
+       178,
+       179,
+       180,
+       182,
+       185,
+       189,
+       192,
+       196,
+       197,
+       202,
+       203,
+       206,
+       208,
+       245,
+       246,
+       274,
+       276,
+       279,
+       280,
+       283,
+       285,
+       287,
+       296,
+       299,
+       327,
+       334,
+       343,
+       344,
+       354,
+       359,
+       360,
+       368,
+       370,
+       373,
+       379,
+       380,
+       384,
+       387,
+       395,
+       403,
+       404,
+       412,
+       415,
+       416,
+       432,
+       434,
+       435,
+       438,
+       441,
+       449,
+       452
+      ]
+     }
+    },
+    "sweep": {
+     "n": 462,
+     "dense_source": "ci_out/targets/de_jobs/sweep/dense_scores.jsonl",
+     "tfidf_2d": {},
+     "best_hybrid": null,
+     "variants": [
+      {
+       "variant": "regex",
+       "hybrid": false,
+       "P": 1.0,
+       "R": 0.587,
+       "F1": 0.74,
+       "tp": 128,
+       "fp": 0,
+       "fn": 90,
+       "tn": 244,
+       "errors": [
+        16,
+        20,
+        21,
+        23,
+        33,
+        44,
+        120,
+        121,
+        122,
+        123,
+        124,
+        127,
+        129,
+        130,
+        138,
+        139,
+        141,
+        142,
+        145,
+        150
+       ]
+      },
+      {
+       "variant": "tfidf (d=pos-neg)",
+       "hybrid": false,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "bm25 (d=pos-neg)",
+       "hybrid": false,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "dense (d=pos-neg)",
+       "hybrid": false,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "feat only",
+       "hybrid": false,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "rrf(dense,bm25)",
+       "hybrid": false,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "rrf(tfidf,bm25)",
+       "hybrid": false,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "tfidf (d=pos-neg)",
+       "hybrid": true,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "bm25 (d=pos-neg)",
+       "hybrid": true,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "dense (d=pos-neg)",
+       "hybrid": true,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "feat only",
+       "hybrid": true,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "rrf(dense,bm25)",
+       "hybrid": true,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      },
+      {
+       "variant": "rrf(tfidf,bm25)",
+       "hybrid": true,
+       "note": "no threshold reaches recall 1.0",
+       "errors": []
+      }
+     ]
+    }
+   }
+  }
+ },
+ "ok": true,
+ "tests_ok": true,
+ "workflow_in_sync": false,
+ "total_duration_s": 67.2
+}
