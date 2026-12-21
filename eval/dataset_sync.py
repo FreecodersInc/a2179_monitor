@@ -229,7 +229,22 @@ def build_manifest(root: Path = ROOT) -> dict:
             "role": "holdout",
             "path": "datasets/de_jobs/holdout.jsonl",
             "aliases": ["eval/de_jobs/batch3.jsonl"],
-            "notes": "Fresh batch 3 holdout (150 vacancies, ESCI-labeled, EXP-011/EXP-022/EXP-030).",
+            "label_version": "EXP-039",
+            "notes": "Fresh batch 3 holdout (150 vacancies: 87 positives after EXP-039 blind relabel under docs/labeling_rules_2026-12-21.md; pre-EXP-039 ESCI-only file archived in datasets/de_jobs/holdout_pre_exp039.jsonl).",
+        },
+        {
+            "target": "de_jobs",
+            "role": "holdout_pre_exp039",
+            "path": "datasets/de_jobs/holdout_pre_exp039.jsonl",
+            "aliases": [],
+            "notes": "Archived pre-EXP-039 de_jobs holdout (150 vacancies, ESCI-labeled on 2026-11-20 under old rules).",
+        },
+        {
+            "target": "de_jobs",
+            "role": "audit_exp039",
+            "path": "datasets/de_jobs/exp039_blind_holdout.jsonl",
+            "aliases": [],
+            "notes": "EXP-039 full blind relabel audit log for all 150 de_jobs holdout vacancies (shuffled seed=20261221).",
         },
         {
             "target": "de_jobs",

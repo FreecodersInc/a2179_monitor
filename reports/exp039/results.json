@@ -1,0 +1,715 @@
+{
+  "experiment": "EXP-039",
+  "blind_relabel_summary": {
+    "path": "datasets/de_jobs/holdout.jsonl",
+    "pre_archive_path": "datasets/de_jobs/holdout_pre_exp039.jsonl",
+    "audit_path": "datasets/de_jobs/exp039_blind_holdout.jsonl",
+    "label_version": "EXP-039",
+    "shuffle_seed": 20261221,
+    "rows": 150,
+    "blind_positives": 87,
+    "blind_negatives": 63,
+    "old_esci_positives": 92,
+    "old_esci_text_positives": 64,
+    "disagreement_vs_old_esci": {
+      "total": 13,
+      "rate": 0.0867,
+      "0_to_1": 4,
+      "1_to_0": 9,
+      "flips": [
+        {
+          "id": "b3-028",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "fde",
+          "title": "Senior Forward Deployed Infrastructure Engineer",
+          "company": "cloudflare",
+          "blind_reason": "Neg Rule 4: Forward Deployed Engineer explicitly excluded."
+        },
+        {
+          "id": "b3-084",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "solutions_architect",
+          "title": "Applied AI Architect, Large Enterprise",
+          "company": "openai",
+          "blind_reason": "Neg Rule 4: Enterprise-facing Applied AI Architect (Solutions Architect)."
+        },
+        {
+          "id": "b3-085",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "solutions_architect",
+          "title": "Applied AI Architect, Partnerships",
+          "company": "anthropic",
+          "blind_reason": "Neg Rule 4: Partnerships Applied AI Architect (Solutions Architect)."
+        },
+        {
+          "id": "b3-086",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "C",
+          "blind_label": 0,
+          "role_category": "solutions_architect",
+          "title": "AI Agent Security Architect",
+          "company": "replit",
+          "blind_reason": "Neg Rule 4: Security Architect role rather than IC ML/data/infra engineering."
+        },
+        {
+          "id": "b3-090",
+          "direction": "0->1",
+          "old_esci": "C",
+          "old_esci_text": "C",
+          "blind_label": 1,
+          "role_category": "sre_devops_infra_ic",
+          "title": "Senior Security Software Engineer, Infrastructure Security",
+          "company": "roblox",
+          "blind_reason": "Pos Rule 2: Senior Infrastructure Security Software Engineer IC."
+        },
+        {
+          "id": "b3-094",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "fde",
+          "title": "Applied AI Engineer, Startups",
+          "company": "anthropic",
+          "blind_reason": "Neg Rule 4: Customer-facing Applied AI deployment for Startups GTM segment."
+        },
+        {
+          "id": "b3-098",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "solutions_architect",
+          "title": "Applied AI Architect,  Beneficial Deployments (Life Sciences Community & Enablement)",
+          "company": "anthropic",
+          "blind_reason": "Neg Rule 4: Applied AI Architect (community/enablement/solutions architect)."
+        },
+        {
+          "id": "b3-121",
+          "direction": "0->1",
+          "old_esci": "C",
+          "old_esci_text": "S",
+          "blind_label": 1,
+          "role_category": "data_platform_ic",
+          "title": "Software Engineer, Backend (BI Platform)",
+          "company": "deliveroo",
+          "blind_reason": "Pos Rule 1: Backend Software Engineer on BI / Data Platform IC."
+        },
+        {
+          "id": "b3-122",
+          "direction": "0->1",
+          "old_esci": "C",
+          "old_esci_text": "S",
+          "blind_label": 1,
+          "role_category": "sre_devops_infra_ic",
+          "title": "Release Engineer - Data Plane Internal Tooling and Productivity",
+          "company": "clickhouse",
+          "blind_reason": "Pos Rule 2: Release Engineer (CI/CD, continuous deployment, data plane tooling)."
+        },
+        {
+          "id": "b3-136",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "solutions_architect",
+          "title": "Applied AI Architects, Partner",
+          "company": "anthropic",
+          "blind_reason": "Neg Rule 4: Partner-facing Applied AI Architect (Solutions Architect)."
+        },
+        {
+          "id": "b3-138",
+          "direction": "0->1",
+          "old_esci": "C",
+          "old_esci_text": "C",
+          "blind_label": 1,
+          "role_category": "sre_devops_infra_ic",
+          "title": "Software Engineer, Infrastructure Security",
+          "company": "openai",
+          "blind_reason": "Pos Rule 2: Infrastructure Software Engineer (Infrastructure Security) IC."
+        },
+        {
+          "id": "b3-140",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "non_target_eng",
+          "title": "Staff Software Engineer (Platform - Identity IDV)",
+          "company": "coinbase",
+          "blind_reason": "Neg Rule 6: Fintech Identity Verification (IDV) product backend SWE, not data/infra/ML platform."
+        },
+        {
+          "id": "b3-147",
+          "direction": "1->0",
+          "old_esci": "S",
+          "old_esci_text": "S",
+          "blind_label": 0,
+          "role_category": "non_target_eng",
+          "title": "Software Engineer, Backend, AI Ventures",
+          "company": "ramp",
+          "blind_reason": "Neg Rule 6: Applied fintech product Backend SWE outside data/infra/ML platforms."
+        }
+      ]
+    },
+    "disagreement_vs_old_esci_text": {
+      "total": 49,
+      "rate": 0.3267,
+      "0_to_1": 36,
+      "1_to_0": 13
+    },
+    "role_category_counts": {
+      "ml_ai_ic": 50,
+      "sre_devops_infra_ic": 30,
+      "analyst_scientist": 16,
+      "manager_exec": 12,
+      "data_platform_ic": 7,
+      "it_endpoint_support": 7,
+      "pm_commercial_other": 6,
+      "solutions_architect": 6,
+      "frontend_fullstack_mobile": 5,
+      "intern_junior": 5,
+      "non_target_eng": 4,
+      "fde": 2
+    }
+  },
+  "step1_frozen_exp036_on_blind_holdout": {
+    "status": "clean_uncontaminated",
+    "frozen_rules_commit": "3db0065",
+    "references": {
+      "exp036_cv_f1": 0.9765,
+      "exp038_old_esci_f1": 0.8729,
+      "exp038_old_esci_pr_auc": 0.9115,
+      "exp038_old_esci_roc_auc": 0.8754
+    },
+    "cv_score_exp036_raw": {
+      "frozen_train_thr": 0.26,
+      "vs_blind_exp039": {
+        "at_frozen_train_thr": {
+          "thr": 0.26,
+          "f1": 0.8864,
+          "precision": 0.8764,
+          "recall": 0.8966,
+          "tp": 78,
+          "fp": 11,
+          "fn": 9,
+          "tn": 52
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8864,
+          "precision": 0.8764,
+          "recall": 0.8966,
+          "thr": 0.175,
+          "pr_auc": 0.9188,
+          "roc_auc": 0.9052
+        },
+        "pr_auc": 0.9188,
+        "roc_auc": 0.9052,
+        "spearman": 0.7191
+      },
+      "vs_old_esci": {
+        "at_frozen_train_thr": {
+          "thr": 0.26,
+          "f1": 0.8729,
+          "precision": 0.8876,
+          "recall": 0.8587,
+          "tp": 79,
+          "fp": 10,
+          "fn": 13,
+          "tn": 48
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8729,
+          "precision": 0.8876,
+          "recall": 0.8587,
+          "thr": 0.175,
+          "pr_auc": 0.9115,
+          "roc_auc": 0.8754
+        },
+        "pr_auc": 0.9115,
+        "roc_auc": 0.8754,
+        "spearman": 0.6573
+      }
+    },
+    "cv_score_exp036_calibrated": {
+      "frozen_train_thr": 0.63,
+      "vs_blind_exp039": {
+        "at_frozen_train_thr": {
+          "thr": 0.63,
+          "f1": 0.8864,
+          "precision": 0.8764,
+          "recall": 0.8966,
+          "tp": 78,
+          "fp": 11,
+          "fn": 9,
+          "tn": 52
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8864,
+          "precision": 0.8764,
+          "recall": 0.8966,
+          "thr": 0.175,
+          "pr_auc": 0.9188,
+          "roc_auc": 0.9052
+        },
+        "pr_auc": 0.9188,
+        "roc_auc": 0.9052,
+        "spearman": 0.7191
+      }
+    },
+    "tfidf_feat_zero_shot": {
+      "frozen_train_thr": 0.46,
+      "vs_blind_exp039": {
+        "at_frozen_train_thr": {
+          "thr": 0.46,
+          "f1": 0.8827,
+          "precision": 0.8587,
+          "recall": 0.908,
+          "tp": 79,
+          "fp": 13,
+          "fn": 8,
+          "tn": 50
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8901,
+          "precision": 0.8526,
+          "recall": 0.931,
+          "thr": 0.185,
+          "pr_auc": 0.9072,
+          "roc_auc": 0.9033
+        },
+        "pr_auc": 0.9072,
+        "roc_auc": 0.9033,
+        "spearman": 0.6896
+      }
+    },
+    "disagreements_frozen_vs_blind": {
+      "count": 20,
+      "fp_count": 11,
+      "fn_count": 9,
+      "rows": [
+        {
+          "id": "b3-023",
+          "kind": "FP",
+          "cv_score": 0.375,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "it_endpoint_support",
+          "title": "Senior Corporate Enterprise Platform Engineer, Windows",
+          "company": "dropbox"
+        },
+        {
+          "id": "b3-031",
+          "kind": "FP",
+          "cv_score": 0.36,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "it_endpoint_support",
+          "title": "IT Systems Engineer, Client Platform Engineer, ChromeOS",
+          "company": "anthropic"
+        },
+        {
+          "id": "b3-035",
+          "kind": "FP",
+          "cv_score": 0.375,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "it_endpoint_support",
+          "title": "Principal Endpoint Platform Engineer",
+          "company": "roblox"
+        },
+        {
+          "id": "b3-038",
+          "kind": "FP",
+          "cv_score": 0.375,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "it_endpoint_support",
+          "title": "Senior Client Platform Engineer",
+          "company": "robinhood"
+        },
+        {
+          "id": "b3-040",
+          "kind": "FP",
+          "cv_score": 0.375,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "it_endpoint_support",
+          "title": "Principal Client Platform Engineer",
+          "company": "roblox"
+        },
+        {
+          "id": "b3-044",
+          "kind": "FP",
+          "cv_score": 0.36,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "S",
+          "role_category": "non_target_eng",
+          "title": "Manufacturing Test Infrastructure Engineer",
+          "company": "zoox"
+        },
+        {
+          "id": "b3-059",
+          "kind": "FP",
+          "cv_score": 0.36,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "intern_junior",
+          "title": "Canada- Jr Software Engineer (SRE)",
+          "company": "pointclickcare"
+        },
+        {
+          "id": "b3-074",
+          "kind": "FP",
+          "cv_score": 0.375,
+          "blind_label": 0,
+          "esci": "C",
+          "esci_text": "C",
+          "role_category": "it_endpoint_support",
+          "title": "Senior Client Platform Engineer, Endpoint Platform & Automation",
+          "company": "dropbox"
+        },
+        {
+          "id": "b3-082",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "sre_devops_infra_ic",
+          "title": "Senior Staff Software Developer, Core Infrastructure",
+          "company": "robinhood"
+        },
+        {
+          "id": "b3-083",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "E",
+          "esci_text": "E",
+          "role_category": "data_platform_ic",
+          "title": "Principal Software Engineer, Data Lakes",
+          "company": "fivetran"
+        },
+        {
+          "id": "b3-094",
+          "kind": "FP",
+          "cv_score": 0.36,
+          "blind_label": 0,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "fde",
+          "title": "Applied AI Engineer, Startups",
+          "company": "anthropic"
+        },
+        {
+          "id": "b3-100",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "ml_ai_ic",
+          "title": "Senior AI Application Engineer, Creator Tools",
+          "company": "roblox"
+        },
+        {
+          "id": "b3-111",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "sre_devops_infra_ic",
+          "title": "Principal Engineer, Core Infrastructure",
+          "company": "klaviyo"
+        },
+        {
+          "id": "b3-121",
+          "kind": "FN",
+          "cv_score": 0.135,
+          "blind_label": 1,
+          "esci": "C",
+          "esci_text": "S",
+          "role_category": "data_platform_ic",
+          "title": "Software Engineer, Backend (BI Platform)",
+          "company": "deliveroo"
+        },
+        {
+          "id": "b3-122",
+          "kind": "FN",
+          "cv_score": 0.135,
+          "blind_label": 1,
+          "esci": "C",
+          "esci_text": "S",
+          "role_category": "sre_devops_infra_ic",
+          "title": "Release Engineer - Data Plane Internal Tooling and Productivity",
+          "company": "clickhouse"
+        },
+        {
+          "id": "b3-129",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "ml_ai_ic",
+          "title": "Sr. Software Engineer II / Tech lead, Agentic Platform (Poland, Remote, B2B)",
+          "company": "samsara"
+        },
+        {
+          "id": "b3-131",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "sre_devops_infra_ic",
+          "title": "Staff/Principal Software Engineer - Security Platform",
+          "company": "cloudflare"
+        },
+        {
+          "id": "b3-140",
+          "kind": "FP",
+          "cv_score": 0.375,
+          "blind_label": 0,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "non_target_eng",
+          "title": "Staff Software Engineer (Platform - Identity IDV)",
+          "company": "coinbase"
+        },
+        {
+          "id": "b3-141",
+          "kind": "FN",
+          "cv_score": 0.15,
+          "blind_label": 1,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "sre_devops_infra_ic",
+          "title": "Principal Engineer, Platform Engineering",
+          "company": "singlestore"
+        },
+        {
+          "id": "b3-147",
+          "kind": "FP",
+          "cv_score": 0.36,
+          "blind_label": 0,
+          "esci": "S",
+          "esci_text": "S",
+          "role_category": "non_target_eng",
+          "title": "Software Engineer, Backend, AI Ventures",
+          "company": "ramp"
+        }
+      ]
+    }
+  },
+  "step2_posthoc_rule_fixes": {
+    "holdout_contaminated": true,
+    "contamination_warning": "Post-hoc rule fixes were motivated by EXP-038 / Step 1 error analysis on datasets/de_jobs/holdout.jsonl. Therefore holdout.jsonl is CONTAMINATED for Step 2 metrics; a fresh unseen evaluation set is required for an unbiased generalization estimate.",
+    "cv_protocol": "5-fold x 3-repeat grouped CV, seed=42 on datasets/de_jobs/labeled.jsonl (EXP-035)",
+    "cv_on_exp035_labeled": {
+      "tfidf_feat": {
+        "best_f1": 0.9486,
+        "precision": 0.9667,
+        "recall": 0.9312,
+        "thr": 0.695,
+        "pr_auc": 0.99,
+        "roc_auc": 0.9905
+      },
+      "all_feat_logreg": {
+        "best_f1": 0.9535,
+        "precision": 0.967,
+        "recall": 0.9404,
+        "thr": 0.68,
+        "pr_auc": 0.9912,
+        "roc_auc": 0.9917
+      },
+      "cv_score": {
+        "best_f1": 0.9765,
+        "precision": 1.0,
+        "recall": 0.9541,
+        "thr": 0.635,
+        "pr_auc": 0.9916,
+        "roc_auc": 0.9906
+      },
+      "stack_logreg": {
+        "best_f1": 0.9761,
+        "precision": 0.9844,
+        "recall": 0.9679,
+        "pr_auc": 0.9975,
+        "roc_auc": 0.9975
+      },
+      "stack_convex": {
+        "best_f1": 0.9768,
+        "precision": 0.9875,
+        "recall": 0.9664,
+        "pr_auc": 0.9961,
+        "roc_auc": 0.996
+      },
+      "moe_gating": {
+        "best_f1": 0.9652,
+        "precision": 0.9565,
+        "recall": 0.974,
+        "pr_auc": 0.998,
+        "roc_auc": 0.998
+      }
+    },
+    "cv_deltas_vs_exp036": {
+      "tfidf_feat": {
+        "delta_f1": 0.0,
+        "delta_pr_auc": 0.0,
+        "delta_roc_auc": 0.0
+      },
+      "all_feat_logreg": {
+        "delta_f1": 0.0,
+        "delta_pr_auc": 0.0,
+        "delta_roc_auc": 0.0
+      },
+      "cv_score": {
+        "delta_f1": 0.0,
+        "delta_pr_auc": 0.0,
+        "delta_roc_auc": 0.0
+      },
+      "stack_logreg": {
+        "delta_f1": 0.0,
+        "delta_pr_auc": 0.0,
+        "delta_roc_auc": 0.0
+      },
+      "stack_convex": {
+        "delta_f1": 0.0,
+        "delta_pr_auc": 0.0,
+        "delta_roc_auc": 0.0
+      },
+      "moe_gating": {
+        "delta_f1": 0.0,
+        "delta_pr_auc": 0.0,
+        "delta_roc_auc": 0.0
+      }
+    },
+    "raw_cv_score_on_exp035_labeled": {
+      "best_f1": 0.9765,
+      "precision": 1.0,
+      "recall": 0.9541,
+      "thr": 0.26,
+      "pr_auc": 0.9925,
+      "roc_auc": 0.9935
+    },
+    "holdout_contaminated_eval": {
+      "frozen_train_thr": 0.26,
+      "vs_blind_exp039": {
+        "at_frozen_train_thr": {
+          "thr": 0.26,
+          "f1": 0.9659,
+          "precision": 0.9551,
+          "recall": 0.977,
+          "tp": 85,
+          "fp": 4,
+          "fn": 2,
+          "tn": 59
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.9659,
+          "precision": 0.9551,
+          "recall": 0.977,
+          "thr": 0.175,
+          "pr_auc": 0.9889,
+          "roc_auc": 0.9765
+        },
+        "pr_auc": 0.9889,
+        "roc_auc": 0.9765,
+        "spearman": 0.8478
+      },
+      "disagreements": {
+        "count": 6,
+        "fp_count": 4,
+        "fn_count": 2,
+        "rows": [
+          {
+            "id": "b3-044",
+            "kind": "FP",
+            "cv_score": 0.36,
+            "blind_label": 0,
+            "esci": "C",
+            "esci_text": "S",
+            "role_category": "non_target_eng",
+            "title": "Manufacturing Test Infrastructure Engineer",
+            "company": "zoox"
+          },
+          {
+            "id": "b3-094",
+            "kind": "FP",
+            "cv_score": 0.36,
+            "blind_label": 0,
+            "esci": "S",
+            "esci_text": "S",
+            "role_category": "fde",
+            "title": "Applied AI Engineer, Startups",
+            "company": "anthropic"
+          },
+          {
+            "id": "b3-121",
+            "kind": "FN",
+            "cv_score": 0.135,
+            "blind_label": 1,
+            "esci": "C",
+            "esci_text": "S",
+            "role_category": "data_platform_ic",
+            "title": "Software Engineer, Backend (BI Platform)",
+            "company": "deliveroo"
+          },
+          {
+            "id": "b3-122",
+            "kind": "FN",
+            "cv_score": 0.135,
+            "blind_label": 1,
+            "esci": "C",
+            "esci_text": "S",
+            "role_category": "sre_devops_infra_ic",
+            "title": "Release Engineer - Data Plane Internal Tooling and Productivity",
+            "company": "clickhouse"
+          },
+          {
+            "id": "b3-140",
+            "kind": "FP",
+            "cv_score": 0.375,
+            "blind_label": 0,
+            "esci": "S",
+            "esci_text": "S",
+            "role_category": "non_target_eng",
+            "title": "Staff Software Engineer (Platform - Identity IDV)",
+            "company": "coinbase"
+          },
+          {
+            "id": "b3-147",
+            "kind": "FP",
+            "cv_score": 0.36,
+            "blind_label": 0,
+            "esci": "S",
+            "esci_text": "S",
+            "role_category": "non_target_eng",
+            "title": "Software Engineer, Backend, AI Ventures",
+            "company": "ramp"
+          }
+        ]
+      }
+    }
+  }
+}

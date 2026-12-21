@@ -68,7 +68,17 @@ class TestDense(unittest.TestCase):
     ok = {"name": "check_embedder", "ok": True, "signal": None, "timed_out": False}
 
     def test_off(self):
-        self.assertFalse(rx.dense_decision("off", {"torch": "2", "sentence_transformers": "3"}, self.ok)[0])
+        en, why = rx.dense_decision("off", {"torch": "2", "sentence_transformers": "3"}, self.ok)
+        self.assertFalse(en)
+        self.assertEqual(why, "disabled (A2179_CI_DENSE=off)")
+        en_t, why_t = rx.dense_decision("auto", {"torch": "2", "sentence_transformers": "3"}, self.ok, targeted_auto_off=True)
+        self.assertFalse(en_t)
+        self.assertIn("targeted mode", why_t)
+        self.assertNotIn("A2179_CI_DENSE=off", why_t)
+        # Explicit off still reports A2179_CI_DENSE=off even if targeted_auto_off is passed
+        en_o, why_o = rx.dense_decision("off", {"torch": "2", "sentence_transformers": "3"}, self.ok, targeted_auto_off=True)
+        self.assertFalse(en_o)
+        self.assertEqual(why_o, "disabled (A2179_CI_DENSE=off)")
 
     def test_no_torch(self):
         en, why = rx.dense_decision("auto", {"torch": None}, None)
