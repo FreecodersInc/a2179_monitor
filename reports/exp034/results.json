@@ -1,0 +1,218 @@
+{
+  "a2179_screen": {
+    "case": "a2179_screen",
+    "dataset_rows": 430,
+    "sample_rows": 40,
+    "inside_suspects": {
+      "errors": 0,
+      "total": 4,
+      "rate": 0
+    },
+    "outside_suspects": {
+      "errors": 0,
+      "total": 36,
+      "rate": 0
+    },
+    "enrichment_ratio": null,
+    "fisher_p_one_sided": 1,
+    "fisher_p_two_sided": 1,
+    "estimated_full_dataset_errors": 0,
+    "estimated_full_dataset_error_rate": 0,
+    "sample_eval_fixed_old_oof_model": {
+      "tfidf_feat_on_old": {
+        "best_f1": 0.8,
+        "thr": 0.14,
+        "pr_auc": 0.8167,
+        "roc_auc": 0.9567
+      },
+      "tfidf_feat_on_blind": {
+        "best_f1": 0.8,
+        "thr": 0.14,
+        "pr_auc": 0.8167,
+        "roc_auc": 0.9567
+      },
+      "tfidf_feat_on_unblinded_suspect_only": {
+        "best_f1": 0.8,
+        "thr": 0.14,
+        "pr_auc": 0.8167,
+        "roc_auc": 0.9567
+      },
+      "all_feat_logreg_on_old": {
+        "best_f1": 0.8,
+        "thr": 0.165,
+        "pr_auc": 0.846,
+        "roc_auc": 0.9567
+      },
+      "all_feat_logreg_on_blind": {
+        "best_f1": 0.8,
+        "thr": 0.165,
+        "pr_auc": 0.846,
+        "roc_auc": 0.9567
+      },
+      "all_feat_logreg_on_unblinded_suspect_only": {
+        "best_f1": 0.8,
+        "thr": 0.165,
+        "pr_auc": 0.846,
+        "roc_auc": 0.9567
+      },
+      "regex_rule_on_old": {
+        "best_f1": 0.8571,
+        "thr": 0.815,
+        "pr_auc": 0.9038,
+        "roc_auc": 0.974
+      },
+      "regex_rule_on_blind": {
+        "best_f1": 0.8571,
+        "thr": 0.815,
+        "pr_auc": 0.9038,
+        "roc_auc": 0.974
+      }
+    },
+    "full_dataset_retrained_oof": {
+      "tfidf_feat_old": {
+        "best_f1": 0.9684,
+        "thr": 0.43,
+        "pr_auc": 0.9865,
+        "roc_auc": 0.998
+      },
+      "tfidf_feat_blind_patched": {
+        "best_f1": 0.9684,
+        "thr": 0.43,
+        "pr_auc": 0.9865,
+        "roc_auc": 0.998
+      },
+      "tfidf_feat_unblinded_suspect_only": {
+        "best_f1": 0.9684,
+        "thr": 0.43,
+        "pr_auc": 0.9865,
+        "roc_auc": 0.998
+      },
+      "all_feat_logreg_old": {
+        "best_f1": 0.9684,
+        "thr": 0.3,
+        "pr_auc": 0.9855,
+        "roc_auc": 0.9979
+      },
+      "all_feat_logreg_blind_patched": {
+        "best_f1": 0.9684,
+        "thr": 0.3,
+        "pr_auc": 0.9855,
+        "roc_auc": 0.9979
+      },
+      "all_feat_logreg_unblinded_suspect_only": {
+        "best_f1": 0.9684,
+        "thr": 0.3,
+        "pr_auc": 0.9855,
+        "roc_auc": 0.9979
+      }
+    }
+  },
+  "de_jobs": {
+    "case": "de_jobs",
+    "dataset_rows": 462,
+    "sample_rows": 100,
+    "inside_suspects": {
+      "errors": 11,
+      "total": 32,
+      "rate": 0.3438
+    },
+    "outside_suspects": {
+      "errors": 11,
+      "total": 68,
+      "rate": 0.1618
+    },
+    "enrichment_ratio": 2.12,
+    "fisher_p_one_sided": 0.038826,
+    "fisher_p_two_sided": 0.067928,
+    "estimated_full_dataset_errors": 80.6,
+    "estimated_full_dataset_error_rate": 0.1744,
+    "sample_eval_fixed_old_oof_model": {
+      "tfidf_feat_on_old": {
+        "best_f1": 0.735,
+        "thr": 0.07,
+        "pr_auc": 0.8491,
+        "roc_auc": 0.8347
+      },
+      "tfidf_feat_on_blind": {
+        "best_f1": 0.7438,
+        "thr": 0.09,
+        "pr_auc": 0.8123,
+        "roc_auc": 0.7839
+      },
+      "tfidf_feat_on_unblinded_suspect_only": {
+        "best_f1": 0.7952,
+        "thr": 0.675,
+        "pr_auc": 0.8855,
+        "roc_auc": 0.8784
+      },
+      "all_feat_logreg_on_old": {
+        "best_f1": 0.7414,
+        "thr": 0.085,
+        "pr_auc": 0.842,
+        "roc_auc": 0.8299
+      },
+      "all_feat_logreg_on_blind": {
+        "best_f1": 0.7377,
+        "thr": 0.085,
+        "pr_auc": 0.8128,
+        "roc_auc": 0.7899
+      },
+      "all_feat_logreg_on_unblinded_suspect_only": {
+        "best_f1": 0.7857,
+        "thr": 0.705,
+        "pr_auc": 0.8761,
+        "roc_auc": 0.8735
+      },
+      "cv_score_on_old": {
+        "best_f1": 0.7391,
+        "thr": 0.555,
+        "pr_auc": 0.8054,
+        "roc_auc": 0.7816
+      },
+      "cv_score_on_blind": {
+        "best_f1": 0.7769,
+        "thr": 0.09,
+        "pr_auc": 0.8438,
+        "roc_auc": 0.8203
+      }
+    },
+    "full_dataset_retrained_oof": {
+      "tfidf_feat_old": {
+        "best_f1": 0.9074,
+        "thr": 0.45,
+        "pr_auc": 0.9706,
+        "roc_auc": 0.9712
+      },
+      "tfidf_feat_blind_patched": {
+        "best_f1": 0.9128,
+        "thr": 0.585,
+        "pr_auc": 0.9625,
+        "roc_auc": 0.9628
+      },
+      "tfidf_feat_unblinded_suspect_only": {
+        "best_f1": 0.9306,
+        "thr": 0.55,
+        "pr_auc": 0.9755,
+        "roc_auc": 0.979
+      },
+      "all_feat_logreg_old": {
+        "best_f1": 0.906,
+        "thr": 0.615,
+        "pr_auc": 0.9715,
+        "roc_auc": 0.9736
+      },
+      "all_feat_logreg_blind_patched": {
+        "best_f1": 0.9066,
+        "thr": 0.565,
+        "pr_auc": 0.9611,
+        "roc_auc": 0.9651
+      },
+      "all_feat_logreg_unblinded_suspect_only": {
+        "best_f1": 0.9296,
+        "thr": 0.58,
+        "pr_auc": 0.9755,
+        "roc_auc": 0.9798
+      }
+    }
+  }
+}

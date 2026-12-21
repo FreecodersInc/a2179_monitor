@@ -6,7 +6,7 @@
 | вердикты | H-39 accepted |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/proto_select.py` |
+| код (commit) | `2c636ba`, `eval/proto_select.py` |
 | данные | A2179 `eval/labeled.jsonl` 430 строк, вакансии `eval/de_jobs/labeled.jsonl` 462 строки. Синтетики в отборе нет, отбор только по train фолдам |
 | артефакты | `reports/exp013/` |
 

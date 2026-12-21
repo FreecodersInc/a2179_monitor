@@ -5,7 +5,7 @@
 | статус | done (A2179 прогнан в `d0b28aa`, `de_jobs` прогнан в `2c54ddd`) |
 | дата | 2026-12-20 |
 | автор | ci/air |
-| код | `eval/gnn_experiment.py`, `ci/run_experiments.py`, `ci/requests/runner_experiments.json` |
+| код | `78a8f3a`, `eval/gnn_experiment.py`, `ci/run_experiments.py`, `ci/requests/runner_experiments.json` |
 | данные | `eval/labeled.jsonl` (430 строк: 48 pos, 382 neg); `eval/de_jobs/labeled.jsonl` (462 строки: 213 pos, 249 neg, `labeler: bot`) |
 | окружение | Intel macOS Air runner (x86_64), Python 3.11.18, PyTorch 2.2.2 (CPU), PyTorch Geometric 2.8.1 |
 | seed | 42 (5-fold stratified grouped CV × 3 repeats) |

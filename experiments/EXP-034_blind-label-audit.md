@@ -5,11 +5,12 @@
 | дата | 2026-12-21 |
 | статус | done |
 | автор | Grok Ebanutyi, постановка и ревью Лёня |
-| код | `eval/exp034_blind_audit.py` |
+| код | `80bb860`, `eval/exp034_blind_audit.py` |
 | правила разметки | заморожены в [`docs/labeling_rules_2026-12-21.md`](../docs/labeling_rules_2026-12-21.md) (включая расширение `de_jobs` от 2026-11-20) |
 | данные | основные метки `datasets/de_jobs/labeled.jsonl` возвращены к `84bb4ca` (до `def5d4b`); 10 неслепых правок `def5d4b` сохранены отдельно в `datasets/de_jobs/exp033_unblinded_review.jsonl` (вне CV); слепая выборка сохранена в `datasets/{a2179_screen,de_jobs}/exp034_blind_audit.jsonl` |
 | выборка (`seed=20261221`) | `a2179_screen`: 40 строк (все 4 подозреваемых + 36 случайных неподозреваемых); `de_jobs`: 100 строк (все 32 подозреваемых + 68 случайных неподозреваемых) |
-| вердикт | H-55 `partial` |
+| артефакты | `reports/exp034/results.json` |
+| вердикты | H-55 `partial` |
 
 ## 1. Зачем сделан слепой контроль
 

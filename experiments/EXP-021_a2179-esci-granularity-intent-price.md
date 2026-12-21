@@ -5,6 +5,7 @@
 | статус | done |
 | вердикты | H-27 refuted, H-24 refuted, H-05 waiting, H-09 waiting, H-20 blocked, H-13 blocked |
 | дата | 2026-11-20 |
+| код (commit) | `8afede1` |
 | автор | Grok Ebanutyi, ревью Лёня |
 | данные | `eval/labeled.jsonl` 430 строк (371 реальных), поле `kind` |
 | артефакты | `reports/exp021/` |

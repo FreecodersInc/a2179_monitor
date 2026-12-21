@@ -6,7 +6,7 @@
 | вердикты | H-38 waiting |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | парсер карточки KP `a2179/parsers.py` (после снимков), `eval/nested_cv.py` |
+| код (commit) | `a3346f2`, парсер карточки KP `a2179/parsers.py` (после снимков), `eval/nested_cv.py` |
 | данные | снимки карточек KP с раннера (`ci/requests/probe_sources.json` id `snapshots-2026-11-20c`), дальше карточки всех реальных строк |
 | артефакты | `tests/fixtures/kp_card_*.html`, `reports/exp016/` |
 

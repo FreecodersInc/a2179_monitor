@@ -5,8 +5,8 @@
 | статус | done (гипотезы записаны до прогона в 36e033c и f518728, абляция по recall добавлена после) |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/nested_cv.py --target de_jobs`, тот же код, что EXP-004 |
-| данные | `eval/de_jobs/labeled.jsonl` blob 6f94cfb65132, 462 строки (207 E+S позитивов), все `labeler = bot`. Dense скоры из CI прогона 927c7e7 (зелёный, run 44640457392): `results/2026-11-19_927c7e7/targets/de_jobs/dense_scores.jsonl`, только MiniLM (CI по умолчанию считает на вакансиях одну модель) |
+| код (commit) | `ef6988d`, `eval/nested_cv.py --target de_jobs`, тот же код, что EXP-004 |
+| данные | `eval/de_jobs/labeled.jsonl` blob 6f94cfb65132, 462 строки (207 E+S позитивов), все `labeler = bot`. Dense скоры из CI прогона `927c7e7` (зелёный, run 44640457392; канонический кэш `datasets/de_jobs/dense_scores/dense_scores.jsonl`), только MiniLM (CI по умолчанию считает на вакансиях одну модель) |
 | окружение | стандартная библиотека Python, эмбеддинги только читаются |
 | seed | 0…11 (12 повторов) |
 | артефакты | [nested_cv.md](../reports/exp006/nested_cv.md) (заявленный протокол), [nested_cv_minrec_0.9.md](../reports/exp006/nested_cv_minrec_0.9.md), [nested_cv_minrec_0.0.md](../reports/exp006/nested_cv_minrec_0.0.md) (абляция) |

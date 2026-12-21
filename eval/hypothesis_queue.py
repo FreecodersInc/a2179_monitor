@@ -123,9 +123,11 @@ def load_case_bundle(
     k: int = 8,
     svd_dim: int = 64,
     seed: int = 42,
+    data_path: Path | None = None,
 ) -> dict:
     tg = load_target(target_name)
-    data_path = _resolve_dataset_path(target_name)
+    if data_path is None:
+        data_path = _resolve_dataset_path(target_name)
     rows = GNN.load_rows(data_path)
     y = np.array([int(r["label"]) for r in rows], dtype=np.int64)
     groups = [normalize(r.get("title", "")) for r in rows]

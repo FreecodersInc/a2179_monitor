@@ -221,7 +221,8 @@ def build_manifest(root: Path = ROOT) -> dict:
             "role": "labeled",
             "path": "datasets/de_jobs/labeled.jsonl",
             "aliases": ["eval/de_jobs/labeled.jsonl"],
-            "notes": "Main train/eval set (462 vacancies: 213 E+S positives, labeler=bot, ADR-0024).",
+            "label_version": "EXP-035",
+            "notes": "Main train/eval set (462 vacancies: 218 positives after EXP-035 full blind relabel under docs/labeling_rules_2026-12-21.md; pre-EXP-035 labels archived in datasets/de_jobs/labeled_pre_exp035.jsonl).",
         },
         {
             "target": "de_jobs",
@@ -229,6 +230,34 @@ def build_manifest(root: Path = ROOT) -> dict:
             "path": "datasets/de_jobs/holdout.jsonl",
             "aliases": ["eval/de_jobs/batch3.jsonl"],
             "notes": "Fresh batch 3 holdout (150 vacancies, ESCI-labeled, EXP-011/EXP-022/EXP-030).",
+        },
+        {
+            "target": "de_jobs",
+            "role": "labeled_pre_exp035",
+            "path": "datasets/de_jobs/labeled_pre_exp035.jsonl",
+            "aliases": [],
+            "notes": "Archived pre-EXP-035 de_jobs labels (commit 84bb4ca, 462 vacancies: 213 positives).",
+        },
+        {
+            "target": "de_jobs",
+            "role": "audit_exp035",
+            "path": "datasets/de_jobs/exp035_blind_relabel.jsonl",
+            "aliases": [],
+            "notes": "EXP-035 full blind relabel audit log for all 462 de_jobs vacancies.",
+        },
+        {
+            "target": "de_jobs",
+            "role": "audit_exp034",
+            "path": "datasets/de_jobs/exp034_blind_audit.jsonl",
+            "aliases": [],
+            "notes": "EXP-034 blind stratified label audit sample (100 de_jobs rows: 32 suspects + 68 non-suspects).",
+        },
+        {
+            "target": "de_jobs",
+            "role": "audit_exp033",
+            "path": "datasets/de_jobs/exp033_unblinded_review.jsonl",
+            "aliases": [],
+            "notes": "Archived unblinded EXP-033 suspect edits from reverted commit def5d4b (10 de_jobs rows).",
         },
     ]
 

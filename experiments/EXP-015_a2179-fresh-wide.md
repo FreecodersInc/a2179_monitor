@@ -5,7 +5,7 @@
 | статус | done, данных мало (план записан до прогона) |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `ci/requests/fetch_listings.json` id `a2179-fresh-2026-11-20-wide`, `ci/requests/kp_queries_wide.txt` (63 запроса), `eval/freeze.py score` |
+| код (commit) | `8bb77a4`, `ci/requests/fetch_listings.json` id `a2179-fresh-2026-11-20-wide`, `ci/requests/kp_queries_wide.txt` (63 запроса), `eval/freeze.py score` |
 | данные | лоты, собранные раннером после заморозки (eval/frozen/a2179_screen.json), минус уже размеченные, только реальные |
 | артефакты | `eval/holdout/`, `reports/exp015/` |
 

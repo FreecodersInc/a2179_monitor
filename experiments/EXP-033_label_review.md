@@ -2,12 +2,17 @@
 
 | поле | значение |
 |---|---|
+| статус | superseded (rolled back; неслепая правка `def5d4b` отменена в `80bb860`) |
+| вердикты | — (отменено; см. `EXP-033_stacking-gating-label-audit.md`, `EXP-034`, `EXP-035`: H-55 остаётся `partial`, не `accepted`) |
 | дата | 2026-12-21 |
+| код (commit) | `def5d4b` (отменён в `80bb860`) |
 | базовый прогон | `results/2026-12-21_910ca76/reports/runner_exp/exp033-stacking-2026-12-21-r2/exp033_stacking/label_suspects.md` |
 | критерии | `targets/a2179_screen.json` (`accept_a1932: true`, доноры с целым экраном) и `targets/de_jobs.json` + `EXP-009` (SRE, DevOps, platform, infrastructure, ML engineer = позитив; intern, people-manager/director, GTM/FDE/support, mobile/web, PM, Data Science = негатив) |
 | итог по `a2179_screen` | проверено 4 из 4: **0 исправлено, 4 оставлено** (все 4 — честные трудные примеры) |
 | итог по `de_jobs` | проверено 32 из 32: **10 исправлено (5 `1→0`, 5 `0→1`), 22 оставлено (9 `1`, 13 `0`)**; число позитивов осталось 213 из 462 |
 | вердикт H-55 | **`accepted`** (аудит нашёл 10 реальных ошибок разметки на `de_jobs` — 31.3% точности по списку, 2.2% датасета — и подтвердил чистоту `a2179_screen`) |
+
+> **Статус: superseded / rolled back.** Неслепая проверка 36 подозреваемых строк в коммите `def5d4b` внесена до заморозки правил и давала оптимистичное смещение; коммит `80bb860` откатил эти правки меток. Актуальная цепочка по `H-55`: [`EXP-033_stacking-gating-label-audit.md`](EXP-033_stacking-gating-label-audit.md) -> [`EXP-034_blind-label-audit.md`](EXP-034_blind-label-audit.md) -> [`EXP-035_full-blind-relabel-de-jobs.md`](EXP-035_full-blind-relabel-de-jobs.md), итоговый статус `H-55` остаётся `partial` (не `accepted`).
 
 ## 1. `a2179_screen` (4 строки: 0 исправлено, 4 оставлено)
 

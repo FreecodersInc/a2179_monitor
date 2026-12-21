@@ -5,6 +5,7 @@
 | статус | done |
 | вердикты | H-45 refuted |
 | дата | 2026-11-20 |
+| код (commit) | `d4f83dc` |
 | автор | Grok Ebanutyi, ревью Лёня |
 | данные | A2179 `eval/labeled.jsonl` 430 строк (как EXP-013), вакансии `eval/de_jobs/labeled.jsonl` 462 строки |
 | артефакты | `reports/exp026/` |

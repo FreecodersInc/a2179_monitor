@@ -10,7 +10,7 @@
 | данные | `eval/labeled.jsonl`, только реальные строки (source не synthetic): 371 строка, 17 позитивов, blob `89e2f32`, sha256 `f0248ee0b1dce32e0f794b0117f2e9b2fbabeadea925ba63ee2ec6c6f240abda` |
 | окружение | self-hosted раннер `a2179-gpu`, CPU, GPU скрыт (`CUDA_VISIBLE_DEVICES` пустой). Модели качает и гоняет только раннер |
 | seed | 0 для bootstrap |
-| артефакты | `results/2026-11-20_ac25fc3/reports/runner_exp/runner-exp-2026-11-20-v2/` (модели), MiniLM база: `results/2026-11-20_ac25fc3/dense_scores.jsonl` того же прогона CI |
+| артефакты | `results/2026-11-20_ac25fc3/reports/runner_exp/runner-exp-2026-11-20-v2/` (модели), MiniLM база прогона CI `ac25fc3` (канонический кэш `datasets/a2179_screen/dense_scores/dense_scores.jsonl`) |
 
 ## Вопрос и гипотеза (до прогона)
 

@@ -44,6 +44,7 @@
       "aliases": [
         "eval/de_jobs/labeled.jsonl"
       ],
+      "label_version": "EXP-035",
       "notes": "Main train/eval set (462 vacancies: 218 positives after EXP-035 full blind relabel under docs/labeling_rules_2026-12-21.md; pre-EXP-035 labels archived in datasets/de_jobs/labeled_pre_exp035.jsonl).",
       "rows": 462,
       "positives": 218,
@@ -60,6 +61,46 @@
       "rows": 150,
       "positives": null,
       "sha256": "e4fa84ce863ff07ce196006c73aa7bf445a4a29b999186c7482ddfbcf45b1810"
+    },
+    {
+      "target": "de_jobs",
+      "role": "labeled_pre_exp035",
+      "path": "datasets/de_jobs/labeled_pre_exp035.jsonl",
+      "aliases": [],
+      "notes": "Archived pre-EXP-035 de_jobs labels (commit 84bb4ca, 462 vacancies: 213 positives).",
+      "rows": 462,
+      "positives": 213,
+      "sha256": "42b236a019257499bebba8f7aed95d212a6a024d7b1e2285fa4ba216477617a7"
+    },
+    {
+      "target": "de_jobs",
+      "role": "audit_exp035",
+      "path": "datasets/de_jobs/exp035_blind_relabel.jsonl",
+      "aliases": [],
+      "notes": "EXP-035 full blind relabel audit log for all 462 de_jobs vacancies.",
+      "rows": 462,
+      "positives": null,
+      "sha256": "1be20001d12fd94166b4d18d7f9a2afef9c1fa2b74cfc33435d141c59e4fad4d"
+    },
+    {
+      "target": "de_jobs",
+      "role": "audit_exp034",
+      "path": "datasets/de_jobs/exp034_blind_audit.jsonl",
+      "aliases": [],
+      "notes": "EXP-034 blind stratified label audit sample (100 de_jobs rows: 32 suspects + 68 non-suspects).",
+      "rows": 100,
+      "positives": null,
+      "sha256": "33028fbdee2cf0614aae422c747b448e20b912500161ff72576b2e751d9459a6"
+    },
+    {
+      "target": "de_jobs",
+      "role": "audit_exp033",
+      "path": "datasets/de_jobs/exp033_unblinded_review.jsonl",
+      "aliases": [],
+      "notes": "Archived unblinded EXP-033 suspect edits from reverted commit def5d4b (10 de_jobs rows).",
+      "rows": 10,
+      "positives": null,
+      "sha256": "367f4e8ec2f85f3fd56d2c7895de1b0ba2e0e6526bd3e6a64a112c455fa2736c"
     }
   ],
   "dense_scores": {

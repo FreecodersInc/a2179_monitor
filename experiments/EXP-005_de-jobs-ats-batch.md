@@ -6,7 +6,7 @@
 | вердикты | H-33 refuted |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/strata_eval.py`, `eval/jobs_label.py sheet --max 350 --seed 0`, коммит с этой записью |
+| код (commit) | `4332c1f`, `eval/strata_eval.py`, `eval/jobs_label.py sheet --max 350 --seed 0`, коммит с этой записью |
 | данные | сбор 2026-11-19 (Remotive, Remote OK, 155 ATS досок из `targets/ats_companies.json`): 3298 вакансий после дедупа, матчер `targets/de_jobs.json` дал 209 match. Пачка 2 в `eval/de_jobs/labeled.jsonl` (blob 6f94cfb65132, sha256 bb5977982920…, строки с полем `stratum`), страты в `eval/de_jobs/to_label_strata.json` |
 | окружение | стандартная библиотека Python, без моделей |
 | seed | 0 (случайная часть пачки) |

@@ -5,7 +5,7 @@
 | статус | done (прогнан в `f9a2b06`, база `910ca76`) |
 | дата | 2026-12-21 |
 | автор | ci/air |
-| код | `eval/exp033_stacking_gating.py`, `tests/test_exp033_stacking.py`, `ci/requests/runner_experiments.json` |
+| код | `84bb4ca`, `eval/exp033_stacking_gating.py`, `tests/test_exp033_stacking.py`, `ci/requests/runner_experiments.json` |
 | данные | A2179 430 строк (48 pos, 382 neg), `de_jobs` 462 строки (213 pos, 249 neg, `labeler: bot`; TinyBERT не кэширован для 462 строк, использован `cv_score` + `hetero_conv`) |
 | окружение | Intel macOS Air runner, CPU, 80.5 с, заявка `exp033-stacking-2026-12-21-r2` |
 | seed | 5-fold grouped CV × 3 repeats (`seed=42`), строгий OOF без утечки |

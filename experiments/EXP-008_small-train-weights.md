@@ -5,7 +5,7 @@
 | статус | done (гипотеза записана до прогона, 4df3df1) |
 | дата | 2026-11-20 |
 | автор | Grok Ebanutyi, ревью Лёня |
-| код (commit) | `eval/nested_cv.py --train-cap` |
+| код (commit) | `a84a679`, `eval/nested_cv.py --train-cap` |
 | данные | A2179: `eval/labeled.jsonl` 430 строк, dense из `results/2026-11-19_247d60c` (как EXP-004) |
 | окружение | стандартная библиотека Python |
 | seed | CV 0…11, подвыборка train тем же seed повтора |
