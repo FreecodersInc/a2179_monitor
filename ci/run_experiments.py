@@ -314,7 +314,7 @@ def liveness_step(py, out: Path, T, req):
 
 RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "rerank_jobs": "rerank_jobs.json", "exp028": "exp028.json", "exp029": "exp029_h11.json",
               "gnn": "gnn_report.json", "gnn_de_jobs": "de_jobs/gnn_report.json",
-              "hypothesis_queue": "hypothesis_queue/summary.json"}
+              "hypothesis_queue": "hypothesis_queue/summary.json", "exp033_stacking": "exp033_stacking/exp033_stacking.json"}
 
 
 def runner_request(root=ROOT):
@@ -392,6 +392,16 @@ def runner_steps(py, out: Path, T, req, dense):
             smd = d_hq / "summary.md"
             if smd.is_file():
                 print(smd.read_text(encoding="utf-8"), flush=True)
+        elif s == "exp033_stacking":
+            # EXP-033 (H-53/H-54/H-55): error diversity, static OOF stacking, input-dependent MoE gating,
+            # and cleanlab-style / consensus label-noise audit on A2179 + de_jobs (CPU, offline).
+            d_e33 = d / "exp033_stacking"
+            rec = run("runner_exp[exp033_stacking]",
+                      [py, "eval/exp033_stacking_gating.py", "--out", str(d_e33), "--device", "cpu"],
+                      min(max(T, 1800), 3600), env={"CUDA_VISIBLE_DEVICES": ""})
+            emd = d_e33 / "exp033_stacking.md"
+            if emd.is_file():
+                print(emd.read_text(encoding="utf-8"), flush=True)
         else:
             # the only download outside setup: eval/rerank_jobs.py checks the summed file size (Hub
             # metadata) against 50 MiB first and writes blocked instead of downloading when over

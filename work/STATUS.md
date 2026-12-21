@@ -2,7 +2,7 @@
 
 Файл генерирует `python3 eval/status_check.py --write` из `experiments/HYPOTHESES.md` (таблица итогов), строк `| вердикты |` в `experiments/EXP-*.md` и шапок `work/T-*.md`. Руками не править, CI падает, если он разошёлся с источниками (`tests/test_status_sync.py`).
 
-Гипотезы: accepted 6, refuted 19, mixed 3, partial 6, inconclusive 3, waiting 8, blocked 6, proposed 1. Задачи: done 15, review 2, partial 10, waiting 6, blocked 5.
+Гипотезы: accepted 6, refuted 19, mixed 3, partial 6, inconclusive 3, waiting 8, blocked 6, proposed 4. Задачи: done 15, review 2, partial 10, waiting 6, blocked 5.
 
 ## Гипотезы
 | id | статус | где | вывод | решение для приложения или что нужно, чтобы закрыть |
@@ -59,6 +59,9 @@
 | H-50 | **refuted** | EXP-032 | A2179: HeteroConv F1 0.8704 (+0.0338 к MLP, +0.0133 к `pyg_sage`), PR-AUC 0.9512, лучший на A2179. de_jobs: 0.8734 (−0.0074 к MLP), PR-AUC 0.9374 | по критерию «на любом кейсе» опровергнута, отдельно в прод не берём, как член ансамбля для A2179 проверяем в H-53 |
 | H-51 | **refuted** | EXP-032 | A2179: F1 0.7508 (−0.0858 к MLP). de_jobs: 0.8328 (−0.0480) | выученную структуру графа и DropEdge не берём |
 | H-52 | **mixed** | EXP-032 | A2179: SimCSE+MLP F1 0.8627 (+0.0261 к MLP), DGI+MLP 0.8599. de_jobs: DGI+MLP 0.8576 (−0.0232), SimCSE+MLP 0.8509. Прямого сравнения с эмбеддером без предобучения в прогоне нет, дельты к `mlp_baseline` | дорогое предобучение не окупилось на de_jobs, не берём, пока нет большого пула без меток |
+| H-53 | proposed | – | – | прогон EXP-033 на Air CI: статический OOF-стекинг поверх 5 разнородных моделей |
+| H-54 | proposed | – | – | прогон EXP-033 на Air CI: входно-зависимый MoE-гейтинг и замер разнообразия ошибок |
+| H-55 | proposed | – | – | прогон EXP-033 на Air CI: аудит шума разметки (Cleanlab + консенсус большинства) |
 
 ## Задачи
 | id | статус | эксперименты | что осталось |
