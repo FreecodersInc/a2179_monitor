@@ -1,7 +1,9 @@
 {
- "id": "exp033-stacking-2026-12-21-r2",
- "why": "EXP-033 (H-53/H-54/H-55): error diversity, static OOF stacking, input-dependent MoE gating, and cleanlab/consensus label-noise audit on A2179 (430) and de_jobs (462)",
+ "id": "exp037-recheck-exp035-2026-12-21",
+ "why": "EXP-037: recheck H-47 (SupCon), H-26 (fusion weights), and full 5-member H-53/H-54 stacking/gating on clean EXP-035 de_jobs labels + aligned EXP-036 cv_score rules",
+ "hypothesis_queue_only": "H-47,H-26",
  "steps": [
-  "exp033_stacking"
+  "exp033_stacking",
+  "hypothesis_queue"
  ]
 }

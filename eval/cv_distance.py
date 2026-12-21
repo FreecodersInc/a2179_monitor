@@ -37,13 +37,13 @@ from a2179.rules import classify  # noqa: E402
 from a2179.target import load_target  # noqa: E402
 
 W = {"skills": 0.30, "stack": 0.30, "domain": 0.25, "seniority": 0.15}
-DOMAIN = {"strong": 1.0, "ai_platform": 0.8, "ml_sre_infra": 0.8, "devops": 0.8, "lead": 0.8,
-          "data_scientist": 0.5, "weak": 0.3, "none": 0.0}
+DOMAIN = {"strong": 1.0, "ai_platform": 0.9, "ml_sre_infra": 0.9, "devops": 0.9, "lead": 0.9,
+          "weak": 0.3, "none": 0.0}
 STACK_SAT = 15
 REQUIRED = [r"\bsql\b", r"\bpython\b|\bscala\b", r"\bspark\b|\bairflow\b|\betl\b|\belt\b|\bdbt\b"]
-LOW = re.compile(r"\b(intern|internship|junior|graduate|new\s+grad|entry\s+level)\b", re.I)
-MGMT = re.compile(r"\b(manager|director|head\s+of|vp|vice\s+president)\b", re.I)
-SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal)\b", re.I)
+LOW = re.compile(r"\b(interns?|internships?|co[\s-]*op|praktikum|juniors?|graduates?|new\s+grad|entry[\s-]+level)\b", re.I)
+MGMT = re.compile(r"\b(managers?|directors?|head\s+of|vp|vice\s+presidents?)\b", re.I)
+SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|distinguished)\b", re.I)
 
 
 def term_rx(term: str) -> re.Pattern:
@@ -83,9 +83,9 @@ def stack_terms(skills: dict) -> list[re.Pattern]:
 
 def seniority(title: str) -> float:
     if LOW.search(title):
-        return 0.2
+        return 0.0
     if MGMT.search(title):
-        return 0.4
+        return 0.0
     return 1.0 if SENIOR.search(title) else 0.9
 
 
@@ -93,9 +93,15 @@ def parts(title: str, text: str, tg, stack) -> dict:
     full = f"{title} {text}"
     skills = sum(1 for rx in REQUIRED if re.search(rx, full, re.I)) / len(REQUIRED)
     st = min(1.0, sum(1 for rx in stack if rx.search(full)) / STACK_SAT)
-    dom = DOMAIN.get(classify(title, "", target=tg).model, 0.0)
-    p = {"skills": round(skills, 3), "stack": round(st, 3), "domain": dom, "seniority": seniority(title)}
-    p["cv_score"] = round(sum(W[k] * p[k] for k in W), 4)
+    cl = classify(title, "", target=tg)
+    excluded = any(r.startswith("hard_excl=") for r in cl.reasons)
+    sen = 0.0 if excluded else seniority(title)
+    dom = 0.0 if (excluded or sen == 0.0) else DOMAIN.get(cl.model, 0.0)
+    p = {"skills": round(skills, 3), "stack": round(st, 3), "domain": dom, "seniority": sen}
+    if excluded or sen == 0.0:
+        p["cv_score"] = round(0.1 * (W["skills"] * p["skills"] + W["stack"] * p["stack"]), 4)
+    else:
+        p["cv_score"] = round(sum(W[k] * p[k] for k in W), 4)
     return p
 
 

@@ -118,36 +118,28 @@
   "models": [
    {
     "name": "strong",
-    "regex": "\\bdata\\s*engineers?\\b|\\banalytics\\s*engineers?\\b|\\bdata\\s*platform\\s*engineers?\\b|\\bbig\\s*data\\s*engineers?\\b|\\betl\\s*engineers?\\b|\\bdata\\s*platform\\b"
+    "regex": "\\bdata\\s*engineers?\\b|\\banalytics\\s*engineers?\\b|\\bdata\\s*platform(\\s*engineers?)?\\b|\\bbig\\s*data\\b.*\\bengineers?\\b|\\bengineers?\\b.*\\bbig\\s*data\\b|\\b(etl|elt|streaming|lakehouse|data\\s*warehouse|data\\s*infrastructure|data\\s*pipeline|data\\s*ingestion|distributed\\s*data|data\\s*governance|data\\s*observability)\\b|\\b(software|backend)\\s*engineers?\\b.*\\b(spark|airflow|kafka|dbt|snowflake|databricks|data\\s*systems?|data\\s*platform|data\\s*pipelines?|ingestion)\\b"
    },
    {
     "name": "ai_platform",
-    "regex": "\\bai\\s*engineers?\\b|\\bllmops\\b|\\baiops\\b|\\bmlops\\s*engineers?\\b|\\bmlops\\b|\\bml\\s*platform\\s*engineers?\\b|\\bmachine\\s*learning\\s*platform\\b"
-   },
-   {
-    "name": "data_scientist",
-    "regex": "\\bdata\\s*scientists?\\b|\\bapplied\\s*scientists?\\b"
+    "regex": "\\b(ai|genai)\\s*engineers?\\b|\\b(llmops|aiops|mlops)(\\s*engineers?)?\\b|\\b(ai|genai|ml|machine\\s*learning)\\s*(platform|infrastructure|infra|systems?|inference|runtime|gateway|tooling|environments?|agents?|research\\s*engineers?|research\\s*infrastructure)\\b|\\bsearch\\s*inference\\b|\\bmachine\\s*learning\\s*(engineers?|engineering|programmers?)\\b|\\bml\\s*engineers?\\b|\\b(distinguished|principal|staff|senior|sr|software|backend|systems?)\\s*engineers?\\b.*\\b(machine\\s*learning|ml\\b|ai\\b|genai\\b|applied\\s*ai)\\b|\\bmember\\s*of\\s*technical\\s*staff\\b.*\\b(ai|genai|ml|machine\\s*learning)\\b"
    },
    {
     "name": "devops",
-    "regex": "\\bdevops\\s*engineers?\\b|\\bplatform\\s*engineers?\\b|\\bsite\\s*reliability\\s*engineers?\\b|\\bsre\\b|\\bcloud\\s*engineers?\\b"
-   },
-   {
-    "name": "ml_sre_infra",
-    "regex": "\\bmachine\\s*learning\\s*(engineers?|engineering|programmers?|infrastructure)\\b|\\bml\\s*(engineers?|infrastructure|infra|systems?\\s*engineers?|platform)\\b|\\b(ai|ml)\\s*inference\\s*engineers?\\b|\\binfrastructure\\s*engineers?\\b|\\breliability\\s*engineer(s|ing)?\\b|\\bdevops\\b|\\bsre\\b|\\bsoftware\\s*engineer\\b.*\\b(platform|infrastructure|cloud)\\b|\\b(platform|infrastructure|cloud)\\b.*\\bsoftware\\s*engineer\\b|\\bcloud\\b.*\\barchitects?\\b|\\bsolutions?\\s*architects?\\b"
+    "regex": "\\bdevops(\\s*engineers?)?\\b|\\bsite\\s*reliability\\s*engineers?\\b|\\breliability\\s*engineer(s|ing)?\\b|\\bsre\\b|\\bcloud\\s*(engineers?|security\\s*engineers?|networking)\\b|\\bplatform\\s*(engineers?|monitoring\\s*engineers?|productivity\\s*engineers?|and\\s*integration\\s*engineers?)\\b|\\binfrastructure\\s*(&\\s*security\\s*)?engineers?\\b|\\b(software|backend|systems?)\\s*engineers?\\b.*\\b(infrastructure|infra|cloud|kubernetes|k8s|observability|monitoring|security\\s*telemetry|ci\\s*cd|continuous\\s*deployment|core\\s*platform|search\\s*platform)\\b|\\b(infrastructure|cloud)\\b.*\\b(software|backend|systems?)\\s*engineers?\\b|\\b(software|backend|systems?)\\s*engineers?\\s*,?\\s*platform\\b"
    },
    {
     "name": "lead",
-    "regex": "\\b(staff|principal|lead|head)\\s+(data|platform|mlops|devops|ai)\\b|\\bsolution\\s*architects?\\b|\\bdata\\s*architects?\\b"
+    "regex": "\\b(staff|principal|distinguished|tech\\s*lead|lead)\\s+(data|analytics|platform|mlops|llmops|devops|sre|ai|ml|machine\\s*learning|infrastructure|cloud)\\s+(engineers?|engineering|systems?|platform|infra)\\b"
    }
   ],
-  "family": "\\b(data\\s*engineer|analytics\\s*engineer|data\\s*platform|big\\s*data|etl\\s*engineer|mlops|llmops|aiops|ai\\s*engineer|data\\s*scientist|applied\\s*scientist|devops|platform\\s*engineer|site\\s*reliability|cloud\\s*engineer|machine\\s*learning|feature\\s*store|spark|airflow|databricks|snowflake)\\b",
+  "family": "\\b(data\\s*engineer|analytics\\s*engineer|data\\s*platform|big\\s*data|etl\\s*engineer|distributed\\s*data|mlops|llmops|aiops|ai\\s*engineer|applied\\s*ai|ai\\s*platform|ai\\s*runtime|ai\\s*gateway|devops|platform\\s*engineer|site\\s*reliability|sre|cloud\\s*engineer|infrastructure\\s*engineer|machine\\s*learning|kubernetes|feature\\s*store|spark|airflow|databricks|snowflake)\\b",
   "conflict": "\\b(i\\s*am\\s*looking\\s*for|looking\\s*for\\s*a\\s*(job|role|position)|open\\s*to\\s*work)\\b",
   "weak": [
    {
     "all": [
-     "\\b(data|analytics|platform|mlops|devops|ai)\\b",
-     "\\b(engineer|engineering|architect)\\b"
+     "\\b(data|analytics|platform|mlops|llmops|devops|sre|ai|ml|cloud|infrastructure)\\b",
+     "\\b(engineer|engineering)\\b"
     ],
     "unless_conflict": true
    }
@@ -176,16 +168,17 @@
    "sagemaker",
    "feast"
   ],
-  "strong_part": "\\b(apache\\s*spark|spark|airflow|dbt|kafka|snowflake|databricks|redshift)\\b|\\b(data|analytics|big\\s*data|etl|data\\s*platform)\\s*engineers?\\b|\\b(site\\s*reliability|devops|mlops|machine\\s*learning|ml|data\\s*infrastructure|infrastructure|platform)\\s*engineers?\\b|\\bsre\\b",
+  "strong_part": "\\b(apache\\s*spark|spark|airflow|dbt|kafka|snowflake|databricks|redshift|kubernetes)\\b|\\b(data|analytics|big\\s*data|etl|data\\s*platform)\\s*engineers?\\b|\\b(site\\s*reliability|devops|mlops|llmops|machine\\s*learning|ml|ai|data\\s*infrastructure|infrastructure|cloud|platform)\\s*engineers?\\b|\\bsre\\b",
   "donor_terms": [],
-  "hard_excl": "\\b(bootcamps?|online\\s*course|certificate\\s*program|data\\s*entry|unpaid\\s*internships?|hiring\\s*our\\s*graduates)\\b",
+  "hard_excl": "\\b(interns?|internships?|co\\s*op|praktikum|graduates?|new\\s*grad|entry\\s*level|juniors?)\\b|\\b(managers?|directors?|head\\s*of|vice\\s*presidents?|vp)\\b|\\b(product\\s*(lead|owner)|business\\s*development|account\\s*executives?)\\b|\\b(forward\\s*deployed|fde|solutions?\\s*architects?|cloud\\s*architects?|data\\s*architects?|architects?|pre\\s*sales|presales|sales\\s*engineers?|inside\\s*sales|go\\s*to\\s*market|support|backline|customer\\s*success|partner(ships?)?|commercial|value\\s*engineers?|task\\s*designers?)\\b|\\b(analysts?|researchers?|research\\s*scientists?|applied\\s*scientists?)\\b|\\b(frontend|front\\s*end|fullstack|full\\s*stack|mobile|ios|android|cross\\s*platform|web\\s*platform|web3|wan)\\b|\\b(bootcamps?|online\\s*course|certificate\\s*program|data\\s*entry|hiring\\s*our\\s*graduates)\\b",
   "soft_excl_terms": [
    "excel only",
    "only excel",
    "power bi only",
    "tableau only"
   ],
-  "_note_2026_11_20": "Positives redefined with Leonid on 2026-11-20: SRE, DevOps, platform, infrastructure and ML engineer roles are positive (they match his experience). ml_sre_infra and the strong_part extension were written after looking at batch 2 (EXP-005), so numbers on eval/de_jobs/labeled.jsonl are in-sample. Data Science is a separate variant in EXP-009, not in this profile."
+  "_note_2026_11_20": "Positives redefined with Leonid on 2026-11-20: SRE, DevOps, platform, infrastructure and ML engineer roles are positive (they match his experience). ml_sre_infra and the strong_part extension were written after looking at batch 2 (EXP-005), so numbers on eval/de_jobs/labeled.jsonl are in-sample. Data Science is a separate variant in EXP-009, not in this profile.",
+  "_note_2026_12_21": "EXP-036: aligned de_jobs profile rules to frozen docs/labeling_rules_2026-12-21.md (exclude FDE, Solutions Architect, interns/juniors, managers/execs, PM/ops, client/partner/commercial/support, analysts/scientists, non-target web/mobile/product-app platforms and WAN; include core DE/Data Platform IC, ML/AI/MLOps IC, and SRE/DevOps/Cloud/Infra/Platform IC)."
  },
  "prototypes": {
   "positive": [
@@ -289,7 +282,7 @@
   },
   "_note": "features: a priori groups for the sweep feat channel (display = positive role words, other = negative title groups), a starting point, not tuned",
   "operating_point": {
-   "min_recall": 0.0,
+   "min_recall": 0,
    "_note": "no recall floor: max F1 on the training part (EXP-006 ablation, T-026)"
   },
   "holdout": "datasets/de_jobs/holdout.jsonl",

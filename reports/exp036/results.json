@@ -1,0 +1,337 @@
+{
+  "experiment": "EXP-036",
+  "dataset": "datasets/de_jobs/labeled.jsonl",
+  "label_version": "EXP-035",
+  "protocol": "5-fold x 3-repeat grouped CV, seed=42 (identical to EXP-035)",
+  "total_rows": 462,
+  "positives": 218,
+  "raw_cv_score_new_rules": {
+    "best_f1": 0.9765,
+    "precision": 1.0,
+    "recall": 0.9541,
+    "thr": 0.26,
+    "pr_auc": 0.9925,
+    "roc_auc": 0.9935
+  },
+  "cv_old_rules_on_noisy_labels_84bb4ca": {
+    "tfidf_feat": {
+      "best_f1": 0.9074,
+      "precision": 0.895,
+      "recall": 0.9202,
+      "thr": 0.45,
+      "pr_auc": 0.9706,
+      "roc_auc": 0.9712
+    },
+    "all_feat_logreg": {
+      "best_f1": 0.906,
+      "precision": 0.9307,
+      "recall": 0.8826,
+      "thr": 0.615,
+      "pr_auc": 0.9715,
+      "roc_auc": 0.9736
+    },
+    "cv_score": {
+      "best_f1": 0.9091,
+      "precision": 0.9028,
+      "recall": 0.9155,
+      "thr": 0.56,
+      "pr_auc": 0.9317,
+      "roc_auc": 0.9304
+    },
+    "stack_logreg": {
+      "best_f1": 0.8997,
+      "precision": 0.9157,
+      "recall": 0.8842,
+      "pr_auc": 0.9653,
+      "roc_auc": 0.9686
+    },
+    "stack_convex": {
+      "best_f1": 0.8963,
+      "precision": 0.9071,
+      "recall": 0.8858,
+      "pr_auc": 0.9691,
+      "roc_auc": 0.9712
+    },
+    "moe_gating": {
+      "best_f1": 0.8962,
+      "precision": 0.8941,
+      "recall": 0.8983,
+      "pr_auc": 0.9683,
+      "roc_auc": 0.9702
+    }
+  },
+  "cv_old_rules_on_clean_exp035_labels": {
+    "tfidf_feat": {
+      "best_f1": 0.9149,
+      "precision": 0.9171,
+      "recall": 0.9128,
+      "thr": 0.55,
+      "pr_auc": 0.974,
+      "roc_auc": 0.9769
+    },
+    "all_feat_logreg": {
+      "best_f1": 0.9404,
+      "precision": 0.9064,
+      "recall": 0.9771,
+      "thr": 0.385,
+      "pr_auc": 0.982,
+      "roc_auc": 0.9844
+    },
+    "cv_score": {
+      "best_f1": 0.8112,
+      "precision": 0.8246,
+      "recall": 0.7982,
+      "thr": 0.67,
+      "pr_auc": 0.8818,
+      "roc_auc": 0.8864
+    },
+    "stack_logreg": {
+      "best_f1": 0.9194,
+      "precision": 0.9064,
+      "recall": 0.9327,
+      "pr_auc": 0.9778,
+      "roc_auc": 0.9808
+    },
+    "stack_convex": {
+      "best_f1": 0.9145,
+      "precision": 0.89,
+      "recall": 0.9404,
+      "pr_auc": 0.9795,
+      "roc_auc": 0.9822
+    },
+    "moe_gating": {
+      "best_f1": 0.9136,
+      "precision": 0.8981,
+      "recall": 0.9297,
+      "pr_auc": 0.9794,
+      "roc_auc": 0.9822
+    }
+  },
+  "cv_new_rules_on_clean_exp035_labels": {
+    "tfidf_feat": {
+      "best_f1": 0.9486,
+      "precision": 0.9667,
+      "recall": 0.9312,
+      "thr": 0.695,
+      "pr_auc": 0.99,
+      "roc_auc": 0.9905
+    },
+    "all_feat_logreg": {
+      "best_f1": 0.9535,
+      "precision": 0.967,
+      "recall": 0.9404,
+      "thr": 0.68,
+      "pr_auc": 0.9912,
+      "roc_auc": 0.9917
+    },
+    "cv_score": {
+      "best_f1": 0.9765,
+      "precision": 1.0,
+      "recall": 0.9541,
+      "thr": 0.635,
+      "pr_auc": 0.9916,
+      "roc_auc": 0.9906
+    },
+    "stack_logreg": {
+      "best_f1": 0.9761,
+      "precision": 0.9844,
+      "recall": 0.9679,
+      "pr_auc": 0.9975,
+      "roc_auc": 0.9975
+    },
+    "stack_convex": {
+      "best_f1": 0.9768,
+      "precision": 0.9875,
+      "recall": 0.9664,
+      "pr_auc": 0.9961,
+      "roc_auc": 0.996
+    },
+    "moe_gating": {
+      "best_f1": 0.9652,
+      "precision": 0.9565,
+      "recall": 0.974,
+      "pr_auc": 0.998,
+      "roc_auc": 0.998
+    }
+  },
+  "deltas_new_vs_old_rules_on_clean_exp035": {
+    "tfidf_feat": {
+      "delta_f1": 0.0337,
+      "delta_pr_auc": 0.016,
+      "delta_roc_auc": 0.0136
+    },
+    "all_feat_logreg": {
+      "delta_f1": 0.0131,
+      "delta_pr_auc": 0.0092,
+      "delta_roc_auc": 0.0073
+    },
+    "cv_score": {
+      "delta_f1": 0.1653,
+      "delta_pr_auc": 0.1098,
+      "delta_roc_auc": 0.1042
+    },
+    "stack_logreg": {
+      "delta_f1": 0.0567,
+      "delta_pr_auc": 0.0197,
+      "delta_roc_auc": 0.0167
+    },
+    "stack_convex": {
+      "delta_f1": 0.0623,
+      "delta_pr_auc": 0.0166,
+      "delta_roc_auc": 0.0138
+    },
+    "moe_gating": {
+      "delta_f1": 0.0516,
+      "delta_pr_auc": 0.0186,
+      "delta_roc_auc": 0.0158
+    }
+  },
+  "by_role_category": {
+    "core_de_data_platform": {
+      "n": 109,
+      "positives": 109,
+      "tp": 104,
+      "fp": 0,
+      "fn": 5,
+      "tn": 0,
+      "mean_cv_score": 0.3837
+    },
+    "sre_devops_infra_platform": {
+      "n": 58,
+      "positives": 58,
+      "tp": 54,
+      "fp": 0,
+      "fn": 4,
+      "tn": 0,
+      "mean_cv_score": 0.3632
+    },
+    "ml_ai_engineer": {
+      "n": 51,
+      "positives": 51,
+      "tp": 50,
+      "fp": 0,
+      "fn": 1,
+      "tn": 0,
+      "mean_cv_score": 0.3685
+    },
+    "client_fde_sales_support": {
+      "n": 67,
+      "positives": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 67,
+      "mean_cv_score": 0.0978
+    },
+    "non_target_swe_other": {
+      "n": 59,
+      "positives": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 59,
+      "mean_cv_score": 0.1304
+    },
+    "pm_tpm_ops": {
+      "n": 36,
+      "positives": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 36,
+      "mean_cv_score": 0.0192
+    },
+    "people_mgmt_exec": {
+      "n": 34,
+      "positives": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 34,
+      "mean_cv_score": 0.0046
+    },
+    "data_science_bi_analyst": {
+      "n": 31,
+      "positives": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 31,
+      "mean_cv_score": 0.1389
+    },
+    "intern_junior": {
+      "n": 17,
+      "positives": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 17,
+      "mean_cv_score": 0.0159
+    }
+  },
+  "remaining_fp_count": 0,
+  "remaining_fn_count": 10,
+  "remaining_fp": [],
+  "remaining_fn": [
+    {
+      "row_index": 153,
+      "cv_score": 0.15,
+      "role_category": "ml_ai_engineer",
+      "title": "Staff Software Engineer, Sales Data & Agents"
+    },
+    {
+      "row_index": 157,
+      "cv_score": 0.15,
+      "role_category": "core_de_data_platform",
+      "title": "Staff Software Engineer, Data Collection (Tags & SDKs)"
+    },
+    {
+      "row_index": 176,
+      "cv_score": 0.15,
+      "role_category": "sre_devops_infra_platform",
+      "title": "Sr.Staff Software Engineer- Network Platform"
+    },
+    {
+      "row_index": 191,
+      "cv_score": 0.15,
+      "role_category": "core_de_data_platform",
+      "title": "Member of Data Staff (Data Acceleration)"
+    },
+    {
+      "row_index": 273,
+      "cv_score": 0.15,
+      "role_category": "sre_devops_infra_platform",
+      "title": "Senior Software Engineer - Integrations 3P - Platform"
+    },
+    {
+      "row_index": 284,
+      "cv_score": 0.135,
+      "role_category": "sre_devops_infra_platform",
+      "title": "Software Engineer - Apollo Platform"
+    },
+    {
+      "row_index": 295,
+      "cv_score": 0.15,
+      "role_category": "sre_devops_infra_platform",
+      "title": "Senior Systems Engineer, Basin Platform"
+    },
+    {
+      "row_index": 343,
+      "cv_score": 0.15,
+      "role_category": "core_de_data_platform",
+      "title": "Senior Backend Engineer - ClickPipes Platform"
+    },
+    {
+      "row_index": 394,
+      "cv_score": 0.15,
+      "role_category": "core_de_data_platform",
+      "title": "Staff+ Software Engineer, Safeguards Data"
+    },
+    {
+      "row_index": 433,
+      "cv_score": 0.15,
+      "role_category": "core_de_data_platform",
+      "title": "Sr. Software Engineer, Pretraining Data"
+    }
+  ]
+}

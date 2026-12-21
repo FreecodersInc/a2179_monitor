@@ -1,0 +1,383 @@
+{
+  "experiment": "EXP-037",
+  "dataset": "datasets/de_jobs/labeled.jsonl",
+  "label_version": "EXP-035",
+  "profile_rules": "EXP-036",
+  "protocol": "5-fold x 3-repeat grouped CV, seed=42",
+  "H-26": {
+    "old_reference_exp032": {
+      "a2179_screen": {
+        "pure_w_range": [
+          0.4,
+          0.9
+        ],
+        "pure_w_spread": 0.5
+      },
+      "de_jobs_noisy_84bb4ca": {
+        "pure_w_range": [
+          0.0,
+          0.2
+        ],
+        "pure_w_spread": 0.2
+      }
+    },
+    "clean_exp035_exp036": {
+      "a2179_screen": {
+        "models_evaluated": 12,
+        "pure_w_range": [
+          0.4,
+          0.9
+        ],
+        "pure_w_spread": 0.5,
+        "per_model": {
+          "bge-base-en": {
+            "pure_w_star": 0.9,
+            "pure_best_f1": 0.6201,
+            "gated_w_star": 0.4,
+            "gated_best_f1": 0.6415,
+            "shift_gated_minus_pure": -0.5
+          },
+          "bge-m3": {
+            "pure_w_star": 0.9,
+            "pure_best_f1": 0.5632,
+            "gated_w_star": 1.0,
+            "gated_best_f1": 0.5764,
+            "shift_gated_minus_pure": 0.1
+          },
+          "e5-base": {
+            "pure_w_star": 0.5,
+            "pure_best_f1": 0.6417,
+            "gated_w_star": 0.5,
+            "gated_best_f1": 0.6579,
+            "shift_gated_minus_pure": 0.0
+          },
+          "e5-base-en": {
+            "pure_w_star": 0.9,
+            "pure_best_f1": 0.625,
+            "gated_w_star": 0.5,
+            "gated_best_f1": 0.6327,
+            "shift_gated_minus_pure": -0.4
+          },
+          "e5-base-noprefix": {
+            "pure_w_star": 0.4,
+            "pure_best_f1": 0.615,
+            "gated_w_star": 0.4,
+            "gated_best_f1": 0.6299,
+            "shift_gated_minus_pure": 0.0
+          },
+          "e5-base-qp": {
+            "pure_w_star": 0.6,
+            "pure_best_f1": 0.6029,
+            "gated_w_star": 0.4,
+            "gated_best_f1": 0.624,
+            "shift_gated_minus_pure": -0.2
+          },
+          "e5-large": {
+            "pure_w_star": 0.8,
+            "pure_best_f1": 0.6512,
+            "gated_w_star": 0.8,
+            "gated_best_f1": 0.6689,
+            "shift_gated_minus_pure": 0.0
+          },
+          "e5-large-instruct": {
+            "pure_w_star": 0.8,
+            "pure_best_f1": 0.6284,
+            "gated_w_star": 0.5,
+            "gated_best_f1": 0.6565,
+            "shift_gated_minus_pure": -0.3
+          },
+          "e5-small": {
+            "pure_w_star": 0.8,
+            "pure_best_f1": 0.6456,
+            "gated_w_star": 0.3,
+            "gated_best_f1": 0.6598,
+            "shift_gated_minus_pure": -0.5
+          },
+          "labse": {
+            "pure_w_star": 0.7,
+            "pure_best_f1": 0.7172,
+            "gated_w_star": 0.6,
+            "gated_best_f1": 0.7243,
+            "shift_gated_minus_pure": -0.1
+          },
+          "minilm": {
+            "pure_w_star": 0.4,
+            "pure_best_f1": 0.6179,
+            "gated_w_star": 0.6,
+            "gated_best_f1": 0.6217,
+            "shift_gated_minus_pure": 0.2
+          },
+          "mpnet": {
+            "pure_w_star": 0.5,
+            "pure_best_f1": 0.5673,
+            "gated_w_star": 0.5,
+            "gated_best_f1": 0.5893,
+            "shift_gated_minus_pure": 0.0
+          }
+        },
+        "elapsed_s": 38.95
+      },
+      "de_jobs": {
+        "models_evaluated": 12,
+        "pure_w_range": [
+          0.0,
+          0.2
+        ],
+        "pure_w_spread": 0.2,
+        "per_model": {
+          "bge-base-en": {
+            "pure_w_star": 0.1,
+            "pure_best_f1": 0.7536,
+            "gated_w_star": 0.9,
+            "gated_best_f1": 0.8942,
+            "shift_gated_minus_pure": 0.8
+          },
+          "bge-m3": {
+            "pure_w_star": 0.0,
+            "pure_best_f1": 0.7489,
+            "gated_w_star": 0.8,
+            "gated_best_f1": 0.8922,
+            "shift_gated_minus_pure": 0.8
+          },
+          "e5-base": {
+            "pure_w_star": 0.0,
+            "pure_best_f1": 0.7489,
+            "gated_w_star": 1.0,
+            "gated_best_f1": 0.8946,
+            "shift_gated_minus_pure": 1.0
+          },
+          "e5-base-en": {
+            "pure_w_star": 0.1,
+            "pure_best_f1": 0.7674,
+            "gated_w_star": 0.9,
+            "gated_best_f1": 0.8946,
+            "shift_gated_minus_pure": 0.8
+          },
+          "e5-base-noprefix": {
+            "pure_w_star": 0.1,
+            "pure_best_f1": 0.7502,
+            "gated_w_star": 0.2,
+            "gated_best_f1": 0.8959,
+            "shift_gated_minus_pure": 0.1
+          },
+          "e5-base-qp": {
+            "pure_w_star": 0.0,
+            "pure_best_f1": 0.7489,
+            "gated_w_star": 0.7,
+            "gated_best_f1": 0.8946,
+            "shift_gated_minus_pure": 0.7
+          },
+          "e5-large": {
+            "pure_w_star": 0.2,
+            "pure_best_f1": 0.7512,
+            "gated_w_star": 1.0,
+            "gated_best_f1": 0.9024,
+            "shift_gated_minus_pure": 0.8
+          },
+          "e5-large-instruct": {
+            "pure_w_star": 0.2,
+            "pure_best_f1": 0.7656,
+            "gated_w_star": 0.9,
+            "gated_best_f1": 0.9024,
+            "shift_gated_minus_pure": 0.7
+          },
+          "e5-small": {
+            "pure_w_star": 0.0,
+            "pure_best_f1": 0.7489,
+            "gated_w_star": 0.6,
+            "gated_best_f1": 0.9,
+            "shift_gated_minus_pure": 0.6
+          },
+          "labse": {
+            "pure_w_star": 0.0,
+            "pure_best_f1": 0.7489,
+            "gated_w_star": 0.7,
+            "gated_best_f1": 0.8946,
+            "shift_gated_minus_pure": 0.7
+          },
+          "minilm": {
+            "pure_w_star": 0.0,
+            "pure_best_f1": 0.7489,
+            "gated_w_star": 0.6,
+            "gated_best_f1": 0.8976,
+            "shift_gated_minus_pure": 0.6
+          },
+          "mpnet": {
+            "pure_w_star": 0.1,
+            "pure_best_f1": 0.7583,
+            "gated_w_star": 1.0,
+            "gated_best_f1": 0.893,
+            "shift_gated_minus_pure": 0.9
+          }
+        },
+        "elapsed_s": 33.5
+      }
+    },
+    "verdict_old": "partial",
+    "verdict_new": "partial",
+    "flipped": false
+  },
+  "H-53": {
+    "old_exp033_5member_noisy": {
+      "a2179_screen": {
+        "best_single": "tfidf_feat",
+        "best_single_f1": 0.951,
+        "stack_convex_f1": 0.9448,
+        "stack_logreg_f1": 0.9273,
+        "moe_gating_f1": 0.9236,
+        "mean_yules_q": 0.9729
+      },
+      "de_jobs_noisy_84bb4ca": {
+        "best_single": "supcon_mlp",
+        "best_single_f1": 0.9005,
+        "stack_convex_f1": 0.8981,
+        "stack_logreg_f1": 0.8938,
+        "moe_gating_f1": 0.888,
+        "mean_yules_q": 0.9086
+      }
+    },
+    "exp035_3member_old_rules_clean": {
+      "tfidf_feat": {
+        "best_f1": 0.9149,
+        "precision": 0.9171,
+        "recall": 0.9128,
+        "thr": 0.55,
+        "pr_auc": 0.974,
+        "roc_auc": 0.9769
+      },
+      "all_feat_logreg": {
+        "best_f1": 0.9404,
+        "precision": 0.9064,
+        "recall": 0.9771,
+        "thr": 0.385,
+        "pr_auc": 0.982,
+        "roc_auc": 0.9844
+      },
+      "cv_score": {
+        "best_f1": 0.8112,
+        "precision": 0.8246,
+        "recall": 0.7982,
+        "thr": 0.67,
+        "pr_auc": 0.8818,
+        "roc_auc": 0.8864
+      },
+      "stack_logreg": {
+        "best_f1": 0.9194,
+        "precision": 0.9064,
+        "recall": 0.9327,
+        "pr_auc": 0.9778,
+        "roc_auc": 0.9808
+      },
+      "stack_convex": {
+        "best_f1": 0.9145,
+        "precision": 0.89,
+        "recall": 0.9404,
+        "pr_auc": 0.9795,
+        "roc_auc": 0.9822
+      }
+    },
+    "clean_3member_exp036_rules": {
+      "base_members": {
+        "tfidf_feat": {
+          "best_f1": 0.9486,
+          "precision": 0.9667,
+          "recall": 0.9312,
+          "thr": 0.695,
+          "pr_auc": 0.99,
+          "roc_auc": 0.9905
+        },
+        "all_feat_logreg": {
+          "best_f1": 0.9535,
+          "precision": 0.967,
+          "recall": 0.9404,
+          "thr": 0.68,
+          "pr_auc": 0.9912,
+          "roc_auc": 0.9917
+        },
+        "cv_score": {
+          "best_f1": 0.9765,
+          "precision": 1.0,
+          "recall": 0.9541,
+          "thr": 0.635,
+          "pr_auc": 0.9916,
+          "roc_auc": 0.9906
+        }
+      },
+      "best_single_name": "cv_score",
+      "best_single_f1": 0.9765,
+      "best_single_pr_auc": 0.9916,
+      "diversity": {
+        "mean_yule_q": 0.9542,
+        "mean_disagreement": 0.0428,
+        "mean_error_corr": 0.4932,
+        "oracle_f1": 0.9876
+      },
+      "meta": {
+        "stack_logreg": {
+          "best_f1": 0.9761,
+          "precision": 0.9844,
+          "recall": 0.9679,
+          "pr_auc": 0.9975,
+          "roc_auc": 0.9975,
+          "delta_f1_vs_best_single": -0.0004,
+          "delta_pr_auc_vs_best_single": 0.0059
+        },
+        "stack_convex": {
+          "best_f1": 0.9768,
+          "precision": 0.9875,
+          "recall": 0.9664,
+          "pr_auc": 0.9961,
+          "roc_auc": 0.996,
+          "delta_f1_vs_best_single": 0.0003,
+          "delta_pr_auc_vs_best_single": 0.0045
+        },
+        "moe_gating": {
+          "best_f1": 0.9652,
+          "precision": 0.9565,
+          "recall": 0.974,
+          "pr_auc": 0.998,
+          "roc_auc": 0.998,
+          "delta_f1_vs_best_single": -0.0113,
+          "delta_pr_auc_vs_best_single": 0.0064
+        }
+      }
+    },
+    "best_stack_f1_de_jobs": 0.9768,
+    "delta_f1_vs_best_single_de_jobs": 0.0003,
+    "verdict_old": "refuted",
+    "verdict_new": "refuted",
+    "flipped": false,
+    "note": "Best static stack on de_jobs (3-member local) delta F1 vs best single is < +0.01 (and A2179 unchanged at -0.0062); full 5-member with PyTorch queued on Air."
+  },
+  "H-54": {
+    "moe_f1_de_jobs": 0.9652,
+    "delta_f1_vs_best_stack_de_jobs": -0.0116,
+    "delta_f1_vs_best_single_de_jobs": -0.0113,
+    "mean_yule_q_de_jobs": 0.9542,
+    "verdict_old": "refuted",
+    "verdict_new": "refuted",
+    "flipped": false,
+    "note": "MoE gating trails static stacking and/or best single on de_jobs and mean Yule's Q > 0.85; full 5-member queued on Air."
+  },
+  "H-47": {
+    "status": "queued_on_air",
+    "reason": "PyTorch is not installed in the box sandbox (pure Python 3.13 + NumPy 2.5.5); queued in ci/requests/runner_experiments.json (id=exp037-recheck-exp035-2026-12-21, hypothesis_queue --only H-47,H-26 + exp033_stacking).",
+    "old_reference_exp032": {
+      "a2179_screen": {
+        "supcon_proj_mlp_f1": 0.8669,
+        "mlp_baseline_f1": 0.8366,
+        "delta_f1": 0.0303,
+        "pr_auc": 0.9442
+      },
+      "de_jobs_noisy_84bb4ca": {
+        "supcon_proj_mlp_f1": 0.8894,
+        "mlp_baseline_f1": 0.8808,
+        "delta_f1": 0.0086,
+        "pr_auc": 0.931
+      }
+    },
+    "verdict_old": "partial",
+    "verdict_new": "partial",
+    "flipped": false
+  }
+}
