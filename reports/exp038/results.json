@@ -1,0 +1,536 @@
+{
+  "experiment": "EXP-038",
+  "de_jobs_holdout": {
+    "path": "datasets/de_jobs/holdout.jsonl",
+    "rows": 150,
+    "rows_with_snippet": 0,
+    "overlap_with_labeled": {
+      "by_id": 0,
+      "by_url": 0,
+      "by_company_title": 0
+    },
+    "dense_scores_overlap": 0,
+    "esci_counts": {
+      "S": 86,
+      "E": 6,
+      "C": 38,
+      "I": 20
+    },
+    "esci_text_counts": {
+      "C": 68,
+      "S": 58,
+      "E": 6,
+      "I": 18
+    },
+    "positives_esci": 92,
+    "positives_esci_text": 64,
+    "label_schema_note": "Labeled on 2026-11-20 (EXP-011) before frozen docs/labeling_rules_2026-12-21.md; contains title+company only (no full-text descriptions in JSONL). esci_text downgraded 29/46 ML Engineers to C based on modeling-heavy descriptions / clearances and marked 2 Managers + 1 FDE as S."
+  },
+  "exp036_cv_reference": {
+    "cv_f1": 0.9765,
+    "raw_train_best_thr": 0.26,
+    "raw_train_f1": 0.9765
+  },
+  "models_on_de_jobs_holdout": {
+    "cv_score_exp036_raw": {
+      "frozen_train_thr": 0.26,
+      "vs_esci_title": {
+        "at_frozen_train_thr": {
+          "thr": 0.26,
+          "f1": 0.8729,
+          "precision": 0.8876,
+          "recall": 0.8587,
+          "tp": 79,
+          "fp": 10,
+          "fn": 13,
+          "tn": 48
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8729,
+          "precision": 0.8876,
+          "recall": 0.8587,
+          "thr": 0.175,
+          "pr_auc": 0.9115,
+          "roc_auc": 0.8754
+        },
+        "pr_auc": 0.9115,
+        "roc_auc": 0.8754,
+        "spearman_esci": 0.6741
+      },
+      "vs_esci_text": {
+        "at_frozen_train_thr": {
+          "thr": 0.26,
+          "f1": 0.6013,
+          "precision": 0.5169,
+          "recall": 0.7188,
+          "tp": 46,
+          "fp": 43,
+          "fn": 18,
+          "tn": 43
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.625,
+          "precision": 0.4688,
+          "recall": 0.9375,
+          "thr": 0.05,
+          "pr_auc": 0.5367,
+          "roc_auc": 0.6285
+        },
+        "pr_auc": 0.5367,
+        "roc_auc": 0.6285,
+        "spearman_esci": 0.353
+      }
+    },
+    "cv_score_exp036_calibrated": {
+      "frozen_train_thr": 0.63,
+      "vs_esci_title": {
+        "at_frozen_train_thr": {
+          "thr": 0.63,
+          "f1": 0.8729,
+          "precision": 0.8876,
+          "recall": 0.8587,
+          "tp": 79,
+          "fp": 10,
+          "fn": 13,
+          "tn": 48
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8729,
+          "precision": 0.8876,
+          "recall": 0.8587,
+          "thr": 0.175,
+          "pr_auc": 0.9115,
+          "roc_auc": 0.8754
+        },
+        "pr_auc": 0.9115,
+        "roc_auc": 0.8754,
+        "spearman_esci": 0.6741
+      },
+      "vs_esci_text": {
+        "at_frozen_train_thr": {
+          "thr": 0.63,
+          "f1": 0.6013,
+          "precision": 0.5169,
+          "recall": 0.7188,
+          "tp": 46,
+          "fp": 43,
+          "fn": 18,
+          "tn": 43
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.625,
+          "precision": 0.4688,
+          "recall": 0.9375,
+          "thr": 0.05,
+          "pr_auc": 0.5367,
+          "roc_auc": 0.6285
+        },
+        "pr_auc": 0.5367,
+        "roc_auc": 0.6285,
+        "spearman_esci": 0.353
+      }
+    },
+    "cv_score_pre_exp036_ca20e02": {
+      "train_exp035_best_thr": 0.315,
+      "vs_esci_title": {
+        "at_frozen_train_thr": {
+          "thr": 0.315,
+          "f1": 0.8602,
+          "precision": 0.8511,
+          "recall": 0.8696,
+          "tp": 80,
+          "fp": 14,
+          "fn": 12,
+          "tn": 44
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8602,
+          "precision": 0.8511,
+          "recall": 0.8696,
+          "thr": 0.28,
+          "pr_auc": 0.8675,
+          "roc_auc": 0.8338
+        },
+        "pr_auc": 0.8675,
+        "roc_auc": 0.8338,
+        "spearman_esci": 0.6025
+      },
+      "vs_esci_text": {
+        "at_frozen_train_thr": {
+          "thr": 0.315,
+          "f1": 0.6203,
+          "precision": 0.5213,
+          "recall": 0.7656,
+          "tp": 49,
+          "fp": 45,
+          "fn": 15,
+          "tn": 41
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.6203,
+          "precision": 0.5213,
+          "recall": 0.7656,
+          "thr": 0.28,
+          "pr_auc": 0.4934,
+          "roc_auc": 0.6079
+        },
+        "pr_auc": 0.4934,
+        "roc_auc": 0.6079,
+        "spearman_esci": 0.2977
+      }
+    },
+    "tfidf_feat_zeroshot_exp035": {
+      "frozen_train_thr": 0.46,
+      "vs_esci_title": {
+        "at_frozen_train_thr": {
+          "thr": 0.46,
+          "f1": 0.8587,
+          "precision": 0.8587,
+          "recall": 0.8587,
+          "tp": 79,
+          "fp": 13,
+          "fn": 13,
+          "tn": 45
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.8756,
+          "precision": 0.8073,
+          "recall": 0.9565,
+          "thr": 0.05,
+          "pr_auc": 0.9024,
+          "roc_auc": 0.8797
+        },
+        "pr_auc": 0.9024,
+        "roc_auc": 0.8797,
+        "spearman_esci": 0.6412
+      },
+      "vs_esci_text": {
+        "at_frozen_train_thr": {
+          "thr": 0.46,
+          "f1": 0.6154,
+          "precision": 0.5217,
+          "recall": 0.75,
+          "tp": 48,
+          "fp": 44,
+          "fn": 16,
+          "tn": 42
+        },
+        "at_holdout_best_thr": {
+          "best_f1": 0.659,
+          "precision": 0.5229,
+          "recall": 0.8906,
+          "thr": 0.05,
+          "pr_auc": 0.4607,
+          "roc_auc": 0.5836
+        },
+        "pr_auc": 0.4607,
+        "roc_auc": 0.5836,
+        "spearman_esci": 0.2771
+      }
+    },
+    "all_feat_logreg_dense": {
+      "status": "not_run",
+      "reason": "0/150 holdout rows have precomputed dense_scores in datasets/de_jobs/dense_scores/ (requires Air runner)"
+    }
+  },
+  "disagreements_cv_score_exp036_vs_esci_title": {
+    "count": 23,
+    "fp_count": 10,
+    "fn_count": 13,
+    "rows": [
+      {
+        "id": "b3-023",
+        "kind": "FP",
+        "cv_score": 0.375,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "Senior Corporate Enterprise Platform Engineer, Windows",
+        "company": "dropbox",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-028",
+        "kind": "FN",
+        "cv_score": 0.0,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "match",
+        "title": "Senior Forward Deployed Infrastructure Engineer",
+        "company": "cloudflare",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-031",
+        "kind": "FP",
+        "cv_score": 0.36,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "IT Systems Engineer, Client Platform Engineer, ChromeOS",
+        "company": "anthropic",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-035",
+        "kind": "FP",
+        "cv_score": 0.375,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "Principal Endpoint Platform Engineer",
+        "company": "roblox",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-038",
+        "kind": "FP",
+        "cv_score": 0.375,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "Senior Client Platform Engineer",
+        "company": "robinhood",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-040",
+        "kind": "FP",
+        "cv_score": 0.375,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "Principal Client Platform Engineer",
+        "company": "roblox",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-044",
+        "kind": "FP",
+        "cv_score": 0.36,
+        "esci": "C",
+        "esci_text": "S",
+        "stratum": "match",
+        "title": "Manufacturing Test Infrastructure Engineer",
+        "company": "zoox",
+        "note": "",
+        "note_text": "CI/CD, k8s, terraform, APIs"
+      },
+      {
+        "id": "b3-059",
+        "kind": "FP",
+        "cv_score": 0.36,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "Canada- Jr Software Engineer (SRE)",
+        "company": "pointclickcare",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-074",
+        "kind": "FP",
+        "cv_score": 0.375,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "match",
+        "title": "Senior Client Platform Engineer, Endpoint Platform & Automation",
+        "company": "dropbox",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-082",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Senior Staff Software Developer, Core Infrastructure",
+        "company": "robinhood",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-083",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "E",
+        "esci_text": "E",
+        "stratum": "rest",
+        "title": "Principal Software Engineer, Data Lakes",
+        "company": "fivetran",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-084",
+        "kind": "FN",
+        "cv_score": 0.135,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Applied AI Architect, Large Enterprise",
+        "company": "openai",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-085",
+        "kind": "FN",
+        "cv_score": 0.135,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Applied AI Architect, Partnerships",
+        "company": "anthropic",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-086",
+        "kind": "FN",
+        "cv_score": 0.0,
+        "esci": "S",
+        "esci_text": "C",
+        "stratum": "rest",
+        "title": "AI Agent Security Architect",
+        "company": "replit",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-090",
+        "kind": "FP",
+        "cv_score": 0.375,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "rest",
+        "title": "Senior Security Software Engineer, Infrastructure Security",
+        "company": "roblox",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-098",
+        "kind": "FN",
+        "cv_score": 0.135,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Applied AI Architect,  Beneficial Deployments (Life Sciences Community & Enablement)",
+        "company": "anthropic",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-100",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Senior AI Application Engineer, Creator Tools",
+        "company": "roblox",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-111",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Principal Engineer, Core Infrastructure",
+        "company": "klaviyo",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-129",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Sr. Software Engineer II / Tech lead, Agentic Platform (Poland, Remote, B2B)",
+        "company": "samsara",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-131",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Staff/Principal Software Engineer - Security Platform",
+        "company": "cloudflare",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-136",
+        "kind": "FN",
+        "cv_score": 0.135,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Applied AI Architects, Partner",
+        "company": "anthropic",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-138",
+        "kind": "FP",
+        "cv_score": 0.36,
+        "esci": "C",
+        "esci_text": "C",
+        "stratum": "rest",
+        "title": "Software Engineer, Infrastructure Security",
+        "company": "openai",
+        "note": "",
+        "note_text": ""
+      },
+      {
+        "id": "b3-141",
+        "kind": "FN",
+        "cv_score": 0.15,
+        "esci": "S",
+        "esci_text": "S",
+        "stratum": "rest",
+        "title": "Principal Engineer, Platform Engineering",
+        "company": "singlestore",
+        "note": "",
+        "note_text": ""
+      }
+    ]
+  },
+  "disagreements_cv_score_exp036_vs_esci_text": {
+    "count": 61,
+    "fp_count": 43,
+    "fn_count": 18
+  },
+  "a2179_screen_t023_inventory": {
+    "labeled_rows": 430,
+    "labeled_positives": 48,
+    "holdout_rows": 85,
+    "holdout_positives": 6,
+    "t023_required_rows": 100,
+    "t023_required_positives": 15,
+    "t023_missing_rows": 15,
+    "t023_missing_positives": 9,
+    "unlabeled_pool_rows": 31,
+    "unlabeled_pool_auto_positives": 1
+  }
+}
