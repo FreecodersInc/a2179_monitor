@@ -57,10 +57,31 @@
       "aliases": [
         "eval/de_jobs/batch3.jsonl"
       ],
-      "notes": "Fresh batch 3 holdout (150 vacancies, ESCI-labeled, EXP-011/EXP-022/EXP-030).",
+      "label_version": "EXP-039",
+      "notes": "Fresh batch 3 holdout (150 vacancies: 87 positives after EXP-039 blind relabel under docs/labeling_rules_2026-12-21.md; pre-EXP-039 ESCI-only file archived in datasets/de_jobs/holdout_pre_exp039.jsonl).",
+      "rows": 150,
+      "positives": 87,
+      "sha256": "1932c06c7b29773f1e1212bce6de40cf31ff1791800dc5d7eb4a4728c421150e"
+    },
+    {
+      "target": "de_jobs",
+      "role": "holdout_pre_exp039",
+      "path": "datasets/de_jobs/holdout_pre_exp039.jsonl",
+      "aliases": [],
+      "notes": "Archived pre-EXP-039 de_jobs holdout (150 vacancies, ESCI-labeled on 2026-11-20 under old rules).",
       "rows": 150,
       "positives": null,
       "sha256": "e4fa84ce863ff07ce196006c73aa7bf445a4a29b999186c7482ddfbcf45b1810"
+    },
+    {
+      "target": "de_jobs",
+      "role": "audit_exp039",
+      "path": "datasets/de_jobs/exp039_blind_holdout.jsonl",
+      "aliases": [],
+      "notes": "EXP-039 full blind relabel audit log for all 150 de_jobs holdout vacancies (shuffled seed=20261221).",
+      "rows": 150,
+      "positives": null,
+      "sha256": "2a0629245afa2910b6433ebbbf307cbf25885d6108c9fb2d19d627c62e6cbb3a"
     },
     {
       "target": "de_jobs",

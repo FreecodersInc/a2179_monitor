@@ -64,3 +64,39 @@ class TestCvStackTerms(unittest.TestCase):
         p = ROOT / "cv" / "master_cv.md"
         self.assertTrue(p.exists())
         self.assertGreater(len(C.cv_stack_terms(p.read_text(encoding="utf-8"))), 30)
+
+class TestExp039RuleBoundaries(unittest.TestCase):
+    def setUp(self):
+        self.tg = load_target("de_jobs")
+        import json
+        self.stack = C.stack_terms(json.loads((ROOT / "targets/de_jobs.json").read_text(encoding="utf-8")).get("skills", {}))
+
+    def test_jr_abbreviation_low_seniority_and_excluded(self):
+        from a2179.rules import classify
+        for t in ("Canada- Jr Software Engineer (SRE)", "Jr. Data Engineer"):
+            self.assertEqual(C.seniority(t), 0.0, t)
+            self.assertFalse(classify(t, "", target=self.tg).match, t)
+
+    def test_it_client_endpoint_platform_excluded(self):
+        from a2179.rules import classify
+        for t in (
+            "Senior Corporate Enterprise Platform Engineer, Windows",
+            "IT Systems Engineer, Client Platform Engineer, ChromeOS",
+            "Principal Endpoint Platform Engineer",
+            "Senior Client Platform Engineer",
+        ):
+            self.assertFalse(classify(t, "", target=self.tg).match, t)
+
+    def test_rare_ic_phrasings_included(self):
+        from a2179.rules import classify
+        for t in (
+            "Senior Staff Software Developer, Core Infrastructure",
+            "Principal Software Engineer, Data Lakes",
+            "Senior AI Application Engineer, Creator Tools",
+            "Principal Engineer, Core Infrastructure",
+            "Sr. Software Engineer II / Tech lead, Agentic Platform (Poland, Remote, B2B)",
+            "Staff/Principal Software Engineer - Security Platform",
+            "Principal Engineer, Platform Engineering",
+        ):
+            self.assertNotEqual(classify(t, "", target=self.tg).model, "none", t)
+            self.assertGreaterEqual(C.parts(t, "", self.tg, self.stack)["cv_score"], 0.26, t)

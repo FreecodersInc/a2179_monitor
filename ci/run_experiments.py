@@ -97,8 +97,10 @@ def env_info(py, timeout=300):
     return rec, info
 
 
-def dense_decision(mode, info, check_rec):
+def dense_decision(mode, info, check_rec, targeted_auto_off=False):
     """(enabled, reason). mode: auto | off | on."""
+    if targeted_auto_off and mode != "off":
+        return False, "auto-off in targeted mode (no eval/sweep/targets step selected)"
     if mode == "off":
         return False, "disabled (A2179_CI_DENSE=off)"
     if not info.get("torch"):
@@ -457,13 +459,12 @@ def main(argv=None):
               f"steps {sorted(sel_steps) or 'none'}", flush=True)
 
     check = None
-    if mode == "targeted" and not ({"eval", "sweep", "targets"} & sel_steps):
-        a.dense = "off"
-    if a.dense != "off" and info.get("torch") and info.get("sentence_transformers"):
+    targeted_auto_off = mode == "targeted" and not ({"eval", "sweep", "targets"} & sel_steps) and a.dense != "off"
+    if a.dense != "off" and not targeted_auto_off and info.get("torch") and info.get("sentence_transformers"):
         check = run("check_embedder", [py, "monitor.py", "--check-embedder"], T)
         steps.append(check)
-    dense, reason = dense_decision(a.dense, info, check)
-    if a.dense == "on" and not dense:
+    dense, reason = dense_decision(a.dense, info, check, targeted_auto_off=targeted_auto_off)
+    if a.dense == "on" and not dense and not targeted_auto_off:
         reason += " (A2179_CI_DENSE=on, but not available)"
 
     if want("eval") or want("sweep"):

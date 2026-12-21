@@ -41,7 +41,7 @@ DOMAIN = {"strong": 1.0, "ai_platform": 0.9, "ml_sre_infra": 0.9, "devops": 0.9,
           "weak": 0.3, "none": 0.0}
 STACK_SAT = 15
 REQUIRED = [r"\bsql\b", r"\bpython\b|\bscala\b", r"\bspark\b|\bairflow\b|\betl\b|\belt\b|\bdbt\b"]
-LOW = re.compile(r"\b(interns?|internships?|co[\s-]*op|praktikum|juniors?|graduates?|new\s+grad|entry[\s-]+level)\b", re.I)
+LOW = re.compile(r"\b(interns?|internships?|co[\s-]*op|praktikum|juniors?|jr|graduates?|new\s+grad|entry[\s-]+level)\b", re.I)
 MGMT = re.compile(r"\b(managers?|directors?|head\s+of|vp|vice\s+presidents?)\b", re.I)
 SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|distinguished)\b", re.I)
 
