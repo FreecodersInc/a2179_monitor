@@ -1,5 +1,5 @@
 {
- "id": "exp033-stacking-2026-12-21",
+ "id": "exp033-stacking-2026-12-21-r2",
  "why": "EXP-033 (H-53/H-54/H-55): error diversity, static OOF stacking, input-dependent MoE gating, and cleanlab/consensus label-noise audit on A2179 (430) and de_jobs (462)",
  "steps": [
   "exp033_stacking"

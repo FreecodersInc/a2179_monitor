@@ -93,5 +93,33 @@ class TestLabelNoiseAudit(unittest.TestCase):
         self.assertEqual(int(y[9]), 0)
 
 
+class TestTargetResolutionRegression(unittest.TestCase):
+    def test_resolve_bundle_target_and_rule_member_for_both_cases(self):
+        from a2179.target import load_target
+
+        sample_rows = [
+            {"id": "1", "title": "MacBook Pro A2179 2020 i5 16GB", "snippet": "450 EUR Belgrade"},
+            {"id": "2", "title": "Senior Data Engineer Python Spark", "snippet": "Remote Germany"},
+        ]
+        for target_name, expected_member, expected_cols in (
+            ("a2179_screen", "regex_rule", 3),
+            ("de_jobs", "cv_score", 1),
+        ):
+            real_tg = load_target(target_name)
+            # Matches HQ.load_case_bundle shape: b["target"] is str, b["tg"] is Target
+            bundle = {"target": real_tg.name, "tg": real_tg}
+            tg = E33.resolve_bundle_target(bundle, target_name)
+            self.assertFalse(isinstance(tg, str))
+            self.assertEqual(tg.name, target_name)
+            # Fallback when only string target is present
+            tg_fb = E33.resolve_bundle_target({"target": target_name}, target_name)
+            self.assertFalse(isinstance(tg_fb, str))
+            self.assertEqual(tg_fb.name, target_name)
+            rule_raw, rule_name, members, _ = E33.build_rule_member(target_name, sample_rows, tg)
+            self.assertEqual(rule_name, expected_member)
+            self.assertEqual(rule_raw.shape, (2, expected_cols))
+            self.assertIn(expected_member, members)
+
+
 if __name__ == "__main__":
     unittest.main()
