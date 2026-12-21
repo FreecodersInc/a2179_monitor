@@ -2,7 +2,7 @@
 
 Файл генерирует `python3 eval/status_check.py --write` из `experiments/HYPOTHESES.md` (таблица итогов), строк `| вердикты |` в `experiments/EXP-*.md` и шапок `work/T-*.md`. Руками не править, CI падает, если он разошёлся с источниками (`tests/test_status_sync.py`).
 
-Гипотезы: accepted 6, refuted 19, mixed 3, partial 6, inconclusive 3, waiting 8, blocked 6, proposed 4. Задачи: done 15, review 2, partial 10, waiting 6, blocked 5.
+Гипотезы: accepted 6, refuted 21, mixed 3, partial 7, inconclusive 3, waiting 8, blocked 6, proposed 1. Задачи: done 15, review 2, partial 10, waiting 6, blocked 5.
 
 ## Гипотезы
 | id | статус | где | вывод | решение для приложения или что нужно, чтобы закрыть |
@@ -59,9 +59,9 @@
 | H-50 | **refuted** | EXP-032 | A2179: HeteroConv F1 0.8704 (+0.0338 к MLP, +0.0133 к `pyg_sage`), PR-AUC 0.9512, лучший на A2179. de_jobs: 0.8734 (−0.0074 к MLP), PR-AUC 0.9374 | по критерию «на любом кейсе» опровергнута, отдельно в прод не берём, как член ансамбля для A2179 проверяем в H-53 |
 | H-51 | **refuted** | EXP-032 | A2179: F1 0.7508 (−0.0858 к MLP). de_jobs: 0.8328 (−0.0480) | выученную структуру графа и DropEdge не берём |
 | H-52 | **mixed** | EXP-032 | A2179: SimCSE+MLP F1 0.8627 (+0.0261 к MLP), DGI+MLP 0.8599. de_jobs: DGI+MLP 0.8576 (−0.0232), SimCSE+MLP 0.8509. Прямого сравнения с эмбеддером без предобучения в прогоне нет, дельты к `mlp_baseline` | дорогое предобучение не окупилось на de_jobs, не берём, пока нет большого пула без меток |
-| H-53 | proposed | – | – | прогон EXP-033 на Air CI: статический OOF-стекинг поверх 5 разнородных моделей |
-| H-54 | proposed | – | – | прогон EXP-033 на Air CI: входно-зависимый MoE-гейтинг и замер разнообразия ошибок |
-| H-55 | proposed | – | – | прогон EXP-033 на Air CI: аудит шума разметки (Cleanlab + консенсус большинства) |
+| H-53 | **refuted** | EXP-033 | A2179: `stack_convex` F1 0.9448 (−0.0062 к `tfidf_feat` 0.9510), `stack_logreg` 0.9273 (−0.0237); de_jobs: `stack_convex` F1 0.8981 (−0.0024 к `supcon_mlp` 0.9005), но лучшие PR-AUC 0.9690 (+0.0048) и ROC-AUC 0.9712 (+0.0032), `stack_logreg` 0.8938 | стекинг не бьёт лучшую одиночную по F1, но `stack_convex` полезен как ранжировщик на de_jobs и снижает дисперсию повторов на A2179 (±0.0052) |
+| H-54 | **refuted** | EXP-033 | mean Yule Q 0.9729 (A2179) и 0.9086 (de_jobs) — оба > 0.85; `moe_gating` F1 0.9236 (−0.0274 к лучшей одиночной, −0.0212 к `stack_convex`) на A2179 и 0.8880 (−0.0125, −0.0101) на de_jobs | MoE-гейтинг не берём: мало разнообразия ошибок и мало строк для 10-признакового гейтера |
+| H-55 | **partial** | EXP-033 | без авто-переразметки найдено 4 подозреваемых на A2179 (2 Cleanlab, 4 majority, 3 strong ≥4/5) и 32 на de_jobs (10 Cleanlab, 29 majority, 26 strong ≥4/5); список в `results/2026-12-21_910ca76/.../label_suspects.md` | авто-аудит работает и ловит явные ошибки (напр. 2019 A1932, Intern 2027), ждём ручную проверку списка человеком |
 
 ## Задачи
 | id | статус | эксперименты | что осталось |
