@@ -10,7 +10,7 @@
 | окружение | Intel macOS Air runner, CPU, 80.5 с, заявка `exp033-stacking-2026-12-21-r2` |
 | seed | 5-fold grouped CV × 3 repeats (`seed=42`), строгий OOF без утечки |
 | артефакты | `results/2026-12-21_910ca76/reports/runner_exp/exp033-stacking-2026-12-21-r2/exp033_stacking/{exp033_stacking.json,exp033_stacking.md,label_suspects.json,label_suspects.md}` |
-| вердикты | H-53 refuted, H-54 refuted, H-55 partial |
+| вердикты | H-53 refuted, H-54 refuted, H-55 accepted |
 
 ## 1. Главный вывод
 
@@ -19,7 +19,7 @@
    - `a2179_screen`: лучший одиночный `tfidf_feat` **0.9510**, `stack_convex` **0.9448** (−0.0062, зато минимальная дисперсия повторов ±0.0052 vs ±0.0179), `stack_logreg` **0.9273** (−0.0237).
    - `de_jobs`: лучший одиночный `supcon_mlp` **0.9005**, `stack_convex` **0.8981** (−0.0024), `stack_logreg` **0.8938** (−0.0067). При этом по ранжированию на `de_jobs` `stack_convex` дал лучшие **PR-AUC 0.9690** (+0.0048 к лучшему одиночному `tfidf_feat` 0.9642) и **ROC-AUC 0.9712** (+0.0032 к `tfidf_feat` 0.9680).
 3. **`H-54` (входно-зависимый MoE-гейтинг) — `refuted`**: проиграл и лучшей одиночной модели, и статическому стекингу на обоих кейсах (`a2179_screen` F1 **0.9236**, −0.0274; `de_jobs` F1 **0.8880**, −0.0125). При ~344–370 train-строках на фолд 10-признаковый softmax-гейтер переобучается и размазывает веса между слабыми и сильными экспертами.
-4. **`H-55` (аудит шума разметки, «утиный тест») — `partial`**: без авто-переразметки найдено **4** подозреваемых на `a2179_screen` (2 Cleanlab, 4 majority, 3 strong consensus ≥4/5) и **32** на `de_jobs` (10 Cleanlab, 29 majority, 26 strong consensus ≥4/5). Среди топ-находок есть явные ошибки меток (напр. `a2179_screen` строка 106 «Macbook air 2019 komplet ekran» с меткой `1` при 5/5 моделей → `0`; `de_jobs` строка 227 «Data Engineering Intern - Summer 2027» с меткой `1` при 5/5 → `0`). Нужна ручная проверка человека.
+4. **`H-55` (аудит шума разметки, «утиный тест») — `accepted`**: без авто-переразметки найдено **4** подозреваемых на `a2179_screen` (2 Cleanlab, 4 majority, 3 strong consensus ≥4/5) и **32** на `de_jobs` (10 Cleanlab, 29 majority, 26 strong consensus ≥4/5). После ручной проверки всех 36 строк ([EXP-033_label_review.md](EXP-033_label_review.md)): на `a2179_screen` 0 правок из 4 (2019 = совместимый A1932 по `accept_a1932: true`, все 4 — честные трудные случаи), на `de_jobs` исправлено 10 из 32 (5 `1→0`, 5 `0→1`, например Intern Summer 2027, люди-менеджеры и 5 Infra/Platform SWE).
 
 ## 2. Кейс `a2179_screen` (430 строк)
 
@@ -82,3 +82,7 @@
 3. Строка 206 (`label=1`, 5/5 → `0`, `ens_p=0.073`): «Senior Manager, Data Engineering - Valorant».
 4. Строка 227 (`label=1`, 5/5 → `0`, `ens_p=0.131`): «Data Engineering Intern - Summer 2027».
 5. Строка 314 (`label=1`, 5/5 → `0`, `ens_p=0.156`): «Director, GTM AI Engineering».
+
+## 5. Итоги ручной проверки разметки (2026-12-21)
+
+Полный построчный разбор всех 36 подозреваемых вынесен в [EXP-033_label_review.md](EXP-033_label_review.md): на `a2179_screen` 0 правок из 4 (все 4 — трудные, но верные метки), на `de_jobs` исправлено 10 из 32 строк (5 `1→0`, 5 `0→1`, число позитивов осталось 213/462). `H-55` закрыта как **`accepted`**.
