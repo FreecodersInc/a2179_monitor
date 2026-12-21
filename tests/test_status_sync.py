@@ -91,7 +91,8 @@ class StatusSync(unittest.TestCase):
     def test_hypotheses_top_vs_bottom_exp_parity_is_caught(self):
         d = self._copy()
         h = d / "experiments" / "HYPOTHESES.md"
-        h.write_text(h.read_text().replace("| H-53 | refuted | EXP-032, EXP-033 |", "| H-53 | refuted | EXP-033 |"))
+        import re as _re
+        h.write_text(_re.sub(r"(\| H-53 \| refuted \| )[^|]+(\|)", r"\1EXP-033 \2", h.read_text(), count=1))
         errs = status_check.problems(d)
         self.assertTrue(any("H-53: список EXP" in e for e in errs), errs)
 

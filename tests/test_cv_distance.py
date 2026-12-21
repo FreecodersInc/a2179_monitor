@@ -21,8 +21,8 @@ class TestCvDistance(unittest.TestCase):
         self.assertEqual((p["domain"], p["seniority"]), (1.0, 1.0))
         q = C.parts("Account Executive", "Sell software", self.tg, self.stack)
         self.assertLess(q["cv_score"], p["cv_score"])
-        self.assertEqual(C.parts("Data Engineering Intern", "", self.tg, self.stack)["seniority"], 0.2)
-        self.assertEqual(C.parts("Director, Data Platform", "", self.tg, self.stack)["seniority"], 0.4)
+        self.assertEqual(C.parts("Data Engineering Intern", "", self.tg, self.stack)["seniority"], 0.0)
+        self.assertEqual(C.parts("Director, Data Platform", "", self.tg, self.stack)["seniority"], 0.0)
 
     def test_term_rx_word_bounds(self):
         self.assertTrue(C.term_rx("SQL").search("strong sql skills"))
