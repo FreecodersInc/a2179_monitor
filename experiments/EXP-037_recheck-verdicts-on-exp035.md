@@ -7,8 +7,8 @@
 | автор | Grok Ebanutyi, постановка Лёня |
 | код | `7d03b6e`, `eval/exp037_recheck_verdicts_exp035.py`, `ci/run_experiments.py`, `ci/requests/runner_experiments.json` |
 | данные | `datasets/de_jobs/labeled.jsonl` (462 строки, 218 позитивов, `label_version: "EXP-035"`), `datasets/a2179_screen/labeled.jsonl` (430 строк, 48 позитивов), `reports/exp035/results.json`, `reports/exp036/results.json` |
-| артефакты | `reports/exp037/results.json` |
-| вердикты | H-26 partial, H-53 refuted, H-54 refuted, H-47 partial (поставлен в очередь на Air: `exp037-recheck-exp035-2026-12-21`) |
+| артефакты | `reports/exp037/results.json`, `results/2026-12-21_42c7ead/reports/runner_exp/exp037-recheck-exp035-2026-12-21/hypothesis_queue/H-47.json`, `results/2026-12-21_42c7ead/reports/runner_exp/exp037-recheck-exp035-2026-12-21/exp033_stacking/exp033_stacking.md` |
+| вердикты | H-26 partial, H-53 refuted, H-54 refuted, H-47 partial (прогон на Air `121cfdb` завершён: ни один вердикт не перевернулся) |
 
 ## 1. Цель и окружение
 
@@ -24,7 +24,7 @@
 | `H-26` (веса слияния) | `partial` | A2179 pure `w*` [0.4, 0.9] (разброс 0.5); `de_jobs` pure `w*` [0.0, 0.2] (разброс 0.2) | A2179 pure `w*` [0.4, 0.9] (разброс 0.5); `de_jobs` pure `w*` **[0.0, 0.2] (разброс 0.2)**; с gate на `de_jobs` `w*` уходит в 0.6–1.0 на 11/12 моделях (F1 0.892–0.902 против pure 0.749–0.767) | `partial` | нет |
 | `H-53` (статический OOF-стекинг) | `refuted` | `de_jobs` 5-member: `stack_convex` 0.8981 (−0.0024 к `supcon_mlp` 0.9005), `stack_logreg` 0.8938; A2179 −0.0062 | `de_jobs` 3-member (`EXP-036`): `stack_convex` **0.9768** (**+0.0003** к `cv_score` 0.9765, PR-AUC 0.9961 vs 0.9916), `stack_logreg` **0.9761** (−0.0004); со старыми правилами (`EXP-035`): `stack_convex` 0.9228 (−0.0176 к `all_feat_logreg` 0.9404). Полный 5-member в очереди на Air | `refuted` | нет |
 | `H-54` (входно-зависимый MoE-гейтинг) | `refuted` | `de_jobs` 5-member: `moe_gating` 0.8880 (−0.0125 к best single, −0.0101 к `stack_convex`), mean Yule Q 0.9086 | `de_jobs` 3-member (`EXP-036`): `moe_gating` **0.9652** (**−0.0116** к `stack_convex` 0.9768, **−0.0113** к `cv_score` 0.9765), mean Yule Q **0.9542** (> 0.85); со старыми правилами (`EXP-035`): 0.9196 (−0.0208 к best single). Полный 5-member в очереди на Air | `refuted` | нет |
-| `H-47` (SupCon → MLP) | `partial` | A2179 0.8669 (+0.0303 к MLP 0.8366); `de_jobs` 0.8894 (+0.0086 к MLP 0.8808, < 0.02) | Требует PyTorch: поставлен в очередь на Air (`exp037-recheck-exp035-2026-12-21`, `--only H-47,H-26`), запустится автоматически после push в `main` | `partial` (ждёт Air) | нет |
+| `H-47` (SupCon → MLP) | `partial` | A2179 0.8669 (+0.0303 к MLP 0.8366); `de_jobs` 0.8894 (+0.0086 к MLP 0.8808, < 0.02) | **Air `121cfdb`**: A2179 0.8669 (+0.0303 к MLP 0.8366); `de_jobs` `supcon_proj_mlp` **0.9360** (PR-AUC 0.9510, SD 0.0080) против clean `EXP-035` `mlp_baseline` **0.9186** (PR-AUC 0.9797): честная Δ **+0.0174 < +0.02** (`supcon_mlp` в 5-member: 0.9379, Δ +0.0193 < +0.02) | `partial` | нет |
 
 ## 3. Выводы
 
@@ -33,3 +33,13 @@
    - Для `H-53` статический стекинг (`stack_convex` 0.9768) даёт лишь `+0.0003` F1 к лучшей одиночной модели (`cv_score` 0.9765), что намного ниже порога `+0.01`, хотя снова улучшает PR-AUC (`0.9961` / `0.9975` против `0.9916`).
    - Для `H-54` MoE-гейтинг (`0.9652`) снова проигрывает и статическому стекингу (−0.0116), и лучшей одиночной модели (−0.0113), а средний Yule Q равен `0.9542` (> 0.85).
 2. После автоматического прогона `exp037-recheck-exp035-2026-12-21` на Air остаётся забрать итоговые числа `H-47` и 5-членного `exp033_stacking` из `results/` и обновить `H-47`, если прирост SupCon на чистых метках `de_jobs` пробьёт `+0.02` F1.
+
+## 4. Итоги прогона на Air (`121cfdb`, `exp037-recheck-exp035-2026-12-21`, 2026-12-21 13:51 UTC)
+
+1. **`H-47` (SupCon → MLP)**: на чистых метках `EXP-035` `de_jobs` вырос до **F1 0.9360** (PR-AUC 0.9510), но на тех же чистых метках вырос и `mlp_baseline` (0.8808 → **0.9186**, PR-AUC 0.9797). Честный прирост `+0.0174` (и `+0.0193` у `supcon_mlp` 0.9379 в `exp033_stacking`) остаётся меньше порога `+0.02` (а PR-AUC ниже `mlp_baseline`). Автоматический вывод `H-47.json` (`+0.0552`) сравнивал со старым захардкоженным `EXP-031` `mlp_baseline = 0.8808` и не отражает прирост на одинаковых метках. Вердикт **`H-47` остаётся `partial`**.
+2. **`H-26`**: подтверждён на Air (`de_jobs` pure `w*` в `[0.0, 0.2]`, разброс 0.2; A2179 `[0.4, 0.9]`, разброс 0.5) — **`partial`**.
+3. **5-членный `exp033_stacking` (`H-53` / `H-54`)**:
+   - `de_jobs`: `stack_logreg` **0.9762** (**+0.0153** к `cv_score` 0.9609, PR-AUC **0.9969**), `stack_convex` **0.9753** (+0.0144, PR-AUC 0.9962), `moe_gating` **0.9735** (−0.0027 к `stack_logreg`, mean Yule Q 0.849).
+   - `a2179_screen`: `stack_logreg` 0.9375 (−0.0135 к `tfidf_feat` 0.9510), `stack_convex` 0.9352 (−0.0158), `moe_gating` 0.9273 (−0.0237, mean Yule Q 0.9778).
+   - По строгому критерию «на любом кейсе» `H-53` остаётся **`refuted`** (провал на A2179), хотя на чистых `de_jobs` 5-членный стекинг теперь даёт реальный плюс `+0.0153 F1`. `H-54` остаётся **`refuted`**.
+   - **Cleanlab-аудит (`H-55`) на `de_jobs`**: число уверенных подозреваемых упало до **0** (подтверждение чистоты `EXP-035`).
