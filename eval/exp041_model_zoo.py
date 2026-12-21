@@ -51,7 +51,8 @@ def _load_jsonl(path: Path) -> list[dict]:
 # Pure-NumPy Char N-gram TF-IDF + L2 Squared-Hinge Linear SVM + Platt Scaling
 # ---------------------------------------------------------------------------
 def _char_ngrams(text: str, lo: int = 3, hi: int = 5) -> list[str]:
-    s = f" {re.sub(r'\s+', ' ', (text or '').lower()).strip()} "
+    cleaned = re.sub(r"\s+", " ", (text or "").lower()).strip()
+    s = f" {cleaned} "
     out: list[str] = []
     n = len(s)
     for k in range(lo, hi + 1):
@@ -359,7 +360,7 @@ def uniqueness_cross(y: np.ndarray, test_probs: dict[str, np.ndarray], test_pred
 # ---------------------------------------------------------------------------
 # Main Nested CV Pipeline
 # ---------------------------------------------------------------------------
-def run() -> dict:
+def run(write_report: bool = True) -> dict:
     t0 = time.time()
     train_rows = _load_jsonl(TRAIN_PATH)
     test_rows = _load_jsonl(TEST_PATH)
@@ -846,8 +847,9 @@ def run() -> dict:
         },
     }
 
-    REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if write_report:
+        REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
+        REPORT_OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
 

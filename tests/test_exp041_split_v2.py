@@ -101,7 +101,10 @@ class TestExp041SplitV2(unittest.TestCase):
         import run_experiments as RE
         self.assertIn("exp041_air_suite", RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp041-unseen-v2-zoo-2026-12-21")
+        self.assertEqual(req["id"], "exp041-unseen-v2-zoo-2026-12-21-r2")
+        air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
+        self.assertIn("E41.run(write_report=False)", air_src)
+        self.assertIn('"model_zoo_9"', air_src)
         self.assertIn("exp041_air_suite", req["steps"])
 
 

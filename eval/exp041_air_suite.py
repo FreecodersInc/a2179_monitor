@@ -459,6 +459,9 @@ def main(argv=None) -> int:
     t0 = time.time()
     tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups = _load_split()
 
+    zoo_res = E41.run(write_report=False)
+    (out_dir / "zoo_results.json").write_text(json.dumps(zoo_res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     g_res = run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device)
     d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device)
     b_res = run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups)
@@ -483,6 +486,7 @@ def main(argv=None) -> int:
         "date": "2026-12-21",
         "seed": SEED,
         "runtime_s": round(time.time() - t0, 2),
+        "model_zoo_9": zoo_res,
         "graphs_vs_mlp": g_res,
         "dense_and_setfit": d_res,
         "boosting": b_res,
