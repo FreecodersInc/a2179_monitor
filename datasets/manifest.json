@@ -112,6 +112,43 @@
     },
     {
       "target": "de_jobs",
+      "role": "split_v2_train",
+      "split": "train",
+      "seed": 2026122141,
+      "path": "datasets/de_jobs/split_v2_train.jsonl",
+      "aliases": [],
+      "label_version": "2026-12-21",
+      "class_balance": {
+        "positives": 282,
+        "negatives": 297,
+        "pos_rate": 0.487
+      },
+      "notes": "EXP-041 full deduplicated training pool (579 rows = split_v1_train + split_v1_test, 282 pos / 297 neg, 2026-12-21 labeling rules). Used strictly for nested CV model selection and final fit before evaluating once on split_v2_unseen_test.jsonl.",
+      "rows": 579,
+      "positives": 282,
+      "sha256": "33fc0ca7fa077d34a8170c346f3c8a82f4fef86c7e7fa04e1fd183eab5be55eb"
+    },
+    {
+      "target": "de_jobs",
+      "role": "split_v2_unseen_test",
+      "split": "test",
+      "seed": 2026122141,
+      "frozen": true,
+      "path": "datasets/de_jobs/split_v2_unseen_test.jsonl",
+      "aliases": [],
+      "label_version": "EXP-041",
+      "class_balance": {
+        "positives": 56,
+        "negatives": 104,
+        "pos_rate": 0.35
+      },
+      "notes": "EXP-041 FROZEN truly unseen test set (160 ATS postings from data/cache/jobs/ats/, 56 pos / 104 neg, blind-labeled under docs/labeling_rules_2026-12-21.md with zero overlap against all prior datasets across url, norm(title, company), norm(title), same-co Jaccard>=0.75, cross-co Jaccard>=0.85).",
+      "rows": 160,
+      "positives": 56,
+      "sha256": "d9fe35a2e2c11d402c491e30e359bb197b631f56511c466f260e70e725b6dd72"
+    },
+    {
+      "target": "de_jobs",
       "role": "audit_exp039",
       "path": "datasets/de_jobs/exp039_blind_holdout.jsonl",
       "aliases": [],
