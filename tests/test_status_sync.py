@@ -62,8 +62,12 @@ class StatusSync(unittest.TestCase):
 
     def test_singular_verdict_field_and_divergence_caught(self):
         d = self._copy()
-        f = d / "experiments" / "EXP-035_full-blind-relabel-de-jobs.md"
-        f.write_text(f.read_text().replace("| вердикты | H-55 остаётся `partial`", "| вердикт | H-55 остаётся `accepted`"))
+        f = d / "experiments" / "EXP-039_blind-holdout-relabel-and-cv-score.md"
+        f.write_text(
+            f.read_text()
+            .replace("| вердикты |", "| вердикт |")
+            .replace("H-55 финализирована как `partial`", "H-55 финализирована как `accepted`")
+        )
         errs = status_check.problems(d)
         self.assertTrue(any("H-55" in e and "accepted" in e for e in errs), errs)
 
