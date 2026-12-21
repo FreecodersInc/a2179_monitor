@@ -385,9 +385,12 @@ def runner_steps(py, out: Path, T, req, dense):
             # Old backlog 600 s each, H-47..H-52 2400 s each (PER_HYP_TIMEOUT_S). The whole queue gets
             # 9000 s so it stops cleanly and still writes summary + results inside the 180 min job cap
             # (timeout-minutes in the workflow YAML); the step itself is cut at 9600 s as a last resort.
+            hq_cmd = [py, "eval/hypothesis_queue.py", "--out", str(d_hq), "--device", "cpu",
+                      "--per-hyp-timeout", "600", "--total-budget", "9000"]
+            if req.get("hypothesis_queue_only"):
+                hq_cmd += ["--only", str(req["hypothesis_queue_only"])]
             rec = run("runner_exp[hypothesis_queue]",
-                      [py, "eval/hypothesis_queue.py", "--out", str(d_hq), "--device", "cpu",
-                       "--per-hyp-timeout", "600", "--total-budget", "9000"],
+                      hq_cmd,
                       9600, env={"CUDA_VISIBLE_DEVICES": ""})
             smd = d_hq / "summary.md"
             if smd.is_file():

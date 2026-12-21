@@ -60,6 +60,39 @@ class TestDeJobsRules(unittest.TestCase):
         for t in ("Data Analyst, SQL, Toronto", "Data Engineering Bootcamp Toronto"):
             self.assertFalse(classify(t, "", target="de_jobs").match, t)
 
+    def test_exp036_frozen_rules_alignment(self):
+        # EXP-036: docs/labeling_rules_2026-12-21.md boundaries
+        import cv_distance as CVD
+        from a2179.rules import classify
+        tg = load_target("de_jobs")
+        stack = CVD.stack_terms(json.loads((ROOT / "targets" / "de_jobs.json").read_text()).get("skills", {}))
+        pos_titles = (
+            "Senior Data Platform Engineer",
+            "Staff Machine Learning Engineer",
+            "Senior AI Engineer",
+            "Principal Engineer, AI Platform",
+            "Site Reliability Engineer",
+            "Senior Software Engineer — Kubernetes Control Plane",
+            "Staff Software Engineer - Distributed Data Systems",
+        )
+        neg_titles = (
+            "AI Engineer - FDE (Forward Deployed Engineer)",
+            "Senior Solutions Architect (AI/ML)",
+            "Data Engineer Intern (Summer 2027)",
+            "Engineering Manager, Data Platform",
+            "Director of Data Engineering",
+            "Staff Data Scientist",
+            "Senior Mobile Cross Platform Engineer",
+            "Technical Product Lead AI Finance App",
+        )
+        for t in pos_titles:
+            p = CVD.parts(t, "", tg, stack)
+            self.assertGreaterEqual(p["cv_score"], 0.30, f"expected positive cv_score for {t}: {p}")
+        for t in neg_titles:
+            p = CVD.parts(t, "", tg, stack)
+            self.assertLess(p["cv_score"], 0.20, f"expected excluded/low cv_score for {t}: {p}")
+            self.assertFalse(classify(t, "", target="de_jobs").match, t)
+
 
 class TestFeatureGroups(unittest.TestCase):
     def test_profile_groups(self):
