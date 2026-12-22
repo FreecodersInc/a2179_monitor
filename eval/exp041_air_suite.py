@@ -12,7 +12,11 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
+import datetime as dt
+import hashlib
 import importlib
+import os
+import shutil
 import json
 import random
 import sys
@@ -46,9 +50,9 @@ def _has_pkg(name: str) -> tuple[bool, str]:
         return False, f"unavailable: {exc}"
 
 
-def _load_split(train_path: Path = TRAIN_PATH):
+def _load_split(train_path: Path = TRAIN_PATH, test_path: Path = TEST_PATH):
     tr = E41._load_jsonl(train_path)
-    te = E41._load_jsonl(TEST_PATH)
+    te = E41._load_jsonl(test_path)
     y_tr = np.array([int(r["label"]) for r in tr], dtype=np.int64)
     y_te = np.array([int(r["label"]) for r in te], dtype=np.int64)
     tr_texts = E40._row_texts(tr)
@@ -238,7 +242,27 @@ def run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_group
 # ---------------------------------------------------------------------------
 # 2. Dense multilingual sentence-transformers + LogReg & 3. SetFit
 # ---------------------------------------------------------------------------
-def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: str = "cpu", run_dense: bool = True, run_setfit: bool = True, setfit_iterations: int = 8) -> dict:
+def _export_setfit_atomic(sf_model, save_dir: Path, meta: dict) -> str:
+    target = save_dir.expanduser()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_dir = target.parent / f".{target.name}.tmp_{os.getpid()}"
+    old_dir = target.parent / f".{target.name}.old_{os.getpid()}"
+    if tmp_dir.exists():
+        shutil.rmtree(tmp_dir)
+    if old_dir.exists():
+        shutil.rmtree(old_dir)
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    sf_model.save_pretrained(str(tmp_dir))
+    (tmp_dir / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if target.exists():
+        os.replace(target, old_dir)
+    os.replace(tmp_dir, target)
+    if old_dir.exists():
+        shutil.rmtree(old_dir, ignore_errors=True)
+    return str(target)
+
+
+def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: str = "cpu", run_dense: bool = True, run_setfit: bool = True, setfit_iterations: int = 8, save_setfit_dir: Path | None = None, split_meta: dict | None = None) -> dict:
     ok_st, ver_st = _has_pkg("sentence_transformers")
     if not ok_st:
         return {"status": "skipped", "reason": f"sentence_transformers={ver_st}", "models": {}}
@@ -313,10 +337,25 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
             sf_tr_p = np.asarray(sf_model.predict_proba(tr_texts), dtype=np.float64)[:, 1]
             sf_te_p = np.asarray(sf_model.predict_proba(te_texts), dtype=np.float64)[:, 1]
             sf_thr = float(E35.eval_metrics(y_tr, sf_tr_p)["thr"])
+            sf_eval = E40._eval_frozen_test(y_te, sf_te_p, sf_thr, n_boot=2000)
+            saved_to = None
+            if save_setfit_dir is not None:
+                export_meta = {
+                    "model_type": "setfit_multilingual",
+                    "embedder": chosen_model,
+                    "threshold": round(float(sf_thr), 6),
+                    "seed": SEED,
+                    "num_iterations": setfit_iterations,
+                    "trained_at_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "eval_metrics": {k: sf_eval[k] for k in ("f1", "precision", "recall", "tp", "fp", "fn", "tn", "pr_auc", "roc_auc") if k in sf_eval},
+                    **(split_meta or {}),
+                }
+                saved_to = _export_setfit_atomic(sf_model, save_setfit_dir, export_meta)
+                print(f"[exp041] exported SetFit model to {saved_to} (thr={sf_thr:.4f})", flush=True)
             models_out["setfit_multilingual"] = {
                 "embedder": chosen_model,
-                "unseen_test": E40._eval_frozen_test(y_te, sf_te_p, sf_thr, n_boot=2000),
-                # Per-row frozen-threshold predictions on split_v2_unseen_test (row order = TEST_PATH order)
+                "saved_model_dir": saved_to,
+                "unseen_test": sf_eval,
                 "unseen_test_per_row": {
                     "pred": [int(v >= sf_thr) for v in sf_te_p],
                     "prob": [round(float(v), 6) for v in sf_te_p],
@@ -480,6 +519,8 @@ def main(argv=None) -> int:
     ap.add_argument("--arms", default="all", help="all or comma-separated subset: zoo,graphs,dense,setfit,lightgbm,catboost,transformer")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--train-path", default=str(TRAIN_PATH))
+    ap.add_argument("--test-path", default=str(TEST_PATH))
+    ap.add_argument("--save-setfit-dir", default="")
     ap.add_argument("--setfit-iterations", type=int, default=8)
     ap.add_argument("--transformer-seeds", default="42,43,44")
     ap.add_argument("--transformer-epochs", type=int, default=3)
@@ -489,19 +530,31 @@ def main(argv=None) -> int:
     tr_path = Path(args.train_path)
     if not tr_path.is_absolute():
         tr_path = ROOT / tr_path
+    te_path = Path(args.test_path)
+    if not te_path.is_absolute():
+        te_path = ROOT / te_path
+    save_sf_dir = Path(args.save_setfit_dir).expanduser() if args.save_setfit_dir.strip() else None
     tr_seeds = [int(x.strip()) for x in args.transformer_seeds.split(",") if x.strip()]
 
     arms = {"zoo", "graphs", "dense", "setfit", "lightgbm", "catboost", "transformer"} if args.arms.strip() == "all" else {a.strip().lower() for a in args.arms.split(",") if a.strip()}
     t0 = time.time()
-    tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups = _load_split(tr_path)
+    tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups = _load_split(tr_path, te_path)
+    split_meta = {
+        "train_path": str(tr_path.relative_to(ROOT)) if tr_path.is_relative_to(ROOT) else str(tr_path),
+        "train_rows": len(tr_rows),
+        "train_sha256": hashlib.sha256(tr_path.read_bytes()).hexdigest(),
+        "test_path": str(te_path.relative_to(ROOT)) if te_path.is_relative_to(ROOT) else str(te_path),
+        "test_rows": len(te_rows),
+        "test_sha256": hashlib.sha256(te_path.read_bytes()).hexdigest(),
+    }
 
     zoo_res = {"status": "not_requested"}
     if "zoo" in arms:
-        zoo_res = E41.run(write_report=False, train_path=tr_path, per_row_out=out_dir / "zoo_per_row.json")
+        zoo_res = E41.run(write_report=False, train_path=tr_path, per_row_out=out_dir / "zoo_per_row.json", test_path=te_path)
         (out_dir / "zoo_results.json").write_text(json.dumps(zoo_res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     g_res = run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device) if "graphs" in arms else {"status": "not_requested", "models": {}}
-    d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device, run_dense=("dense" in arms), run_setfit=("setfit" in arms), setfit_iterations=args.setfit_iterations) if ("dense" in arms or "setfit" in arms) else {"status": "not_requested", "models": {}}
+    d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device, run_dense=("dense" in arms), run_setfit=("setfit" in arms), setfit_iterations=args.setfit_iterations, save_setfit_dir=save_sf_dir, split_meta=split_meta) if ("dense" in arms or "setfit" in arms) else {"status": "not_requested", "models": {}}
     b_res = (
         run_boosting_family(
             tr_rows, te_rows, y_tr, y_te, tr_groups,
