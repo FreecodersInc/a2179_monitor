@@ -85,7 +85,7 @@ class Rerank(unittest.TestCase):
         d = Path(tempfile.mkdtemp())
         try:
             al = FakeAlerter()
-            return JM.run_jobs({}, d, al, dry_run=True, collect=lambda: (jobs(), [])), al
+            return JM.run_jobs({}, d, al, dry_run=True, collect=lambda: (jobs(), []), setfit="off"), al
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
