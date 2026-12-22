@@ -99,16 +99,28 @@ class TestExp041SplitV2(unittest.TestCase):
         import sys
         sys.path.insert(0, str(ROOT / "ci"))
         import run_experiments as RE
-        self.assertIn("exp041_air_suite", RE.RUNNER_OUT)
-        self.assertIn("exp041_air_missing_arms", RE.RUNNER_OUT)
+        for step in (
+            "exp041_air_suite",
+            "exp041_air_missing_arms",
+            "exp041_air_setfit",
+            "exp041_air_lightgbm",
+            "exp041_air_catboost",
+        ):
+            self.assertIn(step, RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp041-missing-arms-2026-12-22")
+        self.assertEqual(req["id"], "exp041-missing-arms-split-2026-12-22")
+        self.assertEqual(
+            req["steps"],
+            ["exp041_air_setfit", "exp041_air_lightgbm", "exp041_air_catboost"],
+        )
         air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
         self.assertIn("E41.run(write_report=False)", air_src)
         self.assertIn('"model_zoo_9"', air_src)
         self.assertIn("--arms", air_src)
         self.assertIn("--out-file", air_src)
-        self.assertIn("exp041_air_missing_arms", req["steps"])
+        self.assertIn("faulthandler.enable", air_src)
+        self.assertIn("run_lightgbm", air_src)
+        self.assertIn("run_catboost", air_src)
 
 
 if __name__ == "__main__":

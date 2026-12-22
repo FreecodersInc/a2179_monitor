@@ -84,7 +84,7 @@ fi
 if [[ "${A2179_CI_INSTALL_EXP041_EXTRAS:-}" == "1" ]] && has torch; then
   EXTRA_PINS=()
   if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
-    EXTRA_PINS=("torch==2.2.2" "numpy<2" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6")
+    EXTRA_PINS=("torch==2.2.2" "numpy<2" "pyarrow>=16,<19" "datasets>=2.15,<4" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6")
   fi
   for spec in "setfit:setfit>=1.1.0,<2" "lightgbm:lightgbm>=4.5,<5" "catboost:catboost>=1.2.7,<2"; do
     mod="${spec%%:*}"
@@ -102,6 +102,20 @@ if has torch; then
     if "$VENV/bin/python" -c 'import importlib.metadata as m, sys; sys.exit(0 if int(m.version("transformers").split(".")[0]) >= 5 else 1)' 2>/dev/null; then
       echo "pinning transformers 4.x for Intel macOS torch==2.2.2"
       pipi --quiet "torch==2.2.2" "numpy<2" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6"
+    fi
+    # pyarrow>=24 (pulled by datasets>=5) requires NumPy 2.0+ and breaks on Intel macOS numpy<2;
+    # heal existing persistent venvs whenever pyarrow>=19, datasets>=4, or import pyarrow fails.
+    if has pyarrow && ! "$VENV/bin/python" -c 'import importlib.metadata as m, pyarrow, sys
+pa = int(m.version("pyarrow").split(".")[0])
+try: ds = int(m.version("datasets").split(".")[0])
+except m.PackageNotFoundError: ds = 0
+sys.exit(0 if pa < 19 and ds < 4 else 1)' 2>/dev/null; then
+      echo "pinning pyarrow>=16,<19 and datasets>=2.15,<4 for Intel macOS numpy<2"
+      if has datasets; then
+        pipi --quiet "torch==2.2.2" "numpy<2" "pyarrow>=16,<19" "datasets>=2.15,<4" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6"
+      else
+        pipi --quiet "torch==2.2.2" "numpy<2" "pyarrow>=16,<19" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6"
+      fi
     fi
   fi
   # model into the HF cache (HF_HOME or ~/.cache/huggingface), the only download of the run

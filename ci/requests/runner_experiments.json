@@ -1,7 +1,9 @@
 {
- "id": "exp041-missing-arms-2026-12-22",
- "why": "EXP-041 targeted Air CI run for the 3 previously skipped arms (SetFit, LightGBM, CatBoost) on frozen split_v2_unseen_test.jsonl after installing setfit, lightgbm, and catboost into Air's venv",
+ "id": "exp041-missing-arms-split-2026-12-22",
+ "why": "EXP-041 split Air CI rerun of SetFit, LightGBM, and CatBoost into isolated steps on frozen split_v2_unseen_test.jsonl after pinning pyarrow>=16,<19 and datasets>=2.15,<4 for Intel macOS numpy<2 and enabling faulthandler crash diagnostics",
  "steps": [
-  "exp041_air_missing_arms"
+  "exp041_air_setfit",
+  "exp041_air_lightgbm",
+  "exp041_air_catboost"
  ]
 }
