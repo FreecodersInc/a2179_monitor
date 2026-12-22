@@ -1,0 +1,20 @@
+{
+  "id": "tot_kto_ostalsya",
+  "title": "Тот, кто остался (The One Who Stayed)",
+  "source_brief": "FreecodersInc/owl-keychain: story_tot_kto_ostalsya/music/ (00_koncepciya.md, 01_garmonicheskaya_baza.md, 04_tembrovaya_baza.md, 05_dramaturgiya_po_glavam.md, midi/generate.py)",
+  "model_id": "ACE-Music/acestep-v15-xl-turbo-diffusers",
+  "task_type": "text2music",
+  "prompt": "Intimate contemporary chamber ensemble with subtle electroacoustic textures, cinematic neoclassical soundtrack, purely instrumental, no vocals, no drums. Warm expressive solo cello and viola carrying tender nostalgic melodies, acoustic piano in middle register with soft pedal, clarinet in A phrasing quiet questioning motifs, delicate celesta and motorless vibraphone sparkles, nine soft distant small bell chimes on the tonic, subtle cold glassy ambient pad and faint low sine drone in the background. Bittersweet emotional arc balancing tenderness, quiet longing, subtle bureaucratic anxiety, and gentle plagal acceptance, spacious room acoustics, natural dynamics.",
+  "lyrics": "[Instrumental]",
+  "vocal_language": "en",
+  "bpm": 60,
+  "keyscale": "Bb major",
+  "timesignature": "4/4",
+  "audio_duration": 45,
+  "num_inference_steps": 8,
+  "guidance_scale": 1,
+  "shift": 3,
+  "seed": 20261223,
+  "dtype": "bfloat16",
+  "output_filename": "tot_kto_ostalsya_ace_step_v15.wav"
+}

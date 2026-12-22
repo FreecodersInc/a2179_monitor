@@ -263,6 +263,36 @@ def kp_daily_step(py, out: Path, T, req):
 
 
 
+def music_request(root=ROOT):
+    """One-shot ACE-Step music generation on the runner: ci/requests/music_generation.json.
+    Fulfilled when some results/<base>/reports/music/<id>/summary.json exists."""
+    p = Path(root) / "ci" / "requests" / "music_generation.json"
+    if os.environ.get("A2179_CI_MUSIC", "auto") in ("off", "0", "no") or os.environ.get("A2179_CI_RUNNER_EXP", "auto") in ("off", "0", "no") or not p.is_file():
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    rid = str(req.get("id", "")).strip()
+    cfg = str(req.get("config", "")).strip()
+    if not rid or not cfg or any((Path(root) / "results").glob(f"*/reports/music/{rid}/summary.json")):
+        return None
+    return {**req, "id": rid, "config": cfg}
+
+
+def music_step(py, out: Path, T, req):
+    d = out / "reports" / "music" / req["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = ["bash", "music/run_ci_music.sh", "--config", req["config"],
+           "--summary-json", str(d / "summary.json")]
+    if req.get("output_dir"):
+        cmd += ["--output-dir", str(req["output_dir"])]
+    timeout = min(max(T, int(float(req.get("time_budget_s", 5400)))), 7200)
+    rec = run(f"music[{req['id']}]", cmd, timeout,
+              env={"HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                   "CUDA_VISIBLE_DEVICES": "", "A2179_DEVICE": "cpu",
+                   "A2179_MUSIC_PYTHON": os.environ.get("A2179_CI_PYTHON", py)})
+    rec["advisory"] = True
+    return rec
+
+
 def company_base_request(root=ROOT):
     """T-038: ci/requests/company_base.json {"id", ...} builds companies.csv on the runner once per id.
     Fulfilled when some results/<base>/reports/company_base/<id>/summary.json exists."""
@@ -644,6 +674,11 @@ def main(argv=None):
     lreq = liveness_request()
     if lreq and not breq:
         steps.append(liveness_step(py, out, T, lreq))
+
+    # One-shot ACE-Step music generation in an isolated venv, once per request id. Advisory.
+    mreq = music_request()
+    if mreq:
+        steps.append(music_step(py, out, T, mreq))
 
     # Telegram integration: only with both secrets, the only step that gets them
     have = redact.presence()
