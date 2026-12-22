@@ -1,7 +1,9 @@
 {
- "id": "exp041-setfit-per-row-2026-12-22",
- "why": "EXP-041 minimal Air rerun of SetFit only on frozen split_v2_unseen_test.jsonl to dump per-row predictions (unseen_test_per_row) for paired McNemar vs moe_gating and all_feat_logreg",
+ "id": "exp042-split-v3-leaders-thr005-2026-12-22",
+ "why": "EXP-042: train zoo+dense+boosting, SetFit (iters=2), and gbert-base on expanded split_v3_train.jsonl (4172 rows, 0 URL & 0 group overlap with frozen 160-row split_v2_unseen_test.jsonl) with per-row probabilities for threshold 0.05 comparison",
  "steps": [
-  "exp041_air_setfit"
+  "exp042_v3_zoo_dense",
+  "exp042_v3_setfit",
+  "exp042_v3_transformer"
  ]
 }

@@ -360,9 +360,10 @@ def uniqueness_cross(y: np.ndarray, test_probs: dict[str, np.ndarray], test_pred
 # ---------------------------------------------------------------------------
 # Main Nested CV Pipeline
 # ---------------------------------------------------------------------------
-def run(write_report: bool = True) -> dict:
+def run(write_report: bool = True, train_path: Path | None = None, per_row_out: Path | None = None) -> dict:
     t0 = time.time()
-    train_rows = _load_jsonl(TRAIN_PATH)
+    tr_path = Path(train_path) if train_path is not None else TRAIN_PATH
+    train_rows = _load_jsonl(tr_path)
     test_rows = _load_jsonl(TEST_PATH)
 
     tg = load_target("de_jobs")
@@ -799,7 +800,7 @@ def run(write_report: bool = True) -> dict:
         "seed": SEED,
         "runtime_s": round(time.time() - t0, 2),
         "split_v2": {
-            "train_path": str(TRAIN_PATH.relative_to(ROOT)),
+            "train_path": str(tr_path.relative_to(ROOT)) if tr_path.is_relative_to(ROOT) else str(tr_path),
             "train_rows": len(train_rows),
             "train_positives": int(y_tr.sum()),
             "train_negatives": int(len(y_tr) - y_tr.sum()),
@@ -847,19 +848,32 @@ def run(write_report: bool = True) -> dict:
         },
     }
 
+    per_row = {
+        "experiment": "EXP-041",
+        "train_path": str(tr_path.relative_to(ROOT)) if tr_path.is_relative_to(ROOT) else str(tr_path),
+        "test_path": str(TEST_PATH.relative_to(ROOT)),
+        "ids": [str(r.get("id", i)) for i, r in enumerate(test_rows)],
+        "y": [int(v) for v in y_te],
+        "models": {
+            k: {
+                "frozen_thr": round(float(frozen_thrs[k]), 6),
+                "pred": [int(v) for v in test_preds[k]],
+                "prob": [round(float(v), 6) for v in test_probs[k]],
+            }
+            for k in all_names
+        },
+    }
     if write_report:
         REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
         REPORT_OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        # Per-row frozen-threshold predictions on split_v2_unseen_test (for paired McNemar vs Air arms)
-        per_row = {
-            "experiment": "EXP-041-local-zoo-per-row",
-            "test_path": str(TEST_PATH.relative_to(ROOT)),
-            "ids": [str(r.get("id", i)) for i, r in enumerate(test_rows)],
-            "y": [int(v) for v in y_te],
-            "models": {k: {"frozen_thr": float(frozen_thrs[k]), "pred": [int(v) for v in test_preds[k]],
-                           "prob": [round(float(v), 6) for v in test_probs[k]]} for k in all_names},
-        }
-        (REPORT_OUT.parent / "zoo_per_row.json").write_text(json.dumps(per_row, ensure_ascii=False) + "\n", encoding="utf-8")
+        (REPORT_OUT.parent / "zoo_per_row.json").write_text(
+            json.dumps(per_row, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    if per_row_out is not None:
+        Path(per_row_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(per_row_out).write_text(
+            json.dumps(per_row, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     return result
 
 
