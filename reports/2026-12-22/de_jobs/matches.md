@@ -1,16 +1,16 @@
 # de_jobs: matches for manual review (2026-12-22)
 
-587 rows.
+588 rows.
 
-- Remotive: 13 jobs
-- Remote OK: 100 jobs
+- Remotive: 13 jobs (cache)
+- Remote OK: 100 jobs (cache)
 - Greenhouse: 2305 jobs (94 boards, 13572 openings, 2305 kept by the title prefilter)
-- Lever: 210 jobs (17 boards, 840 openings, 210 kept by the title prefilter)
+- Lever: 211 jobs (17 boards, 841 openings, 211 kept by the title prefilter)
 - Ashby: 743 jobs (51 boards, 3307 openings, 743 kept by the title prefilter)
 
 | title | company | location | score | decision | url | fetched_at |
 | --- | --- | --- | --- | --- | --- | --- |
-| Senior AI Analytics Engineer | crypto | Hong Kong | 0.725 | match | [link](https://jobs.lever.co/crypto/6c79c1c5-72d3-4bf1-9f9a-cfe4741d2c9c) | 2026-12-21T20:46:05Z |
+| Senior AI Analytics Engineer | crypto | Hong Kong | 0.725 | match | [link](https://jobs.lever.co/crypto/6c79c1c5-72d3-4bf1-9f9a-cfe4741d2c9c) | 2026-12-22T23:50:30Z |
 | Senior Analytics Engineer | asana | Vancouver, BC | 0.336 | match | [link](https://www.asana.com/jobs/apply/8282814?gh_jid=8282814) | 2026-12-22T21:12:51Z |
 | Senior Platform Engineer, Postgres Branching | clickhouse | United States, Canada, Remote | 0.314 | match | [link](https://jobs.ashbyhq.com/clickhouse/34b4407c-b902-4745-9437-e25f9707bd9b) | 2026-12-22T21:12:51Z |
 | Software Engineer 3, Kubernetes Platform | mongodb | Cork, Ireland; Dublin; Ireland | 0.314 | match | [link](https://www.mongodb.com/careers/job/?gh_jid=8337438) | 2026-12-22T21:12:51Z |
@@ -170,6 +170,7 @@
 | Sr Software Engineer, Infrastructure | databricks | San Francisco, California | 0.131 | match | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8493170002) | 2026-12-22T21:12:51Z |
 | Senior Software Engineer, Platform Scalability ( Toronto) | okta | Toronto, ON, Canada | 0.130 | match | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8329646) | 2026-12-22T21:12:51Z |
 | Site Reliability Engineer (Senior or Staff), Atlas | mongodb | Austin; Boston; Chicago; Miami; New York City; Philadelphia; Pittsburgh; Raleigh; United States; Washington DC | 0.130 | match | [link](https://www.mongodb.com/careers/job/?gh_jid=7727964) | 2026-12-22T21:12:51Z |
+| Senior DevOps Engineer, United States | crypto | San Francisco, California, New York, Chicago,IL | 0.130 | match | [link](https://jobs.lever.co/crypto/d39f52ad-f580-4ec1-87b0-4ae9bf9403d6) | 2026-12-22T23:50:30Z |
 | Staff IT Infrastructure & AI Platform Engineer | faire | San Francisco, CA | 0.130 | match | [link](https://boards.greenhouse.io/faire/jobs/8989192002?gh_jid=8989192002) | 2026-12-22T21:12:51Z |
 | Senior Platform Engineer, Replicate | cloudflare | In-Office | 0.129 | match | [link](https://boards.greenhouse.io/cloudflare/jobs/8406944?gh_jid=8406944) | 2026-12-22T21:12:51Z |
 | Data Engineer | adyen | Amsterdam | 0.129 | match | [link](https://job-boards.greenhouse.io/adyen/jobs/6720006) | 2026-12-22T21:12:51Z |
@@ -198,9 +199,9 @@
 | Senior Infrastructure Engineer, Storage Platform | cloudflare | In-Office | 0.126 | match | [link](https://boards.greenhouse.io/cloudflare/jobs/7629805?gh_jid=7629805) | 2026-12-22T21:12:51Z |
 | Intermediate Backend Engineer (Python), AI Platform: Evaluations | gitlab | Remote, Canada; Remote, United States | 0.126 | match | [link](https://job-boards.greenhouse.io/gitlab/jobs/8973357002) | 2026-12-22T21:12:51Z |
 | Software Engineer, Data Infrastructure | openai | San Francisco, New York City, Seattle, Mountain View | 0.126 | match | [link](https://jobs.ashbyhq.com/openai/f763c6b3-5167-4a67-b691-4c3fa2c44156) | 2026-12-22T21:12:51Z |
-| AI Engineer, Trading Ops & Management | crypto | United States | 0.126 | match | [link](https://jobs.lever.co/crypto/104efd49-475b-4e42-8804-5d728db9fe74) | 2026-12-21T20:46:05Z |
-| AI Engineer, Trading Ops & Management | crypto | London | 0.126 | match | [link](https://jobs.lever.co/crypto/56065276-69e8-490f-8d66-115a943fa652) | 2026-12-21T20:46:05Z |
-| AI Engineer, Trading Ops & Management | crypto | Hong Kong | 0.126 | match | [link](https://jobs.lever.co/crypto/a9695010-f3ae-4264-a0b6-458e43f8a696) | 2026-12-21T20:46:05Z |
+| AI Engineer, Trading Ops & Management | crypto | United States | 0.126 | match | [link](https://jobs.lever.co/crypto/104efd49-475b-4e42-8804-5d728db9fe74) | 2026-12-22T23:50:30Z |
+| AI Engineer, Trading Ops & Management | crypto | London | 0.126 | match | [link](https://jobs.lever.co/crypto/56065276-69e8-490f-8d66-115a943fa652) | 2026-12-22T23:50:30Z |
+| AI Engineer, Trading Ops & Management | crypto | Hong Kong | 0.126 | match | [link](https://jobs.lever.co/crypto/a9695010-f3ae-4264-a0b6-458e43f8a696) | 2026-12-22T23:50:30Z |
 | Applied AI Engineer, API Platform, Digital Natives | openai | New York City, Remote | 0.126 | match | [link](https://jobs.ashbyhq.com/openai/3254f6a7-6353-4a77-beec-f37b832c99ae) | 2026-12-22T21:12:51Z |
 | Applied AI Engineer, API Platform, Digital Natives | openai | San Francisco, Seattle, Remote | 0.126 | match | [link](https://jobs.ashbyhq.com/openai/5c3a17db-62f1-4145-93b0-2f207d4d4af8) | 2026-12-22T21:12:51Z |
 | Staff Site Reliability Engineer, FinOps | sumologic | San José, Costa Rica | 0.125 | match | [link](https://job-boards.greenhouse.io/sumologic/jobs/8349107) | 2026-12-22T21:12:51Z |
@@ -362,7 +363,7 @@
 | Staff Machine Learning Engineer, Assistance Engineering | airbnb | San Francisco, CA | 0.099 | match | [link](https://careers.airbnb.com/positions/8024316?gh_jid=8024316) | 2026-12-22T21:12:51Z |
 | Sr. Staff Site Reliability Engineer-Federal, Security Clearance | zscaler | Crystal City, Virginia, USA | 0.099 | match | [link](https://job-boards.greenhouse.io/zscaler/jobs/5128580007) | 2026-12-22T21:12:51Z |
 | Sr. Staff Site Reliability Engineer-Federal, Security Clearance | zscaler | Denver, Colorado, USA | 0.099 | match | [link](https://job-boards.greenhouse.io/zscaler/jobs/5327400007) | 2026-12-22T21:12:51Z |
-| DevOps Engineer (Security) | crypto | Hong Kong | 0.099 | match | [link](https://jobs.lever.co/crypto/48c6cabf-8e58-4226-a89b-38176f61d7e5) | 2026-12-21T20:46:05Z |
+| DevOps Engineer (Security) | crypto | Hong Kong | 0.099 | match | [link](https://jobs.lever.co/crypto/48c6cabf-8e58-4226-a89b-38176f61d7e5) | 2026-12-22T23:50:30Z |
 | Site Reliability Engineer | purestorage | Prague, Czech Republic | 0.099 | match | [link](https://job-boards.greenhouse.io/purestorage/jobs/8383601) | 2026-12-22T21:12:51Z |
 | Threat Intelligence Platform Engineer | coinbase | Remote - USA | 0.099 | match | [link](https://www.coinbase.com/careers/positions/8177619?gh_jid=8177619) | 2026-12-22T21:12:51Z |
 | AI Engineer - Cybersecurity | cohere | Prague | 0.099 | match | [link](https://jobs.ashbyhq.com/cohere/6feace09-9785-4f66-92e7-a310dd513cb0) | 2026-12-22T21:12:51Z |

@@ -1,16 +1,16 @@
 # de_jobs: all scored items (2026-12-22)
 
-3324 rows.
+3325 rows.
 
-- Remotive: 13 jobs
-- Remote OK: 100 jobs
+- Remotive: 13 jobs (cache)
+- Remote OK: 100 jobs (cache)
 - Greenhouse: 2305 jobs (94 boards, 13572 openings, 2305 kept by the title prefilter)
-- Lever: 210 jobs (17 boards, 840 openings, 210 kept by the title prefilter)
+- Lever: 211 jobs (17 boards, 841 openings, 211 kept by the title prefilter)
 - Ashby: 743 jobs (51 boards, 3307 openings, 743 kept by the title prefilter)
 
 | title | company | location | score | decision | url | fetched_at |
 | --- | --- | --- | --- | --- | --- | --- |
-| Senior AI Analytics Engineer | crypto | Hong Kong | 0.725 | match | [link](https://jobs.lever.co/crypto/6c79c1c5-72d3-4bf1-9f9a-cfe4741d2c9c) | 2026-12-21T20:46:05Z |
+| Senior AI Analytics Engineer | crypto | Hong Kong | 0.725 | match | [link](https://jobs.lever.co/crypto/6c79c1c5-72d3-4bf1-9f9a-cfe4741d2c9c) | 2026-12-22T23:50:30Z |
 | Senior Analytics Engineer | asana | Vancouver, BC | 0.336 | match | [link](https://www.asana.com/jobs/apply/8282814?gh_jid=8282814) | 2026-12-22T21:12:51Z |
 | Senior Platform Engineer, Postgres Branching | clickhouse | United States, Canada, Remote | 0.314 | match | [link](https://jobs.ashbyhq.com/clickhouse/34b4407c-b902-4745-9437-e25f9707bd9b) | 2026-12-22T21:12:51Z |
 | Software Engineer 3, Kubernetes Platform | mongodb | Cork, Ireland; Dublin; Ireland | 0.314 | match | [link](https://www.mongodb.com/careers/job/?gh_jid=8337438) | 2026-12-22T21:12:51Z |
@@ -170,6 +170,7 @@
 | Sr Software Engineer, Infrastructure | databricks | San Francisco, California | 0.131 | match | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8493170002) | 2026-12-22T21:12:51Z |
 | Senior Software Engineer, Platform Scalability ( Toronto) | okta | Toronto, ON, Canada | 0.130 | match | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8329646) | 2026-12-22T21:12:51Z |
 | Site Reliability Engineer (Senior or Staff), Atlas | mongodb | Austin; Boston; Chicago; Miami; New York City; Philadelphia; Pittsburgh; Raleigh; United States; Washington DC | 0.130 | match | [link](https://www.mongodb.com/careers/job/?gh_jid=7727964) | 2026-12-22T21:12:51Z |
+| Senior DevOps Engineer, United States | crypto | San Francisco, California, New York, Chicago,IL | 0.130 | match | [link](https://jobs.lever.co/crypto/d39f52ad-f580-4ec1-87b0-4ae9bf9403d6) | 2026-12-22T23:50:30Z |
 | Staff IT Infrastructure & AI Platform Engineer | faire | San Francisco, CA | 0.130 | match | [link](https://boards.greenhouse.io/faire/jobs/8989192002?gh_jid=8989192002) | 2026-12-22T21:12:51Z |
 | Senior Platform Engineer, Replicate | cloudflare | In-Office | 0.129 | match | [link](https://boards.greenhouse.io/cloudflare/jobs/8406944?gh_jid=8406944) | 2026-12-22T21:12:51Z |
 | Data Engineer | adyen | Amsterdam | 0.129 | match | [link](https://job-boards.greenhouse.io/adyen/jobs/6720006) | 2026-12-22T21:12:51Z |
@@ -198,9 +199,9 @@
 | Senior Infrastructure Engineer, Storage Platform | cloudflare | In-Office | 0.126 | match | [link](https://boards.greenhouse.io/cloudflare/jobs/7629805?gh_jid=7629805) | 2026-12-22T21:12:51Z |
 | Intermediate Backend Engineer (Python), AI Platform: Evaluations | gitlab | Remote, Canada; Remote, United States | 0.126 | match | [link](https://job-boards.greenhouse.io/gitlab/jobs/8973357002) | 2026-12-22T21:12:51Z |
 | Software Engineer, Data Infrastructure | openai | San Francisco, New York City, Seattle, Mountain View | 0.126 | match | [link](https://jobs.ashbyhq.com/openai/f763c6b3-5167-4a67-b691-4c3fa2c44156) | 2026-12-22T21:12:51Z |
-| AI Engineer, Trading Ops & Management | crypto | United States | 0.126 | match | [link](https://jobs.lever.co/crypto/104efd49-475b-4e42-8804-5d728db9fe74) | 2026-12-21T20:46:05Z |
-| AI Engineer, Trading Ops & Management | crypto | London | 0.126 | match | [link](https://jobs.lever.co/crypto/56065276-69e8-490f-8d66-115a943fa652) | 2026-12-21T20:46:05Z |
-| AI Engineer, Trading Ops & Management | crypto | Hong Kong | 0.126 | match | [link](https://jobs.lever.co/crypto/a9695010-f3ae-4264-a0b6-458e43f8a696) | 2026-12-21T20:46:05Z |
+| AI Engineer, Trading Ops & Management | crypto | United States | 0.126 | match | [link](https://jobs.lever.co/crypto/104efd49-475b-4e42-8804-5d728db9fe74) | 2026-12-22T23:50:30Z |
+| AI Engineer, Trading Ops & Management | crypto | London | 0.126 | match | [link](https://jobs.lever.co/crypto/56065276-69e8-490f-8d66-115a943fa652) | 2026-12-22T23:50:30Z |
+| AI Engineer, Trading Ops & Management | crypto | Hong Kong | 0.126 | match | [link](https://jobs.lever.co/crypto/a9695010-f3ae-4264-a0b6-458e43f8a696) | 2026-12-22T23:50:30Z |
 | Applied AI Engineer, API Platform, Digital Natives | openai | New York City, Remote | 0.126 | match | [link](https://jobs.ashbyhq.com/openai/3254f6a7-6353-4a77-beec-f37b832c99ae) | 2026-12-22T21:12:51Z |
 | Applied AI Engineer, API Platform, Digital Natives | openai | San Francisco, Seattle, Remote | 0.126 | match | [link](https://jobs.ashbyhq.com/openai/5c3a17db-62f1-4145-93b0-2f207d4d4af8) | 2026-12-22T21:12:51Z |
 | Staff Site Reliability Engineer, FinOps | sumologic | San José, Costa Rica | 0.125 | match | [link](https://job-boards.greenhouse.io/sumologic/jobs/8349107) | 2026-12-22T21:12:51Z |
@@ -362,7 +363,7 @@
 | Staff Machine Learning Engineer, Assistance Engineering | airbnb | San Francisco, CA | 0.099 | match | [link](https://careers.airbnb.com/positions/8024316?gh_jid=8024316) | 2026-12-22T21:12:51Z |
 | Sr. Staff Site Reliability Engineer-Federal, Security Clearance | zscaler | Crystal City, Virginia, USA | 0.099 | match | [link](https://job-boards.greenhouse.io/zscaler/jobs/5128580007) | 2026-12-22T21:12:51Z |
 | Sr. Staff Site Reliability Engineer-Federal, Security Clearance | zscaler | Denver, Colorado, USA | 0.099 | match | [link](https://job-boards.greenhouse.io/zscaler/jobs/5327400007) | 2026-12-22T21:12:51Z |
-| DevOps Engineer (Security) | crypto | Hong Kong | 0.099 | match | [link](https://jobs.lever.co/crypto/48c6cabf-8e58-4226-a89b-38176f61d7e5) | 2026-12-21T20:46:05Z |
+| DevOps Engineer (Security) | crypto | Hong Kong | 0.099 | match | [link](https://jobs.lever.co/crypto/48c6cabf-8e58-4226-a89b-38176f61d7e5) | 2026-12-22T23:50:30Z |
 | Site Reliability Engineer | purestorage | Prague, Czech Republic | 0.099 | match | [link](https://job-boards.greenhouse.io/purestorage/jobs/8383601) | 2026-12-22T21:12:51Z |
 | Threat Intelligence Platform Engineer | coinbase | Remote - USA | 0.099 | match | [link](https://www.coinbase.com/careers/positions/8177619?gh_jid=8177619) | 2026-12-22T21:12:51Z |
 | AI Engineer - Cybersecurity | cohere | Prague | 0.099 | match | [link](https://jobs.ashbyhq.com/cohere/6feace09-9785-4f66-92e7-a310dd513cb0) | 2026-12-22T21:12:51Z |
@@ -608,16 +609,16 @@
 | Director, Analytics | mongodb | Bengaluru | 0.248 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8456862) | 2026-12-22T21:12:51Z |
 | Director, Analytics | mongodb | Gurugram | 0.248 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8466524) | 2026-12-22T21:12:51Z |
 | Senior Software Engineer, AI Native Web Platform | databricks | Mountain View, California | 0.248 | no | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8635216002) | 2026-12-22T21:12:51Z |
-| Software Engineer, Prediction Markets Platform | crypto | San Francisco, New York, Chicago,IL, California | 0.239 | no | [link](https://jobs.lever.co/crypto/5957a4b8-235b-490c-b4ad-86384baee628) | 2026-12-21T20:46:05Z |
+| Software Engineer, Prediction Markets Platform | crypto | San Francisco, New York, Chicago,IL, California | 0.239 | no | [link](https://jobs.lever.co/crypto/5957a4b8-235b-490c-b4ad-86384baee628) | 2026-12-22T23:50:30Z |
 | Senior Data Solutions Analyst, People Analytics | chime | San Francisco, CA, USA | 0.238 | no | [link](https://boards.greenhouse.io/chime/jobs/8964829002?gh_jid=8964829002) | 2026-12-22T21:12:51Z |
 | Sr. Technical Solutions Engineer - Platform (Support) | databricks | Tokyo, Japan | 0.238 | no | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8337391002) | 2026-12-22T21:12:51Z |
 | Cloud QA Engineer | clickhouse | The Netherlands, Poland, Portugal, France, Spain, Germany, Italy, Remote | 0.233 | no | [link](https://jobs.ashbyhq.com/clickhouse/f51d6dca-3f98-47a9-bf5e-4bbcdc0e08e6) | 2026-12-22T21:12:51Z |
 | Sr Business Systems Analyst, Finance Systems | databricks | Mountain View, California | 0.233 | no | [link](https://databricks.com/company/careers/open-positions/job?gh_jid=8679970002) | 2026-12-22T21:12:51Z |
 | Research Scientist | openai | San Francisco | 0.232 | no | [link](https://jobs.ashbyhq.com/openai/5f0c6579-0bfb-4a06-8a43-1dd371499e10) | 2026-12-22T21:12:51Z |
-| Senior Software Engineer, Prediction Markets Platform | crypto | San Francisco, New York, Chicago,IL, California | 0.228 | no | [link](https://jobs.lever.co/crypto/6c4cb921-2657-477e-91d3-0e72118d8633) | 2026-12-21T20:46:05Z |
-| VP, Product Analytics | crypto | San Francisco | 0.221 | no | [link](https://jobs.lever.co/crypto/a155c0e5-f80e-4b38-b9ad-f9f8bc683d37) | 2026-12-21T20:46:05Z |
-| VP, Product Analytics | crypto | Hong Kong | 0.221 | no | [link](https://jobs.lever.co/crypto/aa2dbb2a-1d58-4b46-9556-423500c0672f) | 2026-12-21T20:46:05Z |
-| VP, Product Analytics | crypto | Singapore | 0.221 | no | [link](https://jobs.lever.co/crypto/be6c09e2-5f24-4a9f-a05f-125301db5097) | 2026-12-21T20:46:05Z |
+| Senior Software Engineer, Prediction Markets Platform | crypto | San Francisco, New York, Chicago,IL, California | 0.228 | no | [link](https://jobs.lever.co/crypto/6c4cb921-2657-477e-91d3-0e72118d8633) | 2026-12-22T23:50:30Z |
+| VP, Product Analytics | crypto | San Francisco | 0.221 | no | [link](https://jobs.lever.co/crypto/a155c0e5-f80e-4b38-b9ad-f9f8bc683d37) | 2026-12-22T23:50:30Z |
+| VP, Product Analytics | crypto | Hong Kong | 0.221 | no | [link](https://jobs.lever.co/crypto/aa2dbb2a-1d58-4b46-9556-423500c0672f) | 2026-12-22T23:50:30Z |
+| VP, Product Analytics | crypto | Singapore | 0.221 | no | [link](https://jobs.lever.co/crypto/be6c09e2-5f24-4a9f-a05f-125301db5097) | 2026-12-22T23:50:30Z |
 | Software Engineer, Model Serving Platform (Performance) | openai | San Francisco, Remote | 0.221 | no | [link](https://jobs.ashbyhq.com/openai/afbb911e-31db-4cfc-959a-87bbe8912f09) | 2026-12-22T21:12:51Z |
 | Senior Product Manager – Agentic Platform | pointclickcare | Remote, USA | 0.216 | no | [link](https://jobs.lever.co/pointclickcare/419d8aa9-e0ac-4e9d-8219-13a1126c4058) | 2026-12-22T21:12:51Z |
 | Senior Product Manager – Agentic Platform | pointclickcare | Remote or Mississauga | 0.216 | no | [link](https://jobs.lever.co/pointclickcare/73ad5135-fd75-449d-8008-df929acb80c2) | 2026-12-22T21:12:51Z |
@@ -643,7 +644,7 @@
 | Applied Scientist, Life Sciences - Computational Biology | openai | San Francisco, Remote | 0.203 | no | [link](https://jobs.ashbyhq.com/openai/d2b97783-e212-4914-beda-5646c14581e1) | 2026-12-22T21:12:51Z |
 | Senior Engineering Manager, Grafana Data Visualization / Canada / Remote | grafanalabs | Canada (Remote) | 0.202 | no | [link](https://job-boards.greenhouse.io/grafanalabs/jobs/6266531004) | 2026-12-22T21:12:51Z |
 | Senior Engineering Manager, Grafana Data Visualization / USA / Remote | grafanalabs | United States (Remote) | 0.201 | no | [link](https://job-boards.greenhouse.io/grafanalabs/jobs/6266529004) | 2026-12-22T21:12:51Z |
-| Financial Crime Compliance Data Scientist, Bulgaria | crypto | Sofia | 0.201 | no | [link](https://jobs.lever.co/crypto/75fb452d-5394-4db2-ba64-16d751be4764) | 2026-12-21T20:46:05Z |
+| Financial Crime Compliance Data Scientist, Bulgaria | crypto | Sofia | 0.201 | no | [link](https://jobs.lever.co/crypto/75fb452d-5394-4db2-ba64-16d751be4764) | 2026-12-22T23:50:30Z |
 | Product Data Scientist - Youth, Families and Learning | openai | San Francisco, Remote | 0.201 | no | [link](https://jobs.ashbyhq.com/openai/1f148786-2e00-472a-96b9-0b29015980e1) | 2026-12-22T21:12:51Z |
 | Data Scientist - Algorithms, Mapping | lyft | Toronto, Canada | 0.200 | no | [link](https://app.careerpuck.com/job-board/lyft/job/8733597002?gh_jid=8733597002) | 2026-12-22T21:12:51Z |
 | Manager, Client Platform Engineering | mongodb | Los Angeles; Phoenix; San Diego; Seattle | 0.199 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8384766) | 2026-12-22T21:12:51Z |
@@ -802,7 +803,7 @@
 | Staff Applied Scientist, LTV Modeling | faire | New York City, NY; San Francisco, CA | 0.154 | no | [link](https://boards.greenhouse.io/faire/jobs/8801834002?gh_jid=8801834002) | 2026-12-22T21:12:51Z |
 | Software Engineer 3, Atlas Clusters Platform | mongodb | New York City | 0.154 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8089859) | 2026-12-22T21:12:51Z |
 | Staff Applied AI/ML Scientist, Acquisition | faire | San Francisco, CA | 0.154 | no | [link](https://boards.greenhouse.io/faire/jobs/8942108002?gh_jid=8942108002) | 2026-12-22T21:12:51Z |
-| Trading Analytics Developer, Quantitative Trading | crypto | Chicago,IL, Los Angeles, New York | 0.154 | no | [link](https://jobs.lever.co/crypto/bd4c7626-c095-452a-a865-7cfe5214485b) | 2026-12-21T20:46:05Z |
+| Trading Analytics Developer, Quantitative Trading | crypto | Chicago,IL, Los Angeles, New York | 0.154 | no | [link](https://jobs.lever.co/crypto/bd4c7626-c095-452a-a865-7cfe5214485b) | 2026-12-22T23:50:30Z |
 | Senior Applied AI/ML Scientist - Listing Quality | faire | San Francisco, CA | 0.154 | no | [link](https://boards.greenhouse.io/faire/jobs/8831888002?gh_jid=8831888002) | 2026-12-22T21:12:51Z |
 | Engineering Manager - Control Plane Platform Engineer | clickhouse | Europe or US, Remote | 0.154 | no | [link](https://jobs.ashbyhq.com/clickhouse/aefd66e4-d812-48b3-a9f6-160e19882136) | 2026-12-22T21:12:51Z |
 | Senior Recruitment Analyst | canonical | Home based - EMEA | 0.154 | no | [link](https://job-boards.greenhouse.io/canonical/jobs/3137607) | 2026-12-22T21:12:51Z |
@@ -1080,9 +1081,9 @@
 | Senior Software Engineer,  Riot Client - Publishing Platform | riotgames | Los Angeles, USA | 0.132 | no | [link](https://www.riotgames.com/en/work-with-us/job/8222064?gh_jid=8222064) | 2026-12-22T21:12:51Z |
 | Distinguished Engineer, Creation Platform - Content Systems | roblox | San Mateo, CA, United States | 0.132 | no | [link](https://careers.roblox.com/jobs/7754152?gh_jid=7754152) | 2026-12-22T21:12:51Z |
 | Software Engineer, Cloud Infrastructure | openai | London, UK | 0.132 | no | [link](https://jobs.ashbyhq.com/openai/29c2c171-fb63-4985-9ac5-229b2ff5ced6) | 2026-12-22T21:12:51Z |
-| Growth Data Analyst | crypto | Taipei | 0.131 | no | [link](https://jobs.lever.co/crypto/558520f3-d3ef-41b6-964b-2f51da8bbcde) | 2026-12-21T20:46:05Z |
-| Growth Data Analyst | crypto | Singapore | 0.131 | no | [link](https://jobs.lever.co/crypto/7983ff1a-dd4a-45c2-9f6a-dda28ccca9ce) | 2026-12-21T20:46:05Z |
-| Growth Data Analyst | crypto | Hong Kong | 0.131 | no | [link](https://jobs.lever.co/crypto/c7f5a76d-d079-4e07-af06-290252d475f0) | 2026-12-21T20:46:05Z |
+| Growth Data Analyst | crypto | Taipei | 0.131 | no | [link](https://jobs.lever.co/crypto/558520f3-d3ef-41b6-964b-2f51da8bbcde) | 2026-12-22T23:50:30Z |
+| Growth Data Analyst | crypto | Singapore | 0.131 | no | [link](https://jobs.lever.co/crypto/7983ff1a-dd4a-45c2-9f6a-dda28ccca9ce) | 2026-12-22T23:50:30Z |
+| Growth Data Analyst | crypto | Hong Kong | 0.131 | no | [link](https://jobs.lever.co/crypto/c7f5a76d-d079-4e07-af06-290252d475f0) | 2026-12-22T23:50:30Z |
 | Senior Data Scientist, Marketplace Economics | roblox | San Mateo, CA, United States | 0.131 | no | [link](https://careers.roblox.com/jobs/8303926?gh_jid=8303926) | 2026-12-22T21:12:51Z |
 | Senior Data Scientist, Monetary Policy | roblox | San Mateo, CA, United States | 0.131 | no | [link](https://careers.roblox.com/jobs/8240745?gh_jid=8240745) | 2026-12-22T21:12:51Z |
 | Full Stack Engineer, Web Presence and Platform | stripe | N/A | 0.131 | no | [link](https://stripe.com/jobs/search?gh_jid=7436086) | 2026-12-22T21:12:51Z |
@@ -1105,7 +1106,7 @@
 | Member of Technical Staff (Software Engineer, Enterprise Knowledge Platform) | perplexity | San Francisco, Palo Alto, Seattle, New York City, Remote | 0.130 | no | [link](https://jobs.ashbyhq.com/Perplexity/daafcaba-cc39-487a-b941-d7a407753788) | 2026-12-22T21:12:51Z |
 | Senior Solutions Architect - (Real-Time Analytics Specialist) | mongodb | Great Britain; London | 0.130 | no | [link](https://www.mongodb.com/careers/job/?gh_jid=8438421) | 2026-12-22T21:12:51Z |
 | IT Audit Analyst | yext | Hyderabad, India | 0.130 | no | [link](https://job-boards.greenhouse.io/yext/jobs/8434274) | 2026-12-22T21:12:51Z |
-| (Senior) Investment Associate (AI Automation & Digital Assets) | crypto | Hong Kong | 0.130 | no | [link](https://jobs.lever.co/crypto/0293d15f-836c-4489-8def-f0946c19ba0d) | 2026-12-21T20:46:05Z |
+| (Senior) Investment Associate (AI Automation & Digital Assets) | crypto | Hong Kong | 0.130 | no | [link](https://jobs.lever.co/crypto/0293d15f-836c-4489-8def-f0946c19ba0d) | 2026-12-22T23:50:30Z |
 | Backend Engineer, Developer & End-user Experience Platform | stripe | Toronto Canada, San Francisco, Remote in US, Remote in Canada | 0.130 | no | [link](https://stripe.com/jobs/search?gh_jid=7292520) | 2026-12-22T21:12:51Z |
 | Backend Engineer, Developer & End-user Experience Platform | stripe | SEA, SF, NY, Toronto | 0.130 | no | [link](https://stripe.com/jobs/search?gh_jid=7476555) | 2026-12-22T21:12:51Z |
 | Data Acquisition Lead, Frontier Environments | scaleai | San Francisco, CA; New York, NY | 0.130 | no | [link](https://job-boards.greenhouse.io/scaleai/jobs/4725509005) | 2026-12-22T21:12:51Z |
@@ -1238,7 +1239,7 @@
 | SaaS Platform and AI Partner Marketing Lead | stripe | San Francisco, New York, Seattle, Chicago, Atlanta, Remote in the US | 0.119 | no | [link](https://stripe.com/jobs/search?gh_jid=8248507) | 2026-12-22T21:12:51Z |
 | Staff Software Engineer, Agentic Analytics | cohere | United States, San Francisco, Canada, New York, Ottawa, Toronto, Montreal, Remote | 0.119 | no | [link](https://jobs.ashbyhq.com/cohere/39cab400-c976-41d9-9002-880ac6985b64) | 2026-12-22T21:12:51Z |
 | Software Engineer - AI Product | figma | San Francisco, CA • New York, NY • United States | 0.119 | no | [link](https://boards.greenhouse.io/figma/jobs/5551730004?gh_jid=5551730004) | 2026-12-22T21:12:51Z |
-| AI Automation Investment Analyst | crypto | Hong Kong | 0.119 | no | [link](https://jobs.lever.co/crypto/d81d6ff1-cedc-47d5-952f-292861d3acbd) | 2026-12-21T20:46:05Z |
+| AI Automation Investment Analyst | crypto | Hong Kong | 0.119 | no | [link](https://jobs.lever.co/crypto/d81d6ff1-cedc-47d5-952f-292861d3acbd) | 2026-12-22T23:50:30Z |
 | Platform Partner Marketing Manager | stripe | US-Remote or San Francisco | 0.119 | no | [link](https://stripe.com/jobs/search?gh_jid=8404125) | 2026-12-22T21:12:51Z |
 | Senior Information Security Analyst - Customer Trust | rubrik | Bangalore | 0.119 | no | [link](https://www.rubrik.com/company/careers/departments/job.8370650?gh_jid=8370650) | 2026-12-22T21:12:51Z |
 | Staff UX Researcher, AI | asana | Vancouver, BC | 0.119 | no | [link](https://www.asana.com/jobs/apply/8367548?gh_jid=8367548) | 2026-12-22T21:12:51Z |
@@ -1323,7 +1324,7 @@
 | Data Science, Metrics | lyft | Toronto, Canada | 0.114 | no | [link](https://app.careerpuck.com/job-board/lyft/job/8811738002?gh_jid=8811738002) | 2026-12-22T21:12:51Z |
 | Engineering Manager, AI Engineering | procurify | Canada Remote | 0.114 | no | [link](https://jobs.ashbyhq.com/procurify/5f6c4353-73aa-4e0a-a2e9-eeaa7a806a1c) | 2026-12-22T21:12:51Z |
 | Principal Product Manager -  Data Foundations | adyen | Amsterdam | 0.114 | no | [link](https://job-boards.greenhouse.io/adyen/jobs/8396282) | 2026-12-22T21:12:51Z |
-| Senior Business Operations Associate (AI Enabled Workflow) | crypto | Hong Kong | 0.114 | no | [link](https://jobs.lever.co/crypto/23d19069-63d3-493a-89d3-e4decb3bde47) | 2026-12-21T20:46:05Z |
+| Senior Business Operations Associate (AI Enabled Workflow) | crypto | Hong Kong | 0.114 | no | [link](https://jobs.lever.co/crypto/23d19069-63d3-493a-89d3-e4decb3bde47) | 2026-12-22T23:50:30Z |
 | Contract Senior Data Analyst, Firefox | mozilla | Remote UK | 0.114 | no | [link](https://job-boards.greenhouse.io/mozilla/jobs/8324476) | 2026-12-22T21:12:51Z |
 | Contract Senior Data Analyst, Firefox | mozilla | Remote Germany | 0.114 | no | [link](https://job-boards.greenhouse.io/mozilla/jobs/8324482) | 2026-12-22T21:12:51Z |
 | GTM Data Lead | ClickHouse | US Only | 0.114 | no | [link](https://remoteOK.com/remote-jobs/remote-gtm-data-lead-clickhouse-1139375) | 2026-12-22T21:12:51Z |
@@ -2066,7 +2067,7 @@
 | Senior/Staff Software Engineer, Search & Retrieval Infrastructure | pinecone | New York City, Remote | 0.091 | no | [link](https://jobs.ashbyhq.com/pinecone/8beaa81a-20be-4b3c-a38c-b85d13bf1df9) | 2026-12-22T21:12:51Z |
 | Senior Design Engineer - Design System & Platform UI | clickhouse | Europe or US | 0.091 | no | [link](https://jobs.ashbyhq.com/clickhouse/3787b9f2-3184-4ed5-b78e-6454d5631f3d) | 2026-12-22T21:12:51Z |
 | Senior Professional Services Consultant - AI Security | zscaler | Remote - USA | 0.091 | no | [link](https://job-boards.greenhouse.io/zscaler/jobs/5129997007) | 2026-12-22T21:12:51Z |
-| Trading Analytics Developer, Quantitative Trading | crypto | Hong Kong | 0.091 | no | [link](https://jobs.lever.co/crypto/2b22d4ce-69f2-497e-bdf4-57c80fc1268a) | 2026-12-21T20:46:05Z |
+| Trading Analytics Developer, Quantitative Trading | crypto | Hong Kong | 0.091 | no | [link](https://jobs.lever.co/crypto/2b22d4ce-69f2-497e-bdf4-57c80fc1268a) | 2026-12-22T23:50:30Z |
 | Cloud Native Architect, Portwork-SLED | purestorage | Remote, United States | 0.091 | no | [link](https://job-boards.greenhouse.io/purestorage/jobs/8378911) | 2026-12-22T21:12:51Z |
 | Cloud Native Senior Architect, Portworx (EMEA) | purestorage | Amsterdam, Netherlands; Munich, Germany; Paris, France; Staines, United Kingdom | 0.091 | no | [link](https://job-boards.greenhouse.io/purestorage/jobs/8158848) | 2026-12-22T21:12:51Z |
 | Cloud Security Engineer | stripe | Seattle | 0.091 | no | [link](https://stripe.com/jobs/search?gh_jid=7867389) | 2026-12-22T21:12:51Z |
@@ -2155,7 +2156,7 @@
 | Senior Staff Software Engineer, Agentic Platform | tide | United Kingdom | 0.089 | no | [link](https://job-boards.greenhouse.io/tide/jobs/8229886003) | 2026-12-22T21:12:51Z |
 | Senior Systems Engineer, AI Search | cloudflare | Hybrid | 0.089 | no | [link](https://boards.greenhouse.io/cloudflare/jobs/8476086?gh_jid=8476086) | 2026-12-22T21:12:51Z |
 | Software Engineer, Identity Infrastructure | openai | San Francisco, New York City, Seattle, Remote | 0.089 | no | [link](https://jobs.ashbyhq.com/openai/551b0d0d-46c2-42fb-bb05-46e2fba8d4db) | 2026-12-22T21:12:51Z |
-| Trading Analytics Developer, Quantitative Trading | crypto | London | 0.089 | no | [link](https://jobs.lever.co/crypto/0c856e71-a38e-444d-9265-c24d4d49a413) | 2026-12-21T20:46:05Z |
+| Trading Analytics Developer, Quantitative Trading | crypto | London | 0.089 | no | [link](https://jobs.lever.co/crypto/0c856e71-a38e-444d-9265-c24d4d49a413) | 2026-12-22T23:50:30Z |
 | Lead - Data Partnerships Business Development | celonis | New York, US, New York | 0.089 | no | [link](https://job-boards.greenhouse.io/celonis/jobs/7790947003?gh_jid=7790947003) | 2026-12-22T21:12:51Z |
 | Frontend Platform Engineer | rover | Barcelona | 0.088 | no | [link](https://jobs.lever.co/rover/f91fa5e0-fa7d-4463-9030-0a3045d6556f) | 2026-12-22T21:12:51Z |
 | SVP, Product Management – Data Products & Strategy | pointclickcare | Remote, USA | 0.088 | no | [link](https://jobs.lever.co/pointclickcare/972c9931-ca55-4263-bc0d-75afc697e3b9) | 2026-12-22T21:12:51Z |
@@ -2600,7 +2601,7 @@
 | Head of Southern Europe & MEA, Applied AI | anthropic | Paris, France | 0.075 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5456581008) | 2026-12-22T21:12:51Z |
 | Senior Program Manager, Data Center Delivery & Site Readiness | cloudflare | Hybrid | 0.075 | no | [link](https://boards.greenhouse.io/cloudflare/jobs/8187634?gh_jid=8187634) | 2026-12-22T21:12:51Z |
 | Brand Data Infrastructure Lead | openai | San Francisco, Remote | 0.075 | no | [link](https://jobs.ashbyhq.com/openai/3ae2f8d2-b687-493e-a963-e175fdbd17b9) | 2026-12-22T21:12:51Z |
-| Business Analyst, AI Process Automation | crypto | Hong Kong | 0.075 | no | [link](https://jobs.lever.co/crypto/bc9b829d-77a4-436d-85ba-d8973c461b54) | 2026-12-21T20:46:05Z |
+| Business Analyst, AI Process Automation | crypto | Hong Kong | 0.075 | no | [link](https://jobs.lever.co/crypto/bc9b829d-77a4-436d-85ba-d8973c461b54) | 2026-12-22T23:50:30Z |
 | Senior AI Programmer | epicgames | Montreal,Quebec,Canada | 0.075 | no | [link](https://epicgames.com/careers/jobs/6261103004?gh_jid=6261103004) | 2026-12-22T21:12:51Z |
 | Senior AI Programmer | epicgames | Cary,North Carolina,United States | 0.075 | no | [link](https://epicgames.com/careers/jobs/6242337004?gh_jid=6242337004) | 2026-12-22T21:12:51Z |
 | Senior AI Programmer | epicgames | BLANK,BLANK,Multiple Locations | 0.075 | no | [link](https://epicgames.com/careers/jobs/6242339004?gh_jid=6242339004) | 2026-12-22T21:12:51Z |
@@ -2894,9 +2895,9 @@
 | Customer Security Assurance Analyst | notion | Dublin, Ireland, Remote | 0.062 | no | [link](https://jobs.ashbyhq.com/notion/1ae1eab7-731f-4cf9-9a7c-adb22dc737c5) | 2026-12-22T21:12:51Z |
 | Customer Security Assurance Analyst | notion | Seoul, South Korea, Remote | 0.062 | no | [link](https://jobs.ashbyhq.com/notion/c2dbf320-838c-4740-8744-54393fc6f823) | 2026-12-22T21:12:51Z |
 | Data Analyst | cloudflare | Hybrid | 0.062 | no | [link](https://boards.greenhouse.io/cloudflare/jobs/8109620?gh_jid=8109620) | 2026-12-22T21:12:51Z |
-| M&A Analyst | crypto | Singapore | 0.062 | no | [link](https://jobs.lever.co/crypto/27b67b39-dbce-47c7-ba75-35ec37aaf676) | 2026-12-21T20:46:05Z |
-| M&A Analyst | crypto | Taipei | 0.062 | no | [link](https://jobs.lever.co/crypto/a1e06a71-49c8-4d89-b4d7-1dfd2f3d1afc) | 2026-12-21T20:46:05Z |
-| M&A Analyst | crypto | Hong Kong | 0.062 | no | [link](https://jobs.lever.co/crypto/cb7e63ce-1be3-48cb-a6e7-4c3069f168c5) | 2026-12-21T20:46:05Z |
+| M&A Analyst | crypto | Singapore | 0.062 | no | [link](https://jobs.lever.co/crypto/27b67b39-dbce-47c7-ba75-35ec37aaf676) | 2026-12-22T23:50:30Z |
+| M&A Analyst | crypto | Taipei | 0.062 | no | [link](https://jobs.lever.co/crypto/a1e06a71-49c8-4d89-b4d7-1dfd2f3d1afc) | 2026-12-22T23:50:30Z |
+| M&A Analyst | crypto | Hong Kong | 0.062 | no | [link](https://jobs.lever.co/crypto/cb7e63ce-1be3-48cb-a6e7-4c3069f168c5) | 2026-12-22T23:50:30Z |
 | Site Lead, Data Center Security Operations | anthropic | Lubbock, Texas | 0.062 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5514023008) | 2026-12-22T21:12:51Z |
 | Software Engineer - Data Protection | rubrik | Palo Alto, CA | 0.062 | no | [link](https://www.rubrik.com/company/careers/departments/job.8314058?gh_jid=8314058) | 2026-12-22T21:12:51Z |
 | Director, Machine Learning | narvar | Remote - Canada | 0.061 | no | [link](https://job-boards.greenhouse.io/narvar/jobs/8331356) | 2026-12-22T21:12:51Z |
@@ -2965,9 +2966,9 @@
 | Staff Product Analyst, Finance Technologies (Source to Pay) | okta | Bellevue, Washington; Chicago, Illinois; New York, New York; Washington, DC | 0.058 | no | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=8213700) | 2026-12-22T21:12:51Z |
 | Technical Program Manager, AI Safety & Safeguards | openai | San Francisco | 0.058 | no | [link](https://jobs.ashbyhq.com/openai/3a05c5d7-fdd9-4e0e-823a-2ae08b59958b) | 2026-12-22T21:12:51Z |
 | Tech Lead, Deployment & Operations — Custom Infrastructure | openai | San Francisco, Remote | 0.058 | no | [link](https://jobs.ashbyhq.com/openai/7b05d54f-c4ef-4677-bb05-f69288f585d8) | 2026-12-22T21:12:51Z |
-| Trading Support Analyst | crypto | Hong Kong | 0.058 | no | [link](https://jobs.lever.co/crypto/1179d429-5d30-4314-aa1b-771462e322ae) | 2026-12-21T20:46:05Z |
-| Trading Support Analyst | crypto | London | 0.058 | no | [link](https://jobs.lever.co/crypto/5f9f98a9-5887-4d84-a7a6-20854eeee2ca) | 2026-12-21T20:46:05Z |
-| Trading Support Analyst | crypto | United States | 0.058 | no | [link](https://jobs.lever.co/crypto/70f68cf9-7411-4287-bce5-eea4db10d8ac) | 2026-12-21T20:46:05Z |
+| Trading Support Analyst | crypto | Hong Kong | 0.058 | no | [link](https://jobs.lever.co/crypto/1179d429-5d30-4314-aa1b-771462e322ae) | 2026-12-22T23:50:30Z |
+| Trading Support Analyst | crypto | London | 0.058 | no | [link](https://jobs.lever.co/crypto/5f9f98a9-5887-4d84-a7a6-20854eeee2ca) | 2026-12-22T23:50:30Z |
+| Trading Support Analyst | crypto | United States | 0.058 | no | [link](https://jobs.lever.co/crypto/70f68cf9-7411-4287-bce5-eea4db10d8ac) | 2026-12-22T23:50:30Z |
 | AP & Expenses Projects Analyst | okta | Bengaluru, India | 0.058 | no | [link](https://www.okta.com/company/careers/job-listing/?gh_jid=7626222) | 2026-12-22T21:12:51Z |
 | Ai Solution Engineer - (Technology Support) | pointclickcare | Mississauga | 0.058 | no | [link](https://jobs.lever.co/pointclickcare/56e13d29-7f5e-4c80-b9cf-8f12a17db1a0) | 2026-12-22T21:12:51Z |
 | Director of M&A Accounting and Integration | Karman Space & Defense | Seattle | 0.058 | no | [link](https://remoteOK.com/remote-jobs/remote-director-of-ma-accounting-and-integration-karman-space-defense-1139245) | 2026-12-22T21:12:51Z |
@@ -3178,7 +3179,7 @@
 | Machine Learning Manager, Feed Ecosystems | reddit | Remote - United States | 0.045 | no | [link](https://job-boards.greenhouse.io/reddit/jobs/8095009) | 2026-12-22T21:12:51Z |
 | Security Engineer, Infrastructure Security | openai | US - Remote, New York City, Seattle, San Francisco | 0.045 | no | [link](https://jobs.ashbyhq.com/openai/f51f750f-a737-4441-8f96-30133a2a8049) | 2026-12-22T21:12:51Z |
 | Backend Engineer III, User Safety | Reddit | US Only | 0.045 | no | [link](https://remoteOK.com/remote-jobs/remote-backend-engineer-iii-user-safety-reddit-1139298) | 2026-12-22T21:12:51Z |
-| Financial Crimes Analyst (Global), Bulgaria | crypto | Sofia | 0.045 | no | [link](https://jobs.lever.co/crypto/fed3b986-bdb4-4c91-af88-472de83ca384) | 2026-12-21T20:46:05Z |
+| Financial Crimes Analyst (Global), Bulgaria | crypto | Sofia | 0.045 | no | [link](https://jobs.lever.co/crypto/fed3b986-bdb4-4c91-af88-472de83ca384) | 2026-12-22T23:50:30Z |
 | Freelance Copywriter | Coalition Technologies | Worldwide | 0.045 | no | [link](https://remotive.com/remote-jobs/writing/freelance-copywriter-1749306) | 2026-12-22T21:12:51Z |
 | Onboarding Engineer - MEXICO | CDW | North America | 0.045 | no | [link](https://remoteOK.com/remote-jobs/remote-onboarding-engineer-mexico-cdw-1139277) | 2026-12-22T21:12:51Z |
 | Regulatory Operations Analyst, User Safety & Risk Operations | openai | San Francisco | 0.045 | no | [link](https://jobs.ashbyhq.com/openai/bc059a72-8ff3-4a80-a499-5b82ccca1f05) | 2026-12-22T21:12:51Z |
@@ -3231,7 +3232,7 @@
 | Account Executive, AI Native (Austin, TX) | clickhouse | Austin, Remote | 0.042 | no | [link](https://jobs.ashbyhq.com/clickhouse/d2d57fe8-0fe1-4436-b646-d361493e3b9b) | 2026-12-22T21:12:51Z |
 | Director, AI Solutions Strategy & Planning | instacart | United States - Remote | 0.042 | no | [link](https://instacart.careers/job/?gh_jid=8265981) | 2026-12-22T21:12:51Z |
 | Director, AI Solutions Strategy & Planning | instacart | Canada - Remote (ON, AB, BC, or NS Only) | 0.042 | no | [link](https://instacart.careers/job/?gh_jid=8265982) | 2026-12-22T21:12:51Z |
-| Internal Controls and Testing Analyst (Bulgaria) | crypto | Sofia | 0.042 | no | [link](https://jobs.lever.co/crypto/fa048fdc-8daa-4065-aee5-403d784480f8) | 2026-12-21T20:46:05Z |
+| Internal Controls and Testing Analyst (Bulgaria) | crypto | Sofia | 0.042 | no | [link](https://jobs.lever.co/crypto/fa048fdc-8daa-4065-aee5-403d784480f8) | 2026-12-22T23:50:30Z |
 | Anthropic Fellows Program, ML Systems & Reinforcement Learning | anthropic | London, UK; Ontario, CAN; Remote-Friendly, United States; San Francisco, CA | 0.042 | no | [link](https://job-boards.greenhouse.io/anthropic/jobs/5183051008) | 2026-12-22T21:12:51Z |
 | Data Director, EU | monzo | Barcelona; Cardiff, London or Remote (UK) | 0.042 | no | [link](https://job-boards.greenhouse.io/monzo/jobs/8258208) | 2026-12-22T21:12:51Z |
 | Operations Analyst, User Safety & Risk Operations | openai | San Francisco, Remote | 0.042 | no | [link](https://jobs.ashbyhq.com/openai/daabc150-f22c-421e-b30d-1a50fb4cede3) | 2026-12-22T21:12:51Z |
@@ -3272,20 +3273,20 @@
 | Machine Learning PhD Intern, Economics | instacart | United States - Remote | 0.039 | no | [link](https://instacart.careers/job/?gh_jid=8487972) | 2026-12-22T21:12:51Z |
 | Software Engineer, ML Training Optimization | zoox | Foster City, CA | 0.039 | no | [link](https://jobs.lever.co/zoox/91ff6263-49fb-421e-860f-36e7b9bae784) | 2026-12-22T21:12:51Z |
 | Credit Data Commercial Specialist | monzo | Cardiff, London or Remote (UK) | 0.038 | no | [link](https://job-boards.greenhouse.io/monzo/jobs/8487400) | 2026-12-22T21:12:51Z |
-| Internal Controls and Testing Analyst (Malta) | crypto | Saint Julian's, Malta | 0.038 | no | [link](https://jobs.lever.co/crypto/46e45ceb-2a67-40de-bc0a-32e427a2e91f) | 2026-12-21T20:46:05Z |
+| Internal Controls and Testing Analyst (Malta) | crypto | Saint Julian's, Malta | 0.038 | no | [link](https://jobs.lever.co/crypto/46e45ceb-2a67-40de-bc0a-32e427a2e91f) | 2026-12-22T23:50:30Z |
 | Loan Coordinator | Pavago |  | 0.038 | no | [link](https://remoteOK.com/remote-jobs/remote-loan-coordinator-pavago-1139364) | 2026-12-22T21:12:51Z |
 | AI Architect | braze | Austin | 0.038 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8359951) | 2026-12-22T21:12:51Z |
 | AI Architect | braze | London | 0.038 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8365269) | 2026-12-22T21:12:51Z |
 | AI Architect | braze | New York City | 0.038 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8351214) | 2026-12-22T21:12:51Z |
 | AI Architect | braze | Chicago | 0.038 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8359913) | 2026-12-22T21:12:51Z |
 | AI Architect | braze | San Francisco | 0.038 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8359901) | 2026-12-22T21:12:51Z |
-| Treasury Associate (Data & Automation) | crypto | Hong Kong | 0.038 | no | [link](https://jobs.lever.co/crypto/d0b3e43e-92e6-42b3-8b6b-19c4902c611d) | 2026-12-21T20:46:05Z |
+| Treasury Associate (Data & Automation) | crypto | Hong Kong | 0.038 | no | [link](https://jobs.lever.co/crypto/d0b3e43e-92e6-42b3-8b6b-19c4902c611d) | 2026-12-22T23:50:30Z |
 | WordPress Theme & Plugin Developer | Steward Web Development | Americas, LATAM, Canada, USA timezones | 0.038 | no | [link](https://remotive.com/remote-jobs/software-development/wordpress-theme-plugin-developer-2091179) | 2026-12-22T21:12:51Z |
 | Enterprise Account Executive | Red Hat | US Only | 0.038 | no | [link](https://remoteOK.com/remote-jobs/remote-enterprise-account-executive-red-hat-1139221) | 2026-12-22T21:12:51Z |
 | Account Executive, Ad Sales | Z1 Tech | US Only | 0.038 | no | [link](https://remoteOK.com/remote-jobs/remote-account-executive-ad-sales-z1-tech-1139121) | 2026-12-22T21:12:51Z |
 | Business Development - Data Access | plaid | New York City Office, Remote | 0.038 | no | [link](https://jobs.ashbyhq.com/plaid/3c20e5d7-70e7-4f16-9c10-478c095d974a) | 2026-12-22T21:12:51Z |
 | RE/RS, Data Understanding - Foundations | openai | Zurich, Switzerland, Remote | 0.037 | no | [link](https://jobs.ashbyhq.com/openai/5d1a6c05-e18b-43a2-8808-6498929ac253) | 2026-12-22T21:12:51Z |
-| Financial Crimes Analyst (Global), Malta | crypto | Saint Julian's, Malta | 0.037 | no | [link](https://jobs.lever.co/crypto/95383357-52c0-4e8c-95fb-d84d89051e26) | 2026-12-21T20:46:05Z |
+| Financial Crimes Analyst (Global), Malta | crypto | Saint Julian's, Malta | 0.037 | no | [link](https://jobs.lever.co/crypto/95383357-52c0-4e8c-95fb-d84d89051e26) | 2026-12-22T23:50:30Z |
 | Principal I, Strategic AI Sales | braze | San Francisco | 0.037 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8509837) | 2026-12-22T21:12:51Z |
 | Principal I, Strategic AI Sales | braze | Washington, D.C. | 0.037 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8509898) | 2026-12-22T21:12:51Z |
 | Principal I, Strategic AI Sales | braze | Seattle | 0.037 | no | [link](https://job-boards.greenhouse.io/braze/jobs/8509897) | 2026-12-22T21:12:51Z |
@@ -3320,12 +3321,12 @@
 | Licensing Coordinator (Contractor) | Duolingo | Worldwide | 0.035 | no | [link](https://remoteOK.com/remote-jobs/remote-licensing-coordinator-contractor-duolingo-1139194) | 2026-12-22T21:12:51Z |
 | IT Infrastructure Specialist | geotab | Reading, England - United Kingdom | 0.034 | no | [link](https://job-boards.greenhouse.io/geotab/jobs/5467533008) | 2026-12-22T21:12:51Z |
 | Product Counsel, AI | gusto | San Francisco, CA - Hybrid | 0.034 | no | [link](https://job-boards.greenhouse.io/gusto/jobs/8407344) | 2026-12-22T21:12:51Z |
-| Financial Crimes Analyst (North America), Malta | crypto | Saint Julian's, Malta | 0.032 | no | [link](https://jobs.lever.co/crypto/8d9fe58f-152a-438a-b238-78b032888f79) | 2026-12-21T20:46:05Z |
+| Financial Crimes Analyst (North America), Malta | crypto | Saint Julian's, Malta | 0.032 | no | [link](https://jobs.lever.co/crypto/8d9fe58f-152a-438a-b238-78b032888f79) | 2026-12-22T23:50:30Z |
 | Manager, Business Risk and AI Automation | reddit | Remote - United States | 0.032 | no | [link](https://job-boards.greenhouse.io/reddit/jobs/8395504) | 2026-12-22T21:12:51Z |
 | Principal Product Manager, AI & Brand Experience | later | Remote - United States | 0.032 | no | [link](https://job-boards.greenhouse.io/later/jobs/8991392002) | 2026-12-22T21:12:51Z |
 | Principal Product Manager, AI & Brand Experience | later | Boston, Massachusetts, United States; New York City, New York, United States; Vancouver, Washington, United States | 0.032 | no | [link](https://job-boards.greenhouse.io/later/jobs/8996116002) | 2026-12-22T21:12:51Z |
 | Relentlessly Curious Payments Operations Specialist | YNAB | USA | 0.031 | no | [link](https://remotive.com/remote-jobs/finance/relentlessly-curious-payments-operations-specialist-2091220) | 2026-12-22T21:12:51Z |
-| Financial Crimes Analyst (North America), Bulgaria | crypto | Sofia | 0.031 | no | [link](https://jobs.lever.co/crypto/19a72e17-85fc-44fa-b775-94372262af94) | 2026-12-21T20:46:05Z |
+| Financial Crimes Analyst (North America), Bulgaria | crypto | Sofia | 0.031 | no | [link](https://jobs.lever.co/crypto/19a72e17-85fc-44fa-b775-94372262af94) | 2026-12-22T23:50:30Z |
 | Principal Product Manager, Enterprise Data Solutions | toast | Remote, US | 0.031 | no | [link](https://careers.toasttab.com/jobs?gh_jid=8164100) | 2026-12-22T21:12:51Z |
 | IT Procurement Specialist | Xsolla | US Only | 0.030 | no | [link](https://remoteOK.com/remote-jobs/remote-it-procurement-specialist-xsolla-1139122) | 2026-12-22T21:12:51Z |
 | Director, Strategic AI Partnerships | dropbox | Remote - US: San Francisco, CA | 0.029 | no | [link](https://jobs.dropbox.com/listing/8048844?gh_jid=8048844) | 2026-12-22T21:12:51Z |
