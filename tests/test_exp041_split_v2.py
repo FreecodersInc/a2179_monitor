@@ -108,16 +108,14 @@ class TestExp041SplitV2(unittest.TestCase):
         ):
             self.assertIn(step, RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp041-missing-arms-split-2026-12-22")
-        self.assertEqual(
-            req["steps"],
-            ["exp041_air_setfit", "exp041_air_lightgbm", "exp041_air_catboost"],
-        )
+        self.assertEqual(req["id"], "exp041-setfit-per-row-2026-12-22")
+        self.assertEqual(req["steps"], ["exp041_air_setfit"])
         air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
         self.assertIn("E41.run(write_report=False)", air_src)
         self.assertIn('"model_zoo_9"', air_src)
         self.assertIn("--arms", air_src)
         self.assertIn("--out-file", air_src)
+        self.assertIn('"unseen_test_per_row"', air_src)
         self.assertIn("faulthandler.enable", air_src)
         self.assertIn("run_lightgbm", air_src)
         self.assertIn("run_catboost", air_src)

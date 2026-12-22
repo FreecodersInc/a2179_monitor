@@ -310,6 +310,11 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
             models_out["setfit_multilingual"] = {
                 "embedder": chosen_model,
                 "unseen_test": E40._eval_frozen_test(y_te, sf_te_p, sf_thr, n_boot=2000),
+                # Per-row frozen-threshold predictions on split_v2_unseen_test (row order = TEST_PATH order)
+                "unseen_test_per_row": {
+                    "pred": [int(v >= sf_thr) for v in sf_te_p],
+                    "prob": [round(float(v), 6) for v in sf_te_p],
+                },
             }
             test_probs_out["setfit_multilingual"] = sf_te_p
         except Exception as exc:
