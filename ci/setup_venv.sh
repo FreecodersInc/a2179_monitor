@@ -80,6 +80,21 @@ if [[ "${A2179_CI_INSTALL_PYG:-}" == "1" ]] && has torch && ! has torch_geometri
   echo "installing torch-geometric into $VENV, once"
   pipi --quiet "torch-geometric>=2.5"
 fi
+# Optional EXP-041 arms (setfit, lightgbm, catboost) when requested by ci/run.sh; preserve Intel macOS pins.
+if [[ "${A2179_CI_INSTALL_EXP041_EXTRAS:-}" == "1" ]] && has torch; then
+  EXTRA_PINS=()
+  if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
+    EXTRA_PINS=("torch==2.2.2" "numpy<2" "transformers>=4.41,<5" "sentence-transformers>=3.0,<6")
+  fi
+  for spec in "setfit:setfit>=1.1.0,<2" "lightgbm:lightgbm>=4.5,<5" "catboost:catboost>=1.2.7,<2"; do
+    mod="${spec%%:*}"
+    pkg="${spec#*:}"
+    if ! has "$mod"; then
+      echo "installing $pkg into $VENV, once"
+      pipi --quiet "$pkg" "${EXTRA_PINS[@]}" || echo "::warning::failed to install $pkg (will be skipped in exp041)"
+    fi
+  done
+fi
 if has torch; then
   stamp_install requirements-embed.txt
   if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then

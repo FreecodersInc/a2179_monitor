@@ -237,7 +237,7 @@ def run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_group
 # ---------------------------------------------------------------------------
 # 2. Dense multilingual sentence-transformers + LogReg & 3. SetFit
 # ---------------------------------------------------------------------------
-def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: str = "cpu") -> dict:
+def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: str = "cpu", run_dense: bool = True, run_setfit: bool = True) -> dict:
     ok_st, ver_st = _has_pkg("sentence_transformers")
     if not ok_st:
         return {"status": "skipped", "reason": f"sentence_transformers={ver_st}", "models": {}}
@@ -260,34 +260,36 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
     if st is None:
         return {"status": "skipped", "reason": "no multilingual sentence-transformer cached/loadable", "models": {}}
 
-    pref = "passage: " if "e5" in chosen_model else ""
-    E_tr = np.asarray(st.encode([pref + t for t in tr_texts], normalize_embeddings=True, show_progress_bar=False), dtype=np.float64)
-    E_te = np.asarray(st.encode([pref + t for t in te_texts], normalize_embeddings=True, show_progress_bar=False), dtype=np.float64)
+    models_out = {}
+    test_probs_out = {}
+    if run_dense:
+        pref = "passage: " if "e5" in chosen_model else ""
+        E_tr = np.asarray(st.encode([pref + t for t in tr_texts], normalize_embeddings=True, show_progress_bar=False), dtype=np.float64)
+        E_te = np.asarray(st.encode([pref + t for t in te_texts], normalize_embeddings=True, show_progress_bar=False), dtype=np.float64)
 
-    folds = NCV.folds_grouped(y_tr.tolist(), tr_groups, 5, random.Random(SEED))
-    C_grid = [0.2, 0.5, 1.0, 2.0, 5.0]
-    oof_by_c = {c: np.zeros(len(y_tr)) for c in C_grid}
-    for val_idx in folds:
-        vs = set(val_idx)
-        tr_idx = [i for i in range(len(y_tr)) if i not in vs]
-        for C in C_grid:
-            w, b = E33.fit_l2_logreg(E_tr[tr_idx], y_tr[tr_idx], l2=1.0 / C)
-            oof_by_c[C][val_idx] = E33.predict_l2_logreg(E_tr[val_idx], w, b)
-    best_c, best_m = max(((c, E35.eval_metrics(y_tr, sc)) for c, sc in oof_by_c.items()), key=lambda x: x[1]["best_f1"])
-    w_f, b_f = E33.fit_l2_logreg(E_tr, y_tr, l2=1.0 / best_c)
-    te_p = E33.predict_l2_logreg(E_te, w_f, b_f)
-
-    models_out = {
-        "dense_multilingual_logreg": {
+        folds = NCV.folds_grouped(y_tr.tolist(), tr_groups, 5, random.Random(SEED))
+        C_grid = [0.2, 0.5, 1.0, 2.0, 5.0]
+        oof_by_c = {c: np.zeros(len(y_tr)) for c in C_grid}
+        for val_idx in folds:
+            vs = set(val_idx)
+            tr_idx = [i for i in range(len(y_tr)) if i not in vs]
+            for C in C_grid:
+                w, b = E33.fit_l2_logreg(E_tr[tr_idx], y_tr[tr_idx], l2=1.0 / C)
+                oof_by_c[C][val_idx] = E33.predict_l2_logreg(E_tr[val_idx], w, b)
+        best_c, best_m = max(((c, E35.eval_metrics(y_tr, sc)) for c, sc in oof_by_c.items()), key=lambda x: x[1]["best_f1"])
+        w_f, b_f = E33.fit_l2_logreg(E_tr, y_tr, l2=1.0 / best_c)
+        te_p = E33.predict_l2_logreg(E_te, w_f, b_f)
+        models_out["dense_multilingual_logreg"] = {
             "embedder": chosen_model,
             "best_C": best_c,
             "cv_5fold": best_m,
             "unseen_test": E40._eval_frozen_test(y_te, te_p, float(best_m["thr"]), n_boot=2000),
         }
-    }
-    test_probs_out = {"dense_multilingual_logreg": te_p}
+        test_probs_out["dense_multilingual_logreg"] = te_p
 
     # SetFit on same embedder
+    if not run_setfit:
+        return {"status": "ok", "embedder": chosen_model, "models": models_out, "_test_probs": test_probs_out}
     ok_sf, ver_sf = _has_pkg("setfit")
     ok_ds, ver_ds = _has_pkg("datasets")
     if ok_sf and ok_ds:
@@ -451,21 +453,26 @@ def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cp
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "reports/exp041"))
+    ap.add_argument("--out-file", default="air_results.json")
+    ap.add_argument("--arms", default="all", help="all or comma-separated subset: zoo,graphs,dense,setfit,lightgbm,catboost,transformer")
     ap.add_argument("--device", default="cpu")
     args = ap.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    arms = {"zoo", "graphs", "dense", "setfit", "lightgbm", "catboost", "transformer"} if args.arms.strip() == "all" else {a.strip().lower() for a in args.arms.split(",") if a.strip()}
     t0 = time.time()
     tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups = _load_split()
 
-    zoo_res = E41.run(write_report=False)
-    (out_dir / "zoo_results.json").write_text(json.dumps(zoo_res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    zoo_res = {"status": "not_requested"}
+    if "zoo" in arms:
+        zoo_res = E41.run(write_report=False)
+        (out_dir / "zoo_results.json").write_text(json.dumps(zoo_res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    g_res = run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device)
-    d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device)
-    b_res = run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups)
-    t_res = run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str=args.device)
+    g_res = run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device) if "graphs" in arms else {"status": "not_requested", "models": {}}
+    d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device, run_dense=("dense" in arms), run_setfit=("setfit" in arms)) if ("dense" in arms or "setfit" in arms) else {"status": "not_requested", "models": {}}
+    b_res = run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups) if ("lightgbm" in arms or "catboost" in arms) else {"status": "not_requested", "models": {}}
+    t_res = run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str=args.device) if "transformer" in arms else {"status": "not_requested"}
 
     all_probs: dict[str, np.ndarray] = {}
     all_f1: dict[str, float] = {}
@@ -482,8 +489,9 @@ def main(argv=None) -> int:
     cal_top3 = {k: E41.calibration_metrics(y_te, all_probs[k], n_bins=10) for k in top3 if k in all_probs}
 
     report = {
-        "experiment": "EXP-041-air-suite",
-        "date": "2026-12-21",
+        "experiment": "EXP-041-air-suite" if args.arms.strip() == "all" else "EXP-041-air-missing-arms",
+        "arms": sorted(arms),
+        "date": "2026-12-22",
         "seed": SEED,
         "runtime_s": round(time.time() - t0, 2),
         "model_zoo_9": zoo_res,
@@ -494,7 +502,7 @@ def main(argv=None) -> int:
         "top3_air_models": top3,
         "calibration_top3": cal_top3,
     }
-    out_file = out_dir / "air_results.json"
+    out_file = out_dir / args.out_file
     out_file.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"EXP-041 Air suite finished in {report['runtime_s']}s -> {out_file}")
     return 0

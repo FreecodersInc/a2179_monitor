@@ -100,12 +100,15 @@ class TestExp041SplitV2(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "ci"))
         import run_experiments as RE
         self.assertIn("exp041_air_suite", RE.RUNNER_OUT)
+        self.assertIn("exp041_air_missing_arms", RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp041-unseen-v2-zoo-2026-12-21-r2")
+        self.assertEqual(req["id"], "exp041-missing-arms-2026-12-22")
         air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
         self.assertIn("E41.run(write_report=False)", air_src)
         self.assertIn('"model_zoo_9"', air_src)
-        self.assertIn("exp041_air_suite", req["steps"])
+        self.assertIn("--arms", air_src)
+        self.assertIn("--out-file", air_src)
+        self.assertIn("exp041_air_missing_arms", req["steps"])
 
 
 if __name__ == "__main__":

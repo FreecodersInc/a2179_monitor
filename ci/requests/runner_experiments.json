@@ -1,7 +1,7 @@
 {
- "id": "exp041-unseen-v2-zoo-2026-12-21-r2",
- "why": "EXP-041 full Air CI pass: 9-model nested-CV zoo + calibration + uniqueness cross AND heavy suite (PyG GNNs vs mlp_baseline, dense multilingual LogReg, SetFit, LightGBM/CatBoost, 3-seed gbert/xlm-roberta fine-tune) on frozen split_v2_unseen_test.jsonl",
+ "id": "exp041-missing-arms-2026-12-22",
+ "why": "EXP-041 targeted Air CI run for the 3 previously skipped arms (SetFit, LightGBM, CatBoost) on frozen split_v2_unseen_test.jsonl after installing setfit, lightgbm, and catboost into Air's venv",
  "steps": [
-  "exp041_air_suite"
+  "exp041_air_missing_arms"
  ]
 }
