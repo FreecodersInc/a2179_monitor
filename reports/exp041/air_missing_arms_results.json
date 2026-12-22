@@ -1,0 +1,580 @@
+{
+  "source": {
+    "request": "exp041-missing-arms-split-2026-12-22",
+    "commit": "2f422ec",
+    "results_commit": "73a4727",
+    "run_id": "51013777571",
+    "generated_utc": "2026-12-22T09:17:56Z"
+  },
+  "setfit": {
+    "experiment": "EXP-041-air-missing-arms",
+    "arms": [
+      "setfit"
+    ],
+    "date": "2026-12-22",
+    "seed": 42,
+    "runtime_s": 1687.62,
+    "model_zoo_9": {
+      "status": "not_requested"
+    },
+    "graphs_vs_mlp": {
+      "status": "not_requested",
+      "models": {}
+    },
+    "dense_and_setfit": {
+      "status": "ok",
+      "embedder": "intfloat/multilingual-e5-small",
+      "models": {
+        "setfit_multilingual": {
+          "embedder": "intfloat/multilingual-e5-small",
+          "unseen_test": {
+            "frozen_thr": 0.05,
+            "f1": 0.876,
+            "precision": 0.8154,
+            "recall": 0.9464,
+            "tp": 53,
+            "fp": 12,
+            "fn": 3,
+            "tn": 92,
+            "pr_auc": 0.8632,
+            "roc_auc": 0.9447,
+            "spearman": 0.7348,
+            "bootstrap_95ci": {
+              "n_boot": 2000,
+              "f1_ci95": [
+                0.8028,
+                0.9333
+              ],
+              "pr_auc_ci95": [
+                0.7612,
+                0.9492
+              ],
+              "roc_auc_ci95": [
+                0.9063,
+                0.9774
+              ]
+            }
+          }
+        }
+      }
+    },
+    "boosting": {
+      "status": "not_requested",
+      "models": {}
+    },
+    "transformer_finetune": {
+      "status": "not_requested"
+    },
+    "top3_air_models": [
+      "setfit_multilingual"
+    ],
+    "calibration_top3": {
+      "setfit_multilingual": {
+        "ece_10bin": 0.0855,
+        "brier": 0.0948,
+        "bins": [
+          {
+            "bin": [
+              0.0,
+              0.1
+            ],
+            "count": 98,
+            "avg_conf": 0.016,
+            "emp_acc": 0.051,
+            "gap": 0.035
+          },
+          {
+            "bin": [
+              0.1,
+              0.2
+            ],
+            "count": 1,
+            "avg_conf": 0.1832,
+            "emp_acc": 1.0,
+            "gap": 0.8168
+          },
+          {
+            "bin": [
+              0.2,
+              0.3
+            ],
+            "count": 0,
+            "avg_conf": null,
+            "emp_acc": null,
+            "gap": null
+          },
+          {
+            "bin": [
+              0.3,
+              0.4
+            ],
+            "count": 0,
+            "avg_conf": null,
+            "emp_acc": null,
+            "gap": null
+          },
+          {
+            "bin": [
+              0.4,
+              0.5
+            ],
+            "count": 1,
+            "avg_conf": 0.492,
+            "emp_acc": 0.0,
+            "gap": 0.492
+          },
+          {
+            "bin": [
+              0.5,
+              0.6
+            ],
+            "count": 0,
+            "avg_conf": null,
+            "emp_acc": null,
+            "gap": null
+          },
+          {
+            "bin": [
+              0.6,
+              0.7
+            ],
+            "count": 0,
+            "avg_conf": null,
+            "emp_acc": null,
+            "gap": null
+          },
+          {
+            "bin": [
+              0.7,
+              0.8
+            ],
+            "count": 0,
+            "avg_conf": null,
+            "emp_acc": null,
+            "gap": null
+          },
+          {
+            "bin": [
+              0.8,
+              0.9
+            ],
+            "count": 0,
+            "avg_conf": null,
+            "emp_acc": null,
+            "gap": null
+          },
+          {
+            "bin": [
+              0.9,
+              1.0
+            ],
+            "count": 60,
+            "avg_conf": 0.9823,
+            "emp_acc": 0.8333,
+            "gap": 0.149
+          }
+        ]
+      }
+    }
+  },
+  "lightgbm": {
+    "experiment": "EXP-041-air-missing-arms",
+    "arms": [
+      "lightgbm"
+    ],
+    "date": "2026-12-22",
+    "seed": 42,
+    "runtime_s": 4.43,
+    "model_zoo_9": {
+      "status": "not_requested"
+    },
+    "graphs_vs_mlp": {
+      "status": "not_requested",
+      "models": {}
+    },
+    "dense_and_setfit": {
+      "status": "not_requested",
+      "models": {}
+    },
+    "boosting": {
+      "status": "ok",
+      "features": [
+        "tfidf_pos",
+        "tfidf_neg",
+        "tfidf_margin",
+        "has_disp_text",
+        "has_disp_title",
+        "rule_gate",
+        "rule_strong",
+        "rule_any_model",
+        "rule_match",
+        "title_len",
+        "has_snippet",
+        "other_analyst",
+        "other_frontend_mobile",
+        "other_junior_intern",
+        "other_sales_support",
+        "other_scientist_research"
+      ],
+      "models": {
+        "lightgbm_feat": {
+          "best_config": {
+            "n_estimators": 120,
+            "lr": 0.05,
+            "max_depth": 3
+          },
+          "cv_5fold": {
+            "best_f1": 0.9193,
+            "precision": 0.9097,
+            "recall": 0.9291,
+            "thr": 0.425,
+            "pr_auc": 0.9588,
+            "roc_auc": 0.9675
+          },
+          "unseen_test": {
+            "frozen_thr": 0.425,
+            "f1": 0.7379,
+            "precision": 0.8085,
+            "recall": 0.6786,
+            "tp": 38,
+            "fp": 9,
+            "fn": 18,
+            "tn": 95,
+            "pr_auc": 0.8439,
+            "roc_auc": 0.9198,
+            "spearman": 0.6937,
+            "bootstrap_95ci": {
+              "n_boot": 2000,
+              "f1_ci95": [
+                0.6304,
+                0.8283
+              ],
+              "pr_auc_ci95": [
+                0.7383,
+                0.927
+              ],
+              "roc_auc_ci95": [
+                0.8761,
+                0.9584
+              ]
+            }
+          }
+        }
+      }
+    },
+    "transformer_finetune": {
+      "status": "not_requested"
+    },
+    "top3_air_models": [
+      "lightgbm_feat"
+    ],
+    "calibration_top3": {
+      "lightgbm_feat": {
+        "ece_10bin": 0.0817,
+        "brier": 0.1193,
+        "bins": [
+          {
+            "bin": [
+              0.0,
+              0.1
+            ],
+            "count": 83,
+            "avg_conf": 0.028,
+            "emp_acc": 0.0482,
+            "gap": 0.0202
+          },
+          {
+            "bin": [
+              0.1,
+              0.2
+            ],
+            "count": 12,
+            "avg_conf": 0.158,
+            "emp_acc": 0.5,
+            "gap": 0.342
+          },
+          {
+            "bin": [
+              0.2,
+              0.3
+            ],
+            "count": 12,
+            "avg_conf": 0.2445,
+            "emp_acc": 0.3333,
+            "gap": 0.0888
+          },
+          {
+            "bin": [
+              0.3,
+              0.4
+            ],
+            "count": 3,
+            "avg_conf": 0.3654,
+            "emp_acc": 0.6667,
+            "gap": 0.3012
+          },
+          {
+            "bin": [
+              0.4,
+              0.5
+            ],
+            "count": 4,
+            "avg_conf": 0.4213,
+            "emp_acc": 0.75,
+            "gap": 0.3287
+          },
+          {
+            "bin": [
+              0.5,
+              0.6
+            ],
+            "count": 4,
+            "avg_conf": 0.5547,
+            "emp_acc": 0.25,
+            "gap": 0.3047
+          },
+          {
+            "bin": [
+              0.6,
+              0.7
+            ],
+            "count": 1,
+            "avg_conf": 0.6874,
+            "emp_acc": 1.0,
+            "gap": 0.3126
+          },
+          {
+            "bin": [
+              0.7,
+              0.8
+            ],
+            "count": 10,
+            "avg_conf": 0.7666,
+            "emp_acc": 0.8,
+            "gap": 0.0334
+          },
+          {
+            "bin": [
+              0.8,
+              0.9
+            ],
+            "count": 15,
+            "avg_conf": 0.839,
+            "emp_acc": 0.8667,
+            "gap": 0.0277
+          },
+          {
+            "bin": [
+              0.9,
+              1.0
+            ],
+            "count": 16,
+            "avg_conf": 0.9828,
+            "emp_acc": 0.875,
+            "gap": 0.1078
+          }
+        ]
+      }
+    }
+  },
+  "catboost": {
+    "experiment": "EXP-041-air-missing-arms",
+    "arms": [
+      "catboost"
+    ],
+    "date": "2026-12-22",
+    "seed": 42,
+    "runtime_s": 4.79,
+    "model_zoo_9": {
+      "status": "not_requested"
+    },
+    "graphs_vs_mlp": {
+      "status": "not_requested",
+      "models": {}
+    },
+    "dense_and_setfit": {
+      "status": "not_requested",
+      "models": {}
+    },
+    "boosting": {
+      "status": "ok",
+      "features": [
+        "tfidf_pos",
+        "tfidf_neg",
+        "tfidf_margin",
+        "has_disp_text",
+        "has_disp_title",
+        "rule_gate",
+        "rule_strong",
+        "rule_any_model",
+        "rule_match",
+        "title_len",
+        "has_snippet",
+        "other_analyst",
+        "other_frontend_mobile",
+        "other_junior_intern",
+        "other_sales_support",
+        "other_scientist_research"
+      ],
+      "models": {
+        "catboost_feat": {
+          "best_config": {
+            "iterations": 200,
+            "lr": 0.05,
+            "depth": 4
+          },
+          "cv_5fold": {
+            "best_f1": 0.9223,
+            "precision": 0.899,
+            "recall": 0.9468,
+            "thr": 0.415,
+            "pr_auc": 0.9701,
+            "roc_auc": 0.9734
+          },
+          "unseen_test": {
+            "frozen_thr": 0.415,
+            "f1": 0.75,
+            "precision": 0.8125,
+            "recall": 0.6964,
+            "tp": 39,
+            "fp": 9,
+            "fn": 17,
+            "tn": 95,
+            "pr_auc": 0.8338,
+            "roc_auc": 0.9172,
+            "spearman": 0.6894,
+            "bootstrap_95ci": {
+              "n_boot": 2000,
+              "f1_ci95": [
+                0.6451,
+                0.8381
+              ],
+              "pr_auc_ci95": [
+                0.724,
+                0.9208
+              ],
+              "roc_auc_ci95": [
+                0.872,
+                0.9568
+              ]
+            }
+          }
+        }
+      }
+    },
+    "transformer_finetune": {
+      "status": "not_requested"
+    },
+    "top3_air_models": [
+      "catboost_feat"
+    ],
+    "calibration_top3": {
+      "catboost_feat": {
+        "ece_10bin": 0.0971,
+        "brier": 0.1288,
+        "bins": [
+          {
+            "bin": [
+              0.0,
+              0.1
+            ],
+            "count": 87,
+            "avg_conf": 0.0229,
+            "emp_acc": 0.046,
+            "gap": 0.0231
+          },
+          {
+            "bin": [
+              0.1,
+              0.2
+            ],
+            "count": 15,
+            "avg_conf": 0.149,
+            "emp_acc": 0.5333,
+            "gap": 0.3843
+          },
+          {
+            "bin": [
+              0.2,
+              0.3
+            ],
+            "count": 7,
+            "avg_conf": 0.2486,
+            "emp_acc": 0.5714,
+            "gap": 0.3228
+          },
+          {
+            "bin": [
+              0.3,
+              0.4
+            ],
+            "count": 2,
+            "avg_conf": 0.3559,
+            "emp_acc": 0.5,
+            "gap": 0.1441
+          },
+          {
+            "bin": [
+              0.4,
+              0.5
+            ],
+            "count": 4,
+            "avg_conf": 0.4357,
+            "emp_acc": 0.5,
+            "gap": 0.0643
+          },
+          {
+            "bin": [
+              0.5,
+              0.6
+            ],
+            "count": 2,
+            "avg_conf": 0.5775,
+            "emp_acc": 0.5,
+            "gap": 0.0775
+          },
+          {
+            "bin": [
+              0.6,
+              0.7
+            ],
+            "count": 3,
+            "avg_conf": 0.6539,
+            "emp_acc": 1.0,
+            "gap": 0.3461
+          },
+          {
+            "bin": [
+              0.7,
+              0.8
+            ],
+            "count": 1,
+            "avg_conf": 0.7801,
+            "emp_acc": 1.0,
+            "gap": 0.2199
+          },
+          {
+            "bin": [
+              0.8,
+              0.9
+            ],
+            "count": 20,
+            "avg_conf": 0.8495,
+            "emp_acc": 0.75,
+            "gap": 0.0995
+          },
+          {
+            "bin": [
+              0.9,
+              1.0
+            ],
+            "count": 19,
+            "avg_conf": 0.9761,
+            "emp_acc": 0.8947,
+            "gap": 0.0813
+          }
+        ]
+      }
+    }
+  }
+}
