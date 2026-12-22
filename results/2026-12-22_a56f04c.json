@@ -1,0 +1,131 @@
+{
+ "schema": 3,
+ "generated_utc": "2026-12-22T17:34:14Z",
+ "commit": {
+  "sha": "a56f04ca9503e89bcf656211dcef29e71a538c9f",
+  "short": "a56f04c",
+  "subject": "docs(exp042): record Air CI 51073853854 split_v3 results (SetFit 0.9244 native / 0.9091 @0.05) & sync HYPOTHESES/STATUS",
+  "ref": "refs/heads/main",
+  "repository": "FreecodersInc/a2179_monitor",
+  "run_id": "51124393616",
+  "run_attempt": "1",
+  "workflow": "experiments",
+  "actor": "leonid133",
+  "run_url": "https://github.com/FreecodersInc/a2179_monitor/actions/runs/51124393616"
+ },
+ "runner": {
+  "name": "air",
+  "os": "macOS",
+  "arch": "X64",
+  "python": "3.11.18",
+  "implementation": "CPython",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "torch": "2.2.2",
+  "cuda_available": false,
+  "cuda_version": null,
+  "device_name": null,
+  "device_count": 0,
+  "sentence_transformers": "5.7.0",
+  "transformers": "4.57.6"
+ },
+ "dense": {
+  "enabled": false,
+  "reason": "auto-off in targeted mode (no eval/sweep/targets step selected)",
+  "mode": "auto",
+  "hf_offline": true
+ },
+ "secrets": {
+  "GITHUB_TOKEN": "present",
+  "TG_BOT_TOKEN": "present",
+  "TG_CHAT_ID": "present"
+ },
+ "steps": [
+  {
+   "name": "setup_venv",
+   "cmd": [
+    "bash",
+    "ci/setup_venv.sh"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": null,
+   "duration_s": 2,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "env_probe",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "/Users/leonid/actions-runner/_work/a2179_monitor/a2179_monitor/ci/env_probe.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 14.47,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "lint",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "compileall",
+    "-q",
+    "a2179",
+    "eval",
+    "ci",
+    "tests",
+    "monitor.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.83,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "tg_integration",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "integration.test_telegram"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 1.14,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  }
+ ],
+ "metrics": {
+  "eval": null,
+  "sweep": null,
+  "ranking": null,
+  "review": null,
+  "targets": null
+ },
+ "ok": true,
+ "tests_ok": null,
+ "workflow_in_sync": false,
+ "total_duration_s": 18.44
+}
