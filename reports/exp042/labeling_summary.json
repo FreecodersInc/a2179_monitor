@@ -1,0 +1,33 @@
+{
+  "experiment": "EXP-042-labeling",
+  "date": "2026-12-22",
+  "total_unique_urls_in_repo": 5151,
+  "already_labeled_v2_train": 579,
+  "already_labeled_v2_unseen_test_frozen": 160,
+  "unlabeled_unique_urls": 4412,
+  "excluded_sharing_test_group": 55,
+  "excluded_sharing_train_group": 145,
+  "excluded_internal_company_title_dupes": 619,
+  "newly_labeled_rows": 3593,
+  "newly_labeled_positives": 1055,
+  "newly_labeled_pos_rate": 0.2936,
+  "split_v3_train_rows": 4172,
+  "split_v3_train_positives": 1337,
+  "split_v3_train_pos_rate": 0.3205,
+  "zero_url_overlap_with_frozen_test": true,
+  "zero_group_overlap_with_frozen_test": true,
+  "rubric_agreement_v2_train": "562/579 (97.1%)",
+  "rubric_agreement_v2_test_diagnostic": "157/160 (98.1%)",
+  "category_counts": {
+    "0:people_mgmt_exec": 790,
+    "0:data_science_bi_analyst": 661,
+    "1:sre_devops_infra_platform": 611,
+    "0:non_target_swe_other": 414,
+    "1:ml_ai_engineer": 355,
+    "0:client_fde_sales_support": 355,
+    "0:pm_tpm_ops": 183,
+    "0:junior_intern": 117,
+    "1:core_de_data_platform": 89,
+    "0:it_endpoint_support": 18
+  }
+}

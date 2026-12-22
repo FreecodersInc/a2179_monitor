@@ -1,0 +1,369 @@
+{
+  "experiment": "EXP-041-thr005-comparison",
+  "date": "2026-12-22",
+  "test_path": "datasets/de_jobs/split_v2_unseen_test.jsonl",
+  "n": 160,
+  "positives": 56,
+  "negatives": 104,
+  "threshold": 0.05,
+  "ranking_at_0_05": [
+    "setfit_multilingual",
+    "stack_logreg",
+    "stack_convex",
+    "all_feat_logreg",
+    "tfidf_feat",
+    "moe_gating",
+    "char_ngram_svm",
+    "pure_tfidf_svd",
+    "gbdt_feat",
+    "cv_score"
+  ],
+  "models": {
+    "setfit_multilingual": {
+      "source": "Air CI run 51028475181 (commit 1875a37, results 70adcda)",
+      "frozen_thr": 0.05,
+      "at_frozen_thr": {
+        "thr": 0.05,
+        "tp": 53,
+        "fp": 12,
+        "fn": 3,
+        "tn": 92,
+        "precision": 0.8154,
+        "recall": 0.9464,
+        "f1": 0.876,
+        "accuracy": 0.9062,
+        "errors": 15
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 53,
+        "fp": 12,
+        "fn": 3,
+        "tn": 92,
+        "precision": 0.8154,
+        "recall": 0.9464,
+        "f1": 0.876,
+        "accuracy": 0.9062,
+        "errors": 15
+      }
+    },
+    "pure_tfidf_svd": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.33,
+      "at_frozen_thr": {
+        "thr": 0.33,
+        "tp": 50,
+        "fp": 15,
+        "fn": 6,
+        "tn": 89,
+        "precision": 0.7692,
+        "recall": 0.8929,
+        "f1": 0.8264,
+        "accuracy": 0.8688,
+        "errors": 21
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 55,
+        "fp": 42,
+        "fn": 1,
+        "tn": 62,
+        "precision": 0.567,
+        "recall": 0.9821,
+        "f1": 0.719,
+        "accuracy": 0.7312,
+        "errors": 43
+      }
+    },
+    "tfidf_feat": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.475,
+      "at_frozen_thr": {
+        "thr": 0.475,
+        "tp": 44,
+        "fp": 5,
+        "fn": 12,
+        "tn": 99,
+        "precision": 0.898,
+        "recall": 0.7857,
+        "f1": 0.8381,
+        "accuracy": 0.8938,
+        "errors": 17
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 52,
+        "fp": 22,
+        "fn": 4,
+        "tn": 82,
+        "precision": 0.7027,
+        "recall": 0.9286,
+        "f1": 0.8,
+        "accuracy": 0.8375,
+        "errors": 26
+      }
+    },
+    "cv_score": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.61,
+      "at_frozen_thr": {
+        "thr": 0.61,
+        "tp": 39,
+        "fp": 6,
+        "fn": 17,
+        "tn": 98,
+        "precision": 0.8667,
+        "recall": 0.6964,
+        "f1": 0.7723,
+        "accuracy": 0.8562,
+        "errors": 23
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 55,
+        "fp": 72,
+        "fn": 1,
+        "tn": 32,
+        "precision": 0.4331,
+        "recall": 0.9821,
+        "f1": 0.6011,
+        "accuracy": 0.5437,
+        "errors": 73
+      }
+    },
+    "all_feat_logreg": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.385,
+      "at_frozen_thr": {
+        "thr": 0.385,
+        "tp": 45,
+        "fp": 6,
+        "fn": 11,
+        "tn": 98,
+        "precision": 0.8824,
+        "recall": 0.8036,
+        "f1": 0.8411,
+        "accuracy": 0.8938,
+        "errors": 17
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 50,
+        "fp": 17,
+        "fn": 6,
+        "tn": 87,
+        "precision": 0.7463,
+        "recall": 0.8929,
+        "f1": 0.813,
+        "accuracy": 0.8562,
+        "errors": 23
+      }
+    },
+    "char_ngram_svm": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.55,
+      "at_frozen_thr": {
+        "thr": 0.55,
+        "tp": 43,
+        "fp": 8,
+        "fn": 13,
+        "tn": 96,
+        "precision": 0.8431,
+        "recall": 0.7679,
+        "f1": 0.8037,
+        "accuracy": 0.8688,
+        "errors": 21
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 54,
+        "fp": 33,
+        "fn": 2,
+        "tn": 71,
+        "precision": 0.6207,
+        "recall": 0.9643,
+        "f1": 0.7552,
+        "accuracy": 0.7812,
+        "errors": 35
+      }
+    },
+    "gbdt_feat": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.48,
+      "at_frozen_thr": {
+        "thr": 0.48,
+        "tp": 37,
+        "fp": 8,
+        "fn": 19,
+        "tn": 96,
+        "precision": 0.8222,
+        "recall": 0.6607,
+        "f1": 0.7327,
+        "accuracy": 0.8313,
+        "errors": 27
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 55,
+        "fp": 49,
+        "fn": 1,
+        "tn": 55,
+        "precision": 0.5288,
+        "recall": 0.9821,
+        "f1": 0.6875,
+        "accuracy": 0.6875,
+        "errors": 50
+      }
+    },
+    "stack_logreg": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.31,
+      "at_frozen_thr": {
+        "thr": 0.31,
+        "tp": 44,
+        "fp": 8,
+        "fn": 12,
+        "tn": 96,
+        "precision": 0.8462,
+        "recall": 0.7857,
+        "f1": 0.8148,
+        "accuracy": 0.875,
+        "errors": 20
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 51,
+        "fp": 16,
+        "fn": 5,
+        "tn": 88,
+        "precision": 0.7612,
+        "recall": 0.9107,
+        "f1": 0.8293,
+        "accuracy": 0.8688,
+        "errors": 21
+      }
+    },
+    "stack_convex": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.5,
+      "at_frozen_thr": {
+        "thr": 0.5,
+        "tp": 40,
+        "fp": 6,
+        "fn": 16,
+        "tn": 98,
+        "precision": 0.8696,
+        "recall": 0.7143,
+        "f1": 0.7843,
+        "accuracy": 0.8625,
+        "errors": 22
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 51,
+        "fp": 18,
+        "fn": 5,
+        "tn": 86,
+        "precision": 0.7391,
+        "recall": 0.9107,
+        "f1": 0.816,
+        "accuracy": 0.8562,
+        "errors": 23
+      }
+    },
+    "moe_gating": {
+      "source": "EXP-041 model_zoo_9 (bit-identical to Air CI run 50902950439)",
+      "frozen_thr": 0.235,
+      "at_frozen_thr": {
+        "thr": 0.235,
+        "tp": 49,
+        "fp": 10,
+        "fn": 7,
+        "tn": 94,
+        "precision": 0.8305,
+        "recall": 0.875,
+        "f1": 0.8522,
+        "accuracy": 0.8938,
+        "errors": 17
+      },
+      "at_0_05": {
+        "thr": 0.05,
+        "tp": 51,
+        "fp": 25,
+        "fn": 5,
+        "tn": 79,
+        "precision": 0.6711,
+        "recall": 0.9107,
+        "f1": 0.7727,
+        "accuracy": 0.8125,
+        "errors": 30
+      }
+    }
+  },
+  "mcnemar_setfit_vs_zoo_at_0_05": {
+    "pure_tfidf_svd": {
+      "b_setfit_only_correct": 31,
+      "c_other_only_correct": 3,
+      "p_exact": 1e-06,
+      "delta_f1_setfit_minus_other": 0.157,
+      "p_holm_9": 5e-06
+    },
+    "tfidf_feat": {
+      "b_setfit_only_correct": 15,
+      "c_other_only_correct": 4,
+      "p_exact": 0.019211,
+      "delta_f1_setfit_minus_other": 0.076,
+      "p_holm_9": 0.038422
+    },
+    "cv_score": {
+      "b_setfit_only_correct": 61,
+      "c_other_only_correct": 3,
+      "p_exact": 0.0,
+      "delta_f1_setfit_minus_other": 0.2749,
+      "p_holm_9": 0.0
+    },
+    "all_feat_logreg": {
+      "b_setfit_only_correct": 8,
+      "c_other_only_correct": 0,
+      "p_exact": 0.007812,
+      "delta_f1_setfit_minus_other": 0.063,
+      "p_holm_9": 0.03125
+    },
+    "char_ngram_svm": {
+      "b_setfit_only_correct": 22,
+      "c_other_only_correct": 2,
+      "p_exact": 3.6e-05,
+      "delta_f1_setfit_minus_other": 0.1208,
+      "p_holm_9": 0.000215
+    },
+    "gbdt_feat": {
+      "b_setfit_only_correct": 40,
+      "c_other_only_correct": 5,
+      "p_exact": 0.0,
+      "delta_f1_setfit_minus_other": 0.1885,
+      "p_holm_9": 1e-06
+    },
+    "stack_logreg": {
+      "b_setfit_only_correct": 8,
+      "c_other_only_correct": 2,
+      "p_exact": 0.109375,
+      "delta_f1_setfit_minus_other": 0.0467,
+      "p_holm_9": 0.109375
+    },
+    "stack_convex": {
+      "b_setfit_only_correct": 8,
+      "c_other_only_correct": 0,
+      "p_exact": 0.007812,
+      "delta_f1_setfit_minus_other": 0.06,
+      "p_holm_9": 0.03125
+    },
+    "moe_gating": {
+      "b_setfit_only_correct": 15,
+      "c_other_only_correct": 0,
+      "p_exact": 6.1e-05,
+      "delta_f1_setfit_minus_other": 0.1033,
+      "p_holm_9": 0.000305
+    }
+  },
+  "note_missing_air_per_row": "deepset/gbert-base (3 seeds) and dense_multilingual_logreg (e5-small) did not save per-row probabilities in Air run 50902950439; per-row dumps are now enabled for EXP-042 Air CI."
+}

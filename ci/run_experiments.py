@@ -319,7 +319,10 @@ RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "reran
               "hypothesis_queue": "hypothesis_queue/summary.json", "exp033_stacking": "exp033_stacking/exp033_stacking.json",
               "exp041_air_suite": "exp041/air_results.json", "exp041_air_missing_arms": "exp041/air_missing_arms_results.json",
               "exp041_air_setfit": "exp041/air_setfit_results.json", "exp041_air_lightgbm": "exp041/air_lightgbm_results.json",
-              "exp041_air_catboost": "exp041/air_catboost_results.json"}
+              "exp041_air_catboost": "exp041/air_catboost_results.json",
+              "exp042_v3_zoo_dense": "exp042/v3_zoo_dense_results.json",
+              "exp042_v3_setfit": "exp042/v3_setfit_results.json",
+              "exp042_v3_transformer": "exp042/v3_transformer_results.json"}
 
 
 def runner_request(root=ROOT):
@@ -400,6 +403,33 @@ def runner_steps(py, out: Path, T, req, dense):
             smd = d_hq / "summary.md"
             if smd.is_file():
                 print(smd.read_text(encoding="utf-8"), flush=True)
+        elif s == "exp042_v3_zoo_dense":
+            d_e42 = d / "exp042"
+            rec = run("runner_exp[exp042_v3_zoo_dense]",
+                      [py, "eval/exp041_air_suite.py", "--out", str(d_e42), "--out-file", "v3_zoo_dense_results.json",
+                       "--train-path", "datasets/de_jobs/split_v3_train.jsonl",
+                       "--arms", "zoo,dense,lightgbm,catboost", "--device", "cpu"],
+                      min(max(T, 1800), 3600),
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
+        elif s == "exp042_v3_setfit":
+            d_e42 = d / "exp042"
+            rec = run("runner_exp[exp042_v3_setfit]",
+                      [py, "eval/exp041_air_suite.py", "--out", str(d_e42), "--out-file", "v3_setfit_results.json",
+                       "--train-path", "datasets/de_jobs/split_v3_train.jsonl",
+                       "--arms", "setfit", "--setfit-iterations", "2", "--device", "cpu"],
+                      min(max(T, 3600), 5400),
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
+        elif s == "exp042_v3_transformer":
+            d_e42 = d / "exp042"
+            rec = run("runner_exp[exp042_v3_transformer]",
+                      [py, "eval/exp041_air_suite.py", "--out", str(d_e42), "--out-file", "v3_transformer_results.json",
+                       "--train-path", "datasets/de_jobs/split_v3_train.jsonl",
+                       "--arms", "transformer", "--transformer-seeds", "42", "--transformer-epochs", "2", "--device", "cpu"],
+                      min(max(T, 3600), 5400),
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
         elif s in ("exp041_air_setfit", "exp041_air_lightgbm", "exp041_air_catboost"):
             # EXP-041 isolated single-arm Air CI step so one native crash cannot kill the other arms.
             arm = s.removeprefix("exp041_air_")

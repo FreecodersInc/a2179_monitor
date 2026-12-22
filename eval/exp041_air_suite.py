@@ -46,8 +46,8 @@ def _has_pkg(name: str) -> tuple[bool, str]:
         return False, f"unavailable: {exc}"
 
 
-def _load_split():
-    tr = E41._load_jsonl(TRAIN_PATH)
+def _load_split(train_path: Path = TRAIN_PATH):
+    tr = E41._load_jsonl(train_path)
     te = E41._load_jsonl(TEST_PATH)
     y_tr = np.array([int(r["label"]) for r in tr], dtype=np.int64)
     y_te = np.array([int(r["label"]) for r in te], dtype=np.int64)
@@ -238,7 +238,7 @@ def run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_group
 # ---------------------------------------------------------------------------
 # 2. Dense multilingual sentence-transformers + LogReg & 3. SetFit
 # ---------------------------------------------------------------------------
-def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: str = "cpu", run_dense: bool = True, run_setfit: bool = True) -> dict:
+def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: str = "cpu", run_dense: bool = True, run_setfit: bool = True, setfit_iterations: int = 8) -> dict:
     ok_st, ver_st = _has_pkg("sentence_transformers")
     if not ok_st:
         return {"status": "skipped", "reason": f"sentence_transformers={ver_st}", "models": {}}
@@ -280,11 +280,17 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
         best_c, best_m = max(((c, E35.eval_metrics(y_tr, sc)) for c, sc in oof_by_c.items()), key=lambda x: x[1]["best_f1"])
         w_f, b_f = E33.fit_l2_logreg(E_tr, y_tr, l2=1.0 / best_c)
         te_p = E33.predict_l2_logreg(E_te, w_f, b_f)
+        d_thr = float(best_m["thr"])
         models_out["dense_multilingual_logreg"] = {
             "embedder": chosen_model,
             "best_C": best_c,
             "cv_5fold": best_m,
-            "unseen_test": E40._eval_frozen_test(y_te, te_p, float(best_m["thr"]), n_boot=2000),
+            "unseen_test": E40._eval_frozen_test(y_te, te_p, d_thr, n_boot=2000),
+            "unseen_test_per_row": {
+                "frozen_thr": d_thr,
+                "pred": [int(v >= d_thr) for v in te_p],
+                "prob": [round(float(v), 6) for v in te_p],
+            },
         }
         test_probs_out["dense_multilingual_logreg"] = te_p
 
@@ -301,7 +307,7 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
 
             sf_model = SetFitModel.from_pretrained(chosen_model)
             train_ds = Dataset.from_dict({"text": tr_texts, "label": y_tr.tolist()})
-            args = TrainingArguments(batch_size=16, num_epochs=1, num_iterations=8, seed=SEED)
+            args = TrainingArguments(batch_size=16, num_epochs=1, num_iterations=setfit_iterations, seed=SEED)
             trainer = Trainer(model=sf_model, args=args, train_dataset=train_ds)
             trainer.train()
             sf_tr_p = np.asarray(sf_model.predict_proba(tr_texts), dtype=np.float64)[:, 1]
@@ -400,7 +406,7 @@ def run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups, run_lightgbm: b
 # ---------------------------------------------------------------------------
 # 5. Transformer Fine-Tune (gbert / xlm-roberta, 3 seeds [42, 43, 44])
 # ---------------------------------------------------------------------------
-def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cpu") -> dict:
+def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cpu", seeds: list[int] | None = None, epochs: int = 3) -> dict:
     ok_t, ver_t = _has_pkg("torch")
     ok_hf, ver_hf = _has_pkg("transformers")
     if not (ok_t and ok_hf):
@@ -427,7 +433,7 @@ def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cp
     enc_tr = tok(tr_texts, padding=True, truncation=True, max_length=128, return_tensors="pt")
     enc_te = tok(te_texts, padding=True, truncation=True, max_length=128, return_tensors="pt")
 
-    seeds = [42, 43, 44]
+    seeds = list(seeds) if seeds else [42, 43, 44]
     per_seed = []
     probs_sum = np.zeros(len(y_te), dtype=np.float64)
     for sd in seeds:
@@ -438,7 +444,7 @@ def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cp
         dl = DataLoader(ds, batch_size=16, shuffle=True)
         opt = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=0.01)
         model.train()
-        for _ in range(3):
+        for _ in range(epochs):
             for ids, mask, yb in dl:
                 opt.zero_grad()
                 out = model(input_ids=ids.to(device), attention_mask=mask.to(device), labels=yb.to(device))
@@ -449,7 +455,7 @@ def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cp
             logits = model(input_ids=enc_te["input_ids"].to(device), attention_mask=enc_te["attention_mask"].to(device)).logits
             p_te = torch.softmax(logits, dim=-1)[:, 1].cpu().numpy()
         ev = E40._eval_frozen_test(y_te, p_te, 0.5, n_boot=2000)
-        per_seed.append({"seed": sd, **ev})
+        per_seed.append({"seed": sd, **ev, "unseen_test_per_row": {"frozen_thr": 0.5, "pred": [int(v >= 0.5) for v in p_te], "prob": [round(float(v), 6) for v in p_te]}})
         probs_sum += p_te / len(seeds)
 
     f1s = [r["f1"] for r in per_seed]
@@ -461,6 +467,7 @@ def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cp
         "f1_std": round(float(np.std(f1s)), 4),
         "f1_spread": round(float(max(f1s) - min(f1s)), 4),
         "per_seed": per_seed,
+        "mean_per_row": {"prob": [round(float(v), 6) for v in probs_sum]},
         "_test_probs": {"transformer_mean": probs_sum},
     }
 
@@ -472,21 +479,29 @@ def main(argv=None) -> int:
     ap.add_argument("--out-file", default="air_results.json")
     ap.add_argument("--arms", default="all", help="all or comma-separated subset: zoo,graphs,dense,setfit,lightgbm,catboost,transformer")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--train-path", default=str(TRAIN_PATH))
+    ap.add_argument("--setfit-iterations", type=int, default=8)
+    ap.add_argument("--transformer-seeds", default="42,43,44")
+    ap.add_argument("--transformer-epochs", type=int, default=3)
     args = ap.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    tr_path = Path(args.train_path)
+    if not tr_path.is_absolute():
+        tr_path = ROOT / tr_path
+    tr_seeds = [int(x.strip()) for x in args.transformer_seeds.split(",") if x.strip()]
 
     arms = {"zoo", "graphs", "dense", "setfit", "lightgbm", "catboost", "transformer"} if args.arms.strip() == "all" else {a.strip().lower() for a in args.arms.split(",") if a.strip()}
     t0 = time.time()
-    tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups = _load_split()
+    tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups = _load_split(tr_path)
 
     zoo_res = {"status": "not_requested"}
     if "zoo" in arms:
-        zoo_res = E41.run(write_report=False)
+        zoo_res = E41.run(write_report=False, train_path=tr_path, per_row_out=out_dir / "zoo_per_row.json")
         (out_dir / "zoo_results.json").write_text(json.dumps(zoo_res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     g_res = run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device) if "graphs" in arms else {"status": "not_requested", "models": {}}
-    d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device, run_dense=("dense" in arms), run_setfit=("setfit" in arms)) if ("dense" in arms or "setfit" in arms) else {"status": "not_requested", "models": {}}
+    d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device, run_dense=("dense" in arms), run_setfit=("setfit" in arms), setfit_iterations=args.setfit_iterations) if ("dense" in arms or "setfit" in arms) else {"status": "not_requested", "models": {}}
     b_res = (
         run_boosting_family(
             tr_rows, te_rows, y_tr, y_te, tr_groups,
@@ -496,7 +511,7 @@ def main(argv=None) -> int:
         if ("lightgbm" in arms or "catboost" in arms)
         else {"status": "not_requested", "models": {}}
     )
-    t_res = run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str=args.device) if "transformer" in arms else {"status": "not_requested"}
+    t_res = run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str=args.device, seeds=tr_seeds, epochs=args.transformer_epochs) if "transformer" in arms else {"status": "not_requested"}
 
     all_probs: dict[str, np.ndarray] = {}
     all_f1: dict[str, float] = {}

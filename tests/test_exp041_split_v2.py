@@ -105,13 +105,16 @@ class TestExp041SplitV2(unittest.TestCase):
             "exp041_air_setfit",
             "exp041_air_lightgbm",
             "exp041_air_catboost",
+            "exp042_v3_zoo_dense",
+            "exp042_v3_setfit",
+            "exp042_v3_transformer",
         ):
             self.assertIn(step, RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp041-setfit-per-row-2026-12-22")
-        self.assertEqual(req["steps"], ["exp041_air_setfit"])
+        self.assertEqual(req["id"], "exp042-split-v3-leaders-thr005-2026-12-22")
+        self.assertEqual(req["steps"], ["exp042_v3_zoo_dense", "exp042_v3_setfit", "exp042_v3_transformer"])
         air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
-        self.assertIn("E41.run(write_report=False)", air_src)
+        self.assertIn("E41.run(write_report=False", air_src)
         self.assertIn('"model_zoo_9"', air_src)
         self.assertIn("--arms", air_src)
         self.assertIn("--out-file", air_src)
@@ -120,6 +123,24 @@ class TestExp041SplitV2(unittest.TestCase):
         self.assertIn("run_lightgbm", air_src)
         self.assertIn("run_catboost", air_src)
 
+
+    def test_split_v3_train_zero_overlap_and_thr005_report(self):
+        import re
+        def norm(s):
+            return re.sub(r"\s+", " ", (s or "").strip().lower())
+        v3 = [json.loads(l) for l in (ROOT / "datasets/de_jobs/split_v3_train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        te = [json.loads(l) for l in (ROOT / "datasets/de_jobs/split_v2_unseen_test.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.assertEqual(len(v3), 4172)
+        self.assertEqual(len(te), 160)
+        v3_urls = {r["url"].strip() for r in v3 if r.get("url")}
+        te_urls = {r["url"].strip() for r in te if r.get("url")}
+        self.assertEqual(len(v3_urls & te_urls), 0)
+        v3_g = {(norm(r.get("company", "")), norm(r.get("title", ""))) for r in v3}
+        te_g = {(norm(r.get("company", "")), norm(r.get("title", ""))) for r in te}
+        self.assertEqual(len(v3_g & te_g), 0)
+        thr_rep = json.loads((ROOT / "reports/exp041/thr005_comparison.json").read_text(encoding="utf-8"))
+        self.assertEqual(thr_rep["threshold"], 0.05)
+        self.assertEqual(thr_rep["ranking_at_0_05"][0], "setfit_multilingual")
 
 if __name__ == "__main__":
     unittest.main()

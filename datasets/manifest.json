@@ -196,6 +196,27 @@
       "rows": 10,
       "positives": null,
       "sha256": "367f4e8ec2f85f3fd56d2c7895de1b0ba2e0e6526bd3e6a64a112c455fa2736c"
+    },
+    {
+      "target": "de_jobs",
+      "role": "split_v3_new_labeled",
+      "path": "datasets/de_jobs/split_v3_new_labeled.jsonl",
+      "aliases": [],
+      "label_version": "EXP-042",
+      "notes": "All remaining clean deduplicated unlabeled vacancies (3593 rows: 1055 positives, 2538 negatives) blind-labeled under docs/labeling_rules_2026-12-21.md; 0 URL and 0 (company,title) overlap with frozen split_v2_unseen_test.",
+      "rows": 3593,
+      "positives": 1055,
+      "sha256": "96bf047c07cc2e9258e85990fd8dbdb1943ae0089a7556c2e1395faffe247c71"
+    },
+    {
+      "target": "de_jobs",
+      "role": "split_v3_train",
+      "path": "datasets/de_jobs/split_v3_train.jsonl",
+      "aliases": [],
+      "notes": "Expanded deduplicated train set (4172 rows: 1337 positives) = split_v2_train (579) + split_v3_new_labeled (3593); 0 URL and 0 (company,title) overlap with frozen split_v2_unseen_test (160 rows).",
+      "rows": 4172,
+      "positives": 1337,
+      "sha256": "d63a46dd1e672b6fc5ac3cfa5ca50b74138aafb2d80b3b685917fe287214f068"
     }
   ],
   "dense_scores": {
