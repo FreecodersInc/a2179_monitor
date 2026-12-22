@@ -108,11 +108,13 @@ class TestExp041SplitV2(unittest.TestCase):
             "exp042_v3_zoo_dense",
             "exp042_v3_setfit",
             "exp042_v3_transformer",
+            "exp043_v4_zoo_dense",
+            "exp043_v4_setfit_export",
         ):
             self.assertIn(step, RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp042-split-v3-leaders-thr005-2026-12-22")
-        self.assertEqual(req["steps"], ["exp042_v3_zoo_dense", "exp042_v3_setfit", "exp042_v3_transformer"])
+        self.assertEqual(req["id"], "exp043-v4-500test-setfit-export-2026-12-22")
+        self.assertEqual(req["steps"], ["exp043_v4_zoo_dense", "exp043_v4_setfit_export"])
         air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
         self.assertIn("E41.run(write_report=False", air_src)
         self.assertIn('"model_zoo_9"', air_src)
@@ -141,6 +143,19 @@ class TestExp041SplitV2(unittest.TestCase):
         thr_rep = json.loads((ROOT / "reports/exp041/thr005_comparison.json").read_text(encoding="utf-8"))
         self.assertEqual(thr_rep["threshold"], 0.05)
         self.assertEqual(thr_rep["ranking_at_0_05"][0], "setfit_multilingual")
+
+    def test_split_v4_500_zero_overlap(self):
+        import re
+        def norm(s):
+            return re.sub(r"\s+", " ", (s or "").strip().lower())
+        tr = [json.loads(l) for l in (ROOT / "datasets/de_jobs/split_v4_train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        te = [json.loads(l) for l in (ROOT / "datasets/de_jobs/split_v4_unseen_test.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.assertEqual(len(te), 500)
+        self.assertGreaterEqual(len(tr), 3800)
+        self.assertEqual(len({r["url"].strip() for r in tr} & {r["url"].strip() for r in te}), 0)
+        self.assertEqual(len({(norm(r.get("company","")), norm(r.get("title",""))) for r in tr} & {(norm(r.get("company","")), norm(r.get("title",""))) for r in te}), 0)
+        self.assertEqual(len({norm(r.get("title","")) for r in tr} & {norm(r.get("title","")) for r in te}), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

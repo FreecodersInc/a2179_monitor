@@ -360,11 +360,12 @@ def uniqueness_cross(y: np.ndarray, test_probs: dict[str, np.ndarray], test_pred
 # ---------------------------------------------------------------------------
 # Main Nested CV Pipeline
 # ---------------------------------------------------------------------------
-def run(write_report: bool = True, train_path: Path | None = None, per_row_out: Path | None = None) -> dict:
+def run(write_report: bool = True, train_path: Path | None = None, per_row_out: Path | None = None, test_path: Path | None = None) -> dict:
     t0 = time.time()
     tr_path = Path(train_path) if train_path is not None else TRAIN_PATH
+    te_path = Path(test_path) if test_path is not None else TEST_PATH
     train_rows = _load_jsonl(tr_path)
-    test_rows = _load_jsonl(TEST_PATH)
+    test_rows = _load_jsonl(te_path)
 
     tg = load_target("de_jobs")
     stack = CVD.stack_terms(json.loads((ROOT / "targets/de_jobs.json").read_text(encoding="utf-8")).get("skills", {}))
@@ -805,7 +806,7 @@ def run(write_report: bool = True, train_path: Path | None = None, per_row_out: 
             "train_positives": int(y_tr.sum()),
             "train_negatives": int(len(y_tr) - y_tr.sum()),
             "train_pos_rate": round(float(y_tr.mean()), 4),
-            "test_path": str(TEST_PATH.relative_to(ROOT)),
+            "test_path": str(te_path.relative_to(ROOT)) if te_path.is_relative_to(ROOT) else str(te_path),
             "test_rows": len(test_rows),
             "test_positives": int(y_te.sum()),
             "test_negatives": int(len(y_te) - y_te.sum()),
@@ -851,7 +852,7 @@ def run(write_report: bool = True, train_path: Path | None = None, per_row_out: 
     per_row = {
         "experiment": "EXP-041",
         "train_path": str(tr_path.relative_to(ROOT)) if tr_path.is_relative_to(ROOT) else str(tr_path),
-        "test_path": str(TEST_PATH.relative_to(ROOT)),
+        "test_path": str(te_path.relative_to(ROOT)) if te_path.is_relative_to(ROOT) else str(te_path),
         "ids": [str(r.get("id", i)) for i, r in enumerate(test_rows)],
         "y": [int(v) for v in y_te],
         "models": {

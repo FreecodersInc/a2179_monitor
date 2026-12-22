@@ -95,5 +95,36 @@ class Rerank(unittest.TestCase):
         self.assertEqual((JM.RERANK_MODEL, JM.RERANK_QUERY, JM.RERANK_FILES), (RJ.MODEL, RJ.QUERY, RJ.FILES))
 
 
+
+class SetFitMode(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def test_setfit_present_scores_filters_by_saved_threshold_and_formats_message(self):
+        al = FakeAlerter()
+        fake_sf = lambda js: [0.95 if "Data" in j.title else (0.82 if "MLOps" in j.title else 0.04) for j in js]  # noqa: E731
+        r = JM.run_jobs({"setfit_threshold": 0.725}, self.d, al, dry_run=True,
+                        collect=lambda: (jobs(), []), setfit=fake_sf)
+        self.assertIn("setfit", r["scorer"])
+        picked_titles = [j.title for j, _ in r["picked"]]
+        self.assertEqual(picked_titles, ["Senior Data Engineer", "Staff MLOps Platform Engineer"])
+        self.assertIn("SetFit 0.950 (порог 0.725)", al.sent[0])
+
+    def test_setfit_absent_falls_back_to_cv_score(self):
+        missing = self.d / "nonexistent_setfit_model"
+        fn, thr, note = JM.load_setfit_scorer(model_dir=missing)
+        self.assertIsNone(fn)
+        self.assertEqual(thr, JM.DEFAULT_SETFIT_THR)
+        self.assertIn("absent", note)
+        al = FakeAlerter()
+        r = JM.run_jobs({"setfit_model_dir": str(missing)}, self.d, al, dry_run=True,
+                        collect=lambda: (jobs(), []))
+        self.assertEqual(r["scorer"], "cv_score+feat")
+        self.assertTrue(all("setfit" not in s for _, s in r["ranked"]))
+
+
 if __name__ == "__main__":
     unittest.main()

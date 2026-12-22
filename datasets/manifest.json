@@ -217,6 +217,26 @@
       "rows": 4172,
       "positives": 1337,
       "sha256": "d63a46dd1e672b6fc5ac3cfa5ca50b74138aafb2d80b3b685917fe287214f068"
+    },
+    {
+      "target": "de_jobs",
+      "role": "split_v4_train",
+      "path": "datasets/de_jobs/split_v4_train.jsonl",
+      "aliases": [],
+      "notes": "Zero-leakage train split (3819 rows: 1233 positives) = split_v2_train (579) + remaining split_v3_new_labeled (3240); 0 URL, 0 (company,title), and 0 normalized-title overlap with frozen split_v4_unseen_test (500 rows).",
+      "rows": 3819,
+      "positives": 1233,
+      "sha256": "54b034d6f0d69551d79368bad7aec95a8f73863808f4cde7ef7498376c8c2e6e"
+    },
+    {
+      "target": "de_jobs",
+      "role": "split_v4_unseen_test",
+      "path": "datasets/de_jobs/split_v4_unseen_test.jsonl",
+      "aliases": [],
+      "notes": "Frozen 500-row unseen test split (500 rows: 156 positives, 344 negatives) = frozen split_v2_unseen_test (160) + 340 stratified unique-title rows carved from split_v3_new_labeled (seed=2026122243); 0 URL, 0 (company,title), and 0 normalized-title overlap with split_v4_train ({len(train_v4)} rows).",
+      "rows": 500,
+      "positives": 156,
+      "sha256": "8d7915932cbd79cc86b204c1f5adfcd0d2d4f8f4402ef837523417ec6426d266"
     }
   ],
   "dense_scores": {

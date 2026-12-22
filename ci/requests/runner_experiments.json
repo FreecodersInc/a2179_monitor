@@ -1,9 +1,8 @@
 {
- "id": "exp042-split-v3-leaders-thr005-2026-12-22",
- "why": "EXP-042: train zoo+dense+boosting, SetFit (iters=2), and gbert-base on expanded split_v3_train.jsonl (4172 rows, 0 URL & 0 group overlap with frozen 160-row split_v2_unseen_test.jsonl) with per-row probabilities for threshold 0.05 comparison",
+ "id": "exp043-v4-500test-setfit-export-2026-12-22",
+ "why": "EXP-043: train SetFit on split_v4_train (3819 rows), export model + metadata.json atomically to ~/.a2179_monitor/models/setfit_de_jobs/current on the Air runner for monitor.py live inference, and evaluate SetFit vs zoo+e5-small on frozen 500-row split_v4_unseen_test.jsonl",
  "steps": [
-  "exp042_v3_zoo_dense",
-  "exp042_v3_setfit",
-  "exp042_v3_transformer"
+  "exp043_v4_zoo_dense",
+  "exp043_v4_setfit_export"
  ]
 }
