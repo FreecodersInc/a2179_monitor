@@ -324,7 +324,10 @@ RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "reran
               "exp042_v3_setfit": "exp042/v3_setfit_results.json",
               "exp042_v3_transformer": "exp042/v3_transformer_results.json",
               "exp043_v4_zoo_dense": "exp043/v4_zoo_dense_results.json",
-              "exp043_v4_setfit_export": "exp043/v4_setfit_results.json"}
+              "exp043_v4_setfit_export": "exp043/v4_setfit_results.json",
+              "exp044_biencoders": "exp044/biencoders_results.json",
+              "exp044_crossencoders": "exp044/crossencoders_results.json",
+              "exp044_zeroshot_nli": "exp044/zeroshot_nli_results.json"}
 
 
 def runner_request(root=ROOT):
@@ -405,6 +408,15 @@ def runner_steps(py, out: Path, T, req, dense):
             smd = d_hq / "summary.md"
             if smd.is_file():
                 print(smd.read_text(encoding="utf-8"), flush=True)
+        elif s in ("exp044_biencoders", "exp044_crossencoders", "exp044_zeroshot_nli"):
+            fam = s.removeprefix("exp044_")
+            d_e44 = d / "exp044"
+            rec = run(f"runner_exp[{s}]",
+                      [py, "eval/exp044_clean_cv_agnostic_zoo.py", "--out", str(d_e44),
+                       "--out-file", f"{fam}_results.json", "--family", fam, "--device", "cpu"],
+                      min(max(T, 1800), 3600),
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
         elif s == "exp043_v4_zoo_dense":
             d_e43 = d / "exp043"
             rec = run("runner_exp[exp043_v4_zoo_dense]",
