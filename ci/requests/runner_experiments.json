@@ -1,8 +1,9 @@
 {
- "id": "exp043-v4-500test-setfit-export-2026-12-22",
- "why": "EXP-043: train SetFit on split_v4_train (3819 rows), export model + metadata.json atomically to ~/.a2179_monitor/models/setfit_de_jobs/current on the Air runner for monitor.py live inference, and evaluate SetFit vs zoo+e5-small on frozen 500-row split_v4_unseen_test.jsonl",
+ "id": "exp044-clean-cv-agnostic-zoo-2026-12-22",
+ "why": "EXP-044: evaluate clean off-the-shelf CV-agnostic models (4 bi-encoders, 3 cross-encoders, 1 multilingual zero-shot NLI) with ZERO fine-tuning on Leonid's labels against cv/master_cv.md on the frozen 500-row split_v4_unseen_test.jsonl",
  "steps": [
-  "exp043_v4_zoo_dense",
-  "exp043_v4_setfit_export"
+  "exp044_biencoders",
+  "exp044_crossencoders",
+  "exp044_zeroshot_nli"
  ]
 }

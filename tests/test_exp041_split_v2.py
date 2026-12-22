@@ -110,11 +110,14 @@ class TestExp041SplitV2(unittest.TestCase):
             "exp042_v3_transformer",
             "exp043_v4_zoo_dense",
             "exp043_v4_setfit_export",
+            "exp044_biencoders",
+            "exp044_crossencoders",
+            "exp044_zeroshot_nli",
         ):
             self.assertIn(step, RE.RUNNER_OUT)
         req = json.loads((ROOT / "ci/requests/runner_experiments.json").read_text(encoding="utf-8"))
-        self.assertEqual(req["id"], "exp043-v4-500test-setfit-export-2026-12-22")
-        self.assertEqual(req["steps"], ["exp043_v4_zoo_dense", "exp043_v4_setfit_export"])
+        self.assertEqual(req["id"], "exp044-clean-cv-agnostic-zoo-2026-12-22")
+        self.assertEqual(req["steps"], ["exp044_biencoders", "exp044_crossencoders", "exp044_zeroshot_nli"])
         air_src = (ROOT / "eval/exp041_air_suite.py").read_text(encoding="utf-8")
         self.assertIn("E41.run(write_report=False", air_src)
         self.assertIn('"model_zoo_9"', air_src)
