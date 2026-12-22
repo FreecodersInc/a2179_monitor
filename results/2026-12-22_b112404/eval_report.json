@@ -1,0 +1,702 @@
+{
+  "target": "a2179_screen",
+  "dataset": {
+    "n": 430,
+    "positives": 48,
+    "negatives": 382,
+    "by_source": {
+      "kp_live_2026-11-19": 26,
+      "shop_live_2026-11-19": 12,
+      "synthetic": 59,
+      "kp_dryrun_2026-11-19": 2,
+      "real": 331
+    },
+    "by_lang": {
+      "sr": 407,
+      "en": 10,
+      "ru": 9,
+      "sr_cyr": 4
+    },
+    "by_kind": {
+      "donor": 10,
+      "whole_laptop": 3,
+      "service": 4,
+      "other_part": 39,
+      "display": 16,
+      "accessory": 12,
+      "lid": 15,
+      "a2337": 5,
+      "a1932_display": 3,
+      "other_model": 307,
+      "giveaway": 2,
+      "broken_screen_laptop": 2,
+      "wanted": 2,
+      "panel": 2,
+      "other": 8
+    }
+  },
+  "modes": {
+    "regex": {
+      "precision": 0.9388,
+      "recall": 0.9583,
+      "f1": 0.9485,
+      "tp": 46,
+      "fp": 3,
+      "fn": 2,
+      "tn": 379
+    },
+    "tfidf": {
+      "precision": 0.4103,
+      "recall": 1.0,
+      "f1": 0.5818,
+      "tp": 48,
+      "fp": 69,
+      "fn": 0,
+      "tn": 313,
+      "thresholds": {
+        "pos": 0.2,
+        "margin": 0.02
+      },
+      "ms_per_item": 0.59,
+      "twofold": {
+        "precision": 0.4327,
+        "recall": 0.9375,
+        "f1": 0.5921,
+        "tp": 45,
+        "fp": 59,
+        "fn": 3,
+        "tn": 323
+      }
+    },
+    "hybrid_tfidf": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8889,
+      "tp": 48,
+      "fp": 12,
+      "fn": 0,
+      "tn": 370,
+      "thresholds": {
+        "pos": 0.38,
+        "margin": 0.18
+      },
+      "ms_per_item": 0.59,
+      "twofold": {
+        "precision": 0.7966,
+        "recall": 0.9792,
+        "f1": 0.8785,
+        "tp": 47,
+        "fp": 12,
+        "fn": 1,
+        "tn": 370
+      }
+    }
+  },
+  "generated": "2026-12-21 18:00 PST",
+  "embedder": "skipped (--no-embed)",
+  "errors": {
+    "regex": [
+      [
+        62,
+        1,
+        "Prodajem LCD od Macbook Air 2020 (Intel i5), ispravan",
+        "model=weak; laptop_specs=i5"
+      ],
+      [
+        96,
+        0,
+        "MacBook Air A2179 ne pali, ekran razbijen",
+        "model=strong; donor=ne pali"
+      ],
+      [
+        107,
+        1,
+        "Macbook air 2019 komplet ekran",
+        "model=none; no A2179-compatible model"
+      ],
+      [
+        119,
+        0,
+        "MacBook Air M2 2022 DELOVI A2681 A1932",
+        "model=a1932; donor=delovi"
+      ],
+      [
+        120,
+        0,
+        "macbook air  pro orginalni delovi 2012-2020",
+        "model=weak; donor=delovi"
+      ]
+    ],
+    "tfidf": [
+      [
+        5,
+        0,
+        "Konektori MacBook Air a2179 (2020)",
+        0.251,
+        0.163
+      ],
+      [
+        7,
+        0,
+        "WiFi antene MacBook Air a2179 (2020)",
+        0.249,
+        0.161
+      ],
+      [
+        75,
+        0,
+        "MacBook Air 2020 i3 sa slomljenim ekranom, ostalo radi",
+        0.302,
+        0.159
+      ],
+      [
+        79,
+        0,
+        "Kaljeno staklo za ekran MacBook Air A2179",
+        0.27,
+        0.184
+      ],
+      [
+        88,
+        0,
+        "Tražim ekran za MacBook Air A2179",
+        0.37,
+        0.252
+      ],
+      [
+        90,
+        0,
+        "Kamera FaceTime HD za MacBook Air A2179",
+        0.212,
+        0.114
+      ],
+      [
+        92,
+        0,
+        "MacBook Air 13 2017 A1466 ekran",
+        0.291,
+        0.202
+      ],
+      [
+        93,
+        0,
+        "Šarke za ekran MacBook Air A2179",
+        0.399,
+        0.272
+      ],
+      [
+        94,
+        0,
+        "Lepak traka za LCD MacBook Air A2179",
+        0.282,
+        0.188
+      ],
+      [
+        96,
+        0,
+        "MacBook Air A2179 ne pali, ekran razbijen",
+        0.237,
+        0.156
+      ],
+      [
+        100,
+        0,
+        "Macbook AIR 13 Mid 2011 ispravan delovi",
+        0.61,
+        0.088
+      ],
+      [
+        101,
+        0,
+        "Macbook air 13 2012 A1466 komplet gornji deo sa ekranom",
+        0.587,
+        0.111
+      ],
+      [
+        102,
+        0,
+        "Macbook AIR A1278 2009 ispravan delovi",
+        0.57,
+        0.082
+      ],
+      [
+        103,
+        0,
+        "Macbook AIR 13 2021 za delove",
+        0.518,
+        0.158
+      ],
+      [
+        104,
+        0,
+        "MacBook Air A1237 za delove",
+        0.475,
+        0.125
+      ],
+      [
+        105,
+        0,
+        "Macbook air A1466 za delove",
+        0.469,
+        0.1
+      ],
+      [
+        106,
+        0,
+        "Apple Macbook Air 11\"  Mid 2012 A1465 displej LCD ekran",
+        0.467,
+        0.198
+      ],
+      [
+        108,
+        0,
+        "Macbook Air Mid 2012 - za delove",
+        0.444,
+        0.106
+      ],
+      [
+        109,
+        0,
+        "MacBook Air 13 Early 2014 ekran kompletan",
+        0.413,
+        0.166
+      ],
+      [
+        111,
+        0,
+        "Macbook AIR M5 - 16GB ram/ 1TB disk/ 15\" Retina ekran - NOVO",
+        0.324,
+        0.123
+      ],
+      [
+        127,
+        0,
+        "MacBook Air (13-inch, 2015) za delove",
+        0.376,
+        0.089
+      ],
+      [
+        128,
+        0,
+        "MacBook Air (13-inch, 2017) za delove",
+        0.376,
+        0.089
+      ],
+      [
+        129,
+        0,
+        "MacBook Air (11-inch, 2013) za delove",
+        0.375,
+        0.089
+      ],
+      [
+        132,
+        0,
+        "Zamenski LCD ekran za MacBook Air 10,1 Air 13\" NOVO",
+        0.367,
+        0.273
+      ],
+      [
+        133,
+        0,
+        "MacBook Air 13 Mid 2012God ekran/panel kompletan",
+        0.361,
+        0.15
+      ],
+      [
+        136,
+        0,
+        "MacBook Air A1304 pločica displej porta i audio",
+        0.354,
+        0.166
+      ],
+      [
+        137,
+        0,
+        "LCD panel za MacBook Air 15\" M2/M3/M4/M5",
+        0.352,
+        0.197
+      ],
+      [
+        139,
+        0,
+        "MacBook Air (13-inch, Mid 2012) za delove",
+        0.349,
+        0.083
+      ],
+      [
+        142,
+        0,
+        "Apple MacBook Air  11\" (Early 2015) za delove",
+        0.338,
+        0.08
+      ],
+      [
+        144,
+        0,
+        "Apple Macbook Air 13.3\" 2012 A1466 za delove",
+        0.331,
+        0.079
+      ],
+      [
+        145,
+        0,
+        "MacBook AIR M2 A2681 EMC 4074 #14 za delove",
+        0.327,
+        0.072
+      ],
+      [
+        147,
+        0,
+        "Apple Macbook Air A1304 EMC No 2334 za delove OCUVAN",
+        0.319,
+        0.08
+      ],
+      [
+        148,
+        0,
+        "Apple Macbook Air A1465 EMC2631 za delove",
+        0.317,
+        0.083
+      ],
+      [
+        150,
+        0,
+        "Ekran Komplet  za Macbook air  A1369  EMC2469",
+        0.317,
+        0.164
+      ],
+      [
+        151,
+        0,
+        "Apple Macbook Air A1466 EMC2559 za delove",
+        0.316,
+        0.067
+      ],
+      [
+        152,
+        0,
+        "MacBook Air 13” M3 2024 A3113 midnight EKRAN LCD",
+        0.315,
+        0.227
+      ],
+      [
+        153,
+        0,
+        "MacBook Air Core i5 1.7 11 (Mid-2012) ekran kompletan",
+        0.312,
+        0.127
+      ],
+      [
+        154,
+        0,
+        "MacBook Air 13 2013 delovi",
+        0.309,
+        0.122
+      ],
+      [
+        155,
+        0,
+        "Macbook Air 13 2017  delovi",
+        0.305,
+        0.12
+      ],
+      [
+        156,
+        0,
+        "MacBook Air 13 Mid 2012God ekran komplet sa kucistem",
+        0.304,
+        0.128
+      ],
+      [
+        160,
+        0,
+        "Ekran - LCD za Apple MacBook Air M3 13\" A3113 - zamenski HQ",
+        0.296,
+        0.214
+      ],
+      [
+        163,
+        0,
+        "Ekran - LCD za Apple MacBook Air M2 13\" A2681 - zamenski HQ",
+        0.292,
+        0.217
+      ],
+      [
+        164,
+        0,
+        "APPLE MacBook Air 13\" 2020 Retina mgn93mg/a",
+        0.29,
+        0.127
+      ],
+      [
+        165,
+        0,
+        "APPLE MacBook Air 13\" 2020 Retina mgna3mg/a",
+        0.29,
+        0.127
+      ],
+      [
+        166,
+        0,
+        "APPLE MacBook Air 13\" 2020 Retina mgne3mg/a",
+        0.29,
+        0.127
+      ],
+      [
+        167,
+        0,
+        "MacBook Pro - MacBook Air - Mac Mini - Neo - XDR Display",
+        0.29,
+        0.194
+      ],
+      [
+        171,
+        0,
+        "Macbook AIR 2014 2015 2017 ekran i delovi",
+        0.286,
+        0.162
+      ],
+      [
+        173,
+        0,
+        "MacBook Air 13 M2 za delove-rezervisan",
+        0.283,
+        0.129
+      ],
+      [
+        174,
+        0,
+        "MacBook Air A1466 delovi",
+        0.283,
+        0.112
+      ],
+      [
+        176,
+        0,
+        "Macbook Air 13 A1369 delovi",
+        0.279,
+        0.11
+      ],
+      [
+        179,
+        0,
+        "APPLE MacBook Air 13\" 2020 Retina mgn63mg/a Gray",
+        0.274,
+        0.161
+      ],
+      [
+        180,
+        0,
+        "Delovi za macbook air 13 2015 2017",
+        0.272,
+        0.106
+      ],
+      [
+        184,
+        0,
+        "APPLE MacBook Air 13\" 2020 Retina z1240006a Gray",
+        0.261,
+        0.153
+      ],
+      [
+        199,
+        0,
+        "Delovi za macbook air a1465 emc 2631",
+        0.233,
+        0.093
+      ],
+      [
+        200,
+        0,
+        "MacBook Air A1237 A1304 delovi",
+        0.233,
+        0.092
+      ],
+      [
+        203,
+        0,
+        "Delovi za Macbook air 2013 do 2017 godina",
+        0.225,
+        0.097
+      ],
+      [
+        204,
+        0,
+        "Ekran za Apple MacBook Air 13\" A1466 2017 (EMC 3178)",
+        0.223,
+        0.159
+      ],
+      [
+        206,
+        0,
+        "Delovi za apple  macbook air A1466 2017 K2",
+        0.22,
+        0.08
+      ],
+      [
+        207,
+        0,
+        "Delovi za macbook air 13 A1466 2012 do 2017 K1",
+        0.217,
+        0.094
+      ],
+      [
+        208,
+        0,
+        "MacBook Air 15” M5 ekran lcd midnight OEM SERVICE PACK",
+        0.217,
+        0.184
+      ],
+      [
+        209,
+        0,
+        "Delovi za Macbook air A1466 K2 od 2013 do 2017",
+        0.215,
+        0.093
+      ],
+      [
+        211,
+        0,
+        "Macbook Air A1369 EMC 2469 delovi",
+        0.214,
+        0.085
+      ],
+      [
+        212,
+        0,
+        "Delovi za Macbook air 13 A1466 2013 DO 2017 Kes 1",
+        0.21,
+        0.091
+      ],
+      [
+        214,
+        0,
+        "MacBook Air A1465 11\" (EMC 2558) delovi",
+        0.209,
+        0.083
+      ],
+      [
+        215,
+        0,
+        "Delovi za Macbook air 2012 11 A1465 EMC 2558",
+        0.208,
+        0.083
+      ],
+      [
+        219,
+        0,
+        "Apple Macbook Air 2013 i noviji delovi",
+        0.206,
+        0.104
+      ],
+      [
+        220,
+        0,
+        "Delovi za laptop macbook air od 13 do 2017  A1466",
+        0.206,
+        0.089
+      ],
+      [
+        221,
+        0,
+        "Delovi za Macbook air 11  A1370 EMC 2471 2011",
+        0.205,
+        0.075
+      ],
+      [
+        222,
+        0,
+        "Delovi za Macbook air 13  2013 do 2017 A1466 Kesa 2",
+        0.205,
+        0.088
+      ]
+    ],
+    "hybrid_tfidf": [
+      [
+        96,
+        0,
+        "MacBook Air A2179 ne pali, ekran razbijen",
+        0.237,
+        0.156
+      ],
+      [
+        100,
+        0,
+        "Macbook AIR 13 Mid 2011 ispravan delovi",
+        0.61,
+        0.088
+      ],
+      [
+        101,
+        0,
+        "Macbook air 13 2012 A1466 komplet gornji deo sa ekranom",
+        0.587,
+        0.111
+      ],
+      [
+        102,
+        0,
+        "Macbook AIR A1278 2009 ispravan delovi",
+        0.57,
+        0.082
+      ],
+      [
+        103,
+        0,
+        "Macbook AIR 13 2021 za delove",
+        0.518,
+        0.158
+      ],
+      [
+        104,
+        0,
+        "MacBook Air A1237 za delove",
+        0.475,
+        0.125
+      ],
+      [
+        105,
+        0,
+        "Macbook air A1466 za delove",
+        0.469,
+        0.1
+      ],
+      [
+        106,
+        0,
+        "Apple Macbook Air 11\"  Mid 2012 A1465 displej LCD ekran",
+        0.467,
+        0.198
+      ],
+      [
+        108,
+        0,
+        "Macbook Air Mid 2012 - za delove",
+        0.444,
+        0.106
+      ],
+      [
+        109,
+        0,
+        "MacBook Air 13 Early 2014 ekran kompletan",
+        0.413,
+        0.166
+      ],
+      [
+        119,
+        0,
+        "MacBook Air M2 2022 DELOVI A2681 A1932",
+        0.23,
+        0.255
+      ],
+      [
+        120,
+        0,
+        "macbook air  pro orginalni delovi 2012-2020",
+        0.185,
+        0.154
+      ]
+    ]
+  }
+}

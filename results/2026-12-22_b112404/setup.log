@@ -1,0 +1,9 @@
+requirements.txt unchanged, skip pip
+torch already in /Users/leonid/actions-runner/_work/a2179_monitor/.venv, A2179_CI_INSTALL_TORCH ignored
+installing setfit>=1.1.0,<2 into /Users/leonid/actions-runner/_work/a2179_monitor/.venv, once
+installing lightgbm>=4.5,<5 into /Users/leonid/actions-runner/_work/a2179_monitor/.venv, once
+installing catboost>=1.2.7,<2 into /Users/leonid/actions-runner/_work/a2179_monitor/.venv, once
+requirements-embed.txt unchanged, skip pip
+cache_model: 1 model(s), ~471 MB of weight files (tokenizers on top, already cached skipped)
+cache_model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 already cached in /Users/leonid/.cache/huggingface/hub/models--sentence-transformers--paraphrase-multilingual-MiniLM-L12-v2/snapshots/e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+Python 3.11.18
