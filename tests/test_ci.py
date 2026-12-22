@@ -105,7 +105,8 @@ class TestDense(unittest.TestCase):
             orig_run, orig_env = rx.run, rx.env_info
             rx.run, rx.env_info = fake_run, lambda py: (step("env_probe"), {"python": "3.14", "torch": None})
             try:
-                code = rx.main(["--out", d])
+                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off"}):
+                    code = rx.main(["--out", d])
             finally:
                 rx.run, rx.env_info = orig_run, orig_env
             names = [c[0] for c in calls]
@@ -131,7 +132,8 @@ class TestDense(unittest.TestCase):
             rx.env_info = lambda py: (step("env_probe"), {"torch": "2", "sentence_transformers": "3",
                                                          "cuda_available": True})
             try:
-                rx.main(["--out", d])
+                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off"}):
+                    rx.main(["--out", d])
             finally:
                 rx.run, rx.env_info = orig_run, orig_env
             names = [c[0] for c in calls]

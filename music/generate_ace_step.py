@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""ACE-Step v1.5 Diffusers inference script (CPU-safe for Intel macOS & Linux/GPU).
+
+Loads a JSON track specification (such as music/tot_kto_ostalsya.json), runs
+Hugging Face Diffusers AceStepPipeline (default: ACE-Music/acestep-v15-xl-turbo-diffusers),
+and writes 48 kHz stereo WAV + metadata JSON to a persistent local folder outside any
+git checkout (default: ~/.a2179_monitor/music/<track_id>/).
+
+Use --dry-run to validate the config and resolved parameters without loading PyTorch
+or downloading model weights.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import platform
+import shutil
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+DEFAULT_MODEL_ID = "ACE-Music/acestep-v15-xl-turbo-diffusers"
+DEFAULT_CONFIG = Path(__file__).resolve().parent / "tot_kto_ostalsya.json"
+
+
+def load_config(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Config must be a JSON object: {path}")
+    if not str(data.get("prompt", "")).strip():
+        raise ValueError(f"Config missing non-empty 'prompt': {path}")
+    return data
+
+
+def resolve_output_dir(raw: str | None, track_id: str) -> Path:
+    if raw:
+        return Path(os.path.expanduser(raw)).resolve()
+    return (Path.home() / ".a2179_monitor" / "music" / track_id).resolve()
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description="Generate a music track with ACE-Step v1.5 (Diffusers).")
+    ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Path to JSON track brief.")
+    ap.add_argument("--output-dir", type=str, default=None, help="Persistent output directory for WAV + metadata.")
+    ap.add_argument("--summary-json", type=Path, default=None, help="Optional path to write CI summary JSON.")
+    ap.add_argument("--model", type=str, default=None, help="Override Hugging Face model repo ID.")
+    ap.add_argument("--duration", type=float, default=None, help="Override audio duration in seconds.")
+    ap.add_argument("--steps", type=int, default=None, help="Override num_inference_steps (turbo default: 8).")
+    ap.add_argument("--seed", type=int, default=None, help="Override random seed.")
+    ap.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto", help="Execution device.")
+    ap.add_argument("--dtype", choices=["auto", "bfloat16", "float32"], default="auto", help="Weights dtype.")
+    ap.add_argument("--threads", type=int, default=None, help="CPU thread count for torch.")
+    ap.add_argument("--dry-run", action="store_true", help="Validate config and print resolved params only.")
+    return ap.parse_args(argv)
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _audio_stats(samples_2d: Any, sample_rate: int) -> dict[str, Any]:
+    import numpy as np
+
+    arr = np.asarray(samples_2d, dtype=np.float32)
+    if arr.ndim == 1:
+        channels = 1
+        num_samples = int(arr.shape[0])
+    else:
+        num_samples = int(arr.shape[0])
+        channels = int(arr.shape[1])
+    peak = float(np.max(np.abs(arr))) if arr.size else 0.0
+    rms = float(np.sqrt(np.mean(np.square(arr)))) if arr.size else 0.0
+    peak_dbfs = round(20.0 * math.log10(peak), 2) if peak > 1e-12 else -120.0
+    rms_dbfs = round(20.0 * math.log10(rms), 2) if rms > 1e-12 else -120.0
+    return {
+        "sample_rate": int(sample_rate),
+        "channels": channels,
+        "num_samples": num_samples,
+        "duration_s": round(num_samples / float(sample_rate), 3) if sample_rate else 0.0,
+        "peak_linear": round(peak, 6),
+        "peak_dbfs": peak_dbfs,
+        "rms_dbfs": rms_dbfs,
+    }
+
+
+def _pick_device(requested: str, torch_mod: Any) -> str:
+    if requested != "auto":
+        return requested
+    if torch_mod.cuda.is_available():
+        return "cuda"
+    mps = getattr(getattr(torch_mod, "backends", None), "mps", None)
+    if mps is not None and mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def _pick_dtype(requested: str, cfg_dtype: str, torch_mod: Any) -> tuple[str, Any]:
+    choice = cfg_dtype if requested == "auto" else requested
+    if choice == "float32":
+        return "float32", torch_mod.float32
+    # Default to bfloat16: cuts 4.17B XL Turbo RAM footprint in half (~8.4 GB vs ~16.7 GB).
+    return "bfloat16", torch_mod.bfloat16
+
+
+def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    cfg = load_config(args.config)
+
+    track_id = str(cfg.get("id") or args.config.stem)
+    model_id = str(args.model or cfg.get("model_id") or DEFAULT_MODEL_ID)
+    duration = float(args.duration if args.duration is not None else cfg.get("audio_duration", 45.0))
+    steps = int(args.steps if args.steps is not None else cfg.get("num_inference_steps", 8))
+    guidance_scale = float(cfg.get("guidance_scale", 1.0))
+    shift = float(cfg.get("shift", 3.0))
+    seed = int(args.seed if args.seed is not None else cfg.get("seed", 42))
+    out_dir = resolve_output_dir(args.output_dir, track_id)
+    out_filename = str(cfg.get("output_filename") or f"{track_id}_seed{seed}.wav")
+    out_wav = out_dir / out_filename
+
+    resolved = {
+        "track_id": track_id,
+        "title": cfg.get("title", track_id),
+        "model_id": model_id,
+        "config_path": str(args.config.resolve()),
+        "output_dir": str(out_dir),
+        "output_wav": str(out_wav),
+        "audio_duration_s": duration,
+        "num_inference_steps": steps,
+        "guidance_scale": guidance_scale,
+        "shift": shift,
+        "bpm": cfg.get("bpm"),
+        "keyscale": cfg.get("keyscale"),
+        "timesignature": cfg.get("timesignature"),
+        "vocal_language": cfg.get("vocal_language", "en"),
+        "seed": seed,
+        "device_requested": args.device,
+        "dtype_requested": args.dtype if args.dtype != "auto" else str(cfg.get("dtype", "bfloat16")),
+    }
+
+    if args.dry_run:
+        print(json.dumps({"dry_run": True, "resolved": resolved}, ensure_ascii=False, indent=2))
+        return 0
+
+    t_start = time.time()
+    import soundfile as sf
+    import torch
+    from diffusers import AceStepPipeline
+
+    device = _pick_device(args.device, torch)
+    if device == "cpu":
+        threads = args.threads or int(os.environ.get("OMP_NUM_THREADS") or max(1, (os.cpu_count() or 2)))
+        torch.set_num_threads(threads)
+    else:
+        threads = None
+
+    dtype_name, torch_dtype = _pick_dtype(args.dtype, str(cfg.get("dtype", "bfloat16")), torch)
+
+    print(
+        f"[ace-step] loading {model_id} on device={device} dtype={dtype_name} "
+        f"(torch={torch.__version__}, python={platform.python_version()}, arch={platform.machine()})",
+        flush=True,
+    )
+    t_load0 = time.time()
+    pipe = AceStepPipeline.from_pretrained(model_id, torch_dtype=torch_dtype)
+    pipe = pipe.to(device)
+    if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+        pipe.vae.enable_tiling()
+    load_s = round(time.time() - t_load0, 2)
+    print(f"[ace-step] model loaded in {load_s}s; generating {duration}s ({steps} steps, seed={seed})", flush=True)
+
+    call_kwargs: dict[str, Any] = {
+        "prompt": str(cfg["prompt"]),
+        "lyrics": str(cfg.get("lyrics", "[Instrumental]")),
+        "audio_duration": duration,
+        "vocal_language": str(cfg.get("vocal_language", "en")),
+        "num_inference_steps": steps,
+        "guidance_scale": guidance_scale,
+        "shift": shift,
+        "task_type": str(cfg.get("task_type", "text2music")),
+        "generator": torch.Generator(device=device).manual_seed(seed),
+    }
+    if cfg.get("bpm") is not None:
+        call_kwargs["bpm"] = int(cfg["bpm"])
+    if cfg.get("keyscale"):
+        call_kwargs["keyscale"] = str(cfg["keyscale"])
+    if cfg.get("timesignature"):
+        call_kwargs["timesignature"] = str(cfg["timesignature"])
+
+    t_gen0 = time.time()
+    fallback_note = None
+    try:
+        with torch.no_grad():
+            output = pipe(**call_kwargs)
+    except RuntimeError as exc:
+        if device == "cpu" and dtype_name == "bfloat16":
+            fallback_note = f"bfloat16 failed on CPU ({exc}); retried in float32"
+            print(f"[ace-step] {fallback_note}", flush=True)
+            dtype_name = "float32"
+            pipe = pipe.to(dtype=torch.float32)
+            call_kwargs["generator"] = torch.Generator(device=device).manual_seed(seed)
+            with torch.no_grad():
+                output = pipe(**call_kwargs)
+        else:
+            raise
+    gen_s = round(time.time() - t_gen0, 2)
+
+    audio_tensor = output.audios[0]
+    audio_np = audio_tensor.detach().cpu().float().numpy()
+    if audio_np.ndim == 2 and audio_np.shape[0] <= 2 and audio_np.shape[1] > audio_np.shape[0]:
+        audio_np = audio_np.T  # (channels, samples) -> (samples, channels)
+
+    sample_rate = int(getattr(pipe, "sample_rate", 48000))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out_wav), audio_np, sample_rate, subtype="PCM_16")
+    latest_wav = out_dir / "latest.wav"
+    if latest_wav != out_wav:
+        shutil.copy2(out_wav, latest_wav)
+
+    stats = _audio_stats(audio_np, sample_rate)
+    summary = {
+        "ok": True,
+        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "host": {
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "python": platform.python_version(),
+            "torch": torch.__version__,
+            "device": device,
+            "dtype": dtype_name,
+            "cpu_threads": threads,
+        },
+        "track": resolved,
+        "timing_s": {
+            "load": load_s,
+            "generate": gen_s,
+            "total": round(time.time() - t_start, 2),
+        },
+        "fallback": fallback_note,
+        "artifact": {
+            "path": str(out_wav),
+            "latest_path": str(latest_wav),
+            "size_bytes": out_wav.stat().st_size,
+            "sha256": _sha256(out_wav),
+            **stats,
+        },
+    }
+
+    _write_json(out_dir / "metadata.json", summary)
+    if args.summary_json:
+        _write_json(args.summary_json, summary)
+
+    print(
+        f"[ace-step] saved {out_wav} ({summary['artifact']['size_bytes']} bytes, "
+        f"{stats['duration_s']}s @ {sample_rate} Hz, peak {stats['peak_dbfs']} dBFS, "
+        f"gen={gen_s}s, total={summary['timing_s']['total']}s)",
+        flush=True,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
