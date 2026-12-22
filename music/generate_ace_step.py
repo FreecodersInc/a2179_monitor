@@ -91,6 +91,26 @@ def _audio_stats(samples_2d: Any, sample_rate: int) -> dict[str, Any]:
     }
 
 
+def _ensure_torch_compat(torch_mod: Any) -> None:
+    """Provide a no-op torch.xpu namespace on PyTorch <2.4 (e.g. Intel macOS torch==2.2.2)
+    so diffusers==0.38.0's torch_utils import-time backend tables succeed."""
+    if not hasattr(torch_mod, "xpu"):
+        import types
+
+        torch_mod.xpu = types.SimpleNamespace(
+            is_available=lambda: False,
+            empty_cache=lambda: None,
+            device_count=lambda: 0,
+            manual_seed=lambda _seed: None,
+            manual_seed_all=lambda _seed: None,
+            synchronize=lambda _device=None: None,
+            reset_peak_memory_stats=lambda _device=None: None,
+            max_memory_allocated=lambda _device=None: 0,
+            memory_allocated=lambda _device=None: 0,
+            current_device=lambda: 0,
+        )
+
+
 def _pick_device(requested: str, torch_mod: Any) -> str:
     if requested != "auto":
         return requested
@@ -157,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     t_start = time.time()
     import soundfile as sf
     import torch
+
+    _ensure_torch_compat(torch)
     from diffusers import AceStepPipeline
 
     device = _pick_device(args.device, torch)
