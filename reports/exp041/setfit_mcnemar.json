@@ -1,0 +1,28 @@
+{
+  "experiment": "EXP-041-setfit-mcnemar",
+  "test_path": "datasets/de_jobs/split_v2_unseen_test.jsonl",
+  "n": 160,
+  "air_run": "51028475181",
+  "air_commit": "1875a37",
+  "results_commit": "70adcda",
+  "setfit_frozen_thr": 0.05,
+  "test": "exact two-sided binomial McNemar, Holm over 2 comparisons",
+  "setfit_vs": {
+    "moe_gating": {
+      "b_setfit_only_correct": 6,
+      "c_other_only_correct": 4,
+      "p": 0.75390625,
+      "errors_setfit": 15,
+      "errors_other": 17,
+      "p_holm": 1.0
+    },
+    "all_feat_logreg": {
+      "b_setfit_only_correct": 9,
+      "c_other_only_correct": 7,
+      "p": 0.803619384765625,
+      "errors_setfit": 15,
+      "errors_other": 17,
+      "p_holm": 1.0
+    }
+  }
+}
