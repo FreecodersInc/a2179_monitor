@@ -850,6 +850,16 @@ def run(write_report: bool = True) -> dict:
     if write_report:
         REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
         REPORT_OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # Per-row frozen-threshold predictions on split_v2_unseen_test (for paired McNemar vs Air arms)
+        per_row = {
+            "experiment": "EXP-041-local-zoo-per-row",
+            "test_path": str(TEST_PATH.relative_to(ROOT)),
+            "ids": [str(r.get("id", i)) for i, r in enumerate(test_rows)],
+            "y": [int(v) for v in y_te],
+            "models": {k: {"frozen_thr": float(frozen_thrs[k]), "pred": [int(v) for v in test_preds[k]],
+                           "prob": [round(float(v), 6) for v in test_probs[k]]} for k in all_names},
+        }
+        (REPORT_OUT.parent / "zoo_per_row.json").write_text(json.dumps(per_row, ensure_ascii=False) + "\n", encoding="utf-8")
     return result
 
 
