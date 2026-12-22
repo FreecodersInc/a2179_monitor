@@ -1,0 +1,19 @@
+{
+  "case": "de_jobs",
+  "date": "2026-12-22",
+  "n": 3325,
+  "n_matches": 588,
+  "notes": [
+    "Remotive: 13 jobs (cache)",
+    "Remote OK: 100 jobs (cache)",
+    "Greenhouse: 2305 jobs (94 boards, 13572 openings, 2305 kept by the title prefilter)",
+    "Lever: 211 jobs (17 boards, 841 openings, 211 kept by the title prefilter)",
+    "Ashby: 743 jobs (51 boards, 3307 openings, 743 kept by the title prefilter)"
+  ],
+  "files": [
+    "matches.csv",
+    "matches.md",
+    "all.csv",
+    "all.md"
+  ]
+}
