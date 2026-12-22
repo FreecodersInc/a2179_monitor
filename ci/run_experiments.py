@@ -316,7 +316,10 @@ def liveness_step(py, out: Path, T, req):
 
 RUNNER_OUT = {"exp030": "exp030.json", "granularity": "granularity.json", "rerank_jobs": "rerank_jobs.json", "exp028": "exp028.json", "exp029": "exp029_h11.json",
               "gnn": "gnn_report.json", "gnn_de_jobs": "de_jobs/gnn_report.json",
-              "hypothesis_queue": "hypothesis_queue/summary.json", "exp033_stacking": "exp033_stacking/exp033_stacking.json", "exp041_air_suite": "exp041/air_results.json", "exp041_air_missing_arms": "exp041/air_missing_arms_results.json"}
+              "hypothesis_queue": "hypothesis_queue/summary.json", "exp033_stacking": "exp033_stacking/exp033_stacking.json",
+              "exp041_air_suite": "exp041/air_results.json", "exp041_air_missing_arms": "exp041/air_missing_arms_results.json",
+              "exp041_air_setfit": "exp041/air_setfit_results.json", "exp041_air_lightgbm": "exp041/air_lightgbm_results.json",
+              "exp041_air_catboost": "exp041/air_catboost_results.json"}
 
 
 def runner_request(root=ROOT):
@@ -397,6 +400,16 @@ def runner_steps(py, out: Path, T, req, dense):
             smd = d_hq / "summary.md"
             if smd.is_file():
                 print(smd.read_text(encoding="utf-8"), flush=True)
+        elif s in ("exp041_air_setfit", "exp041_air_lightgbm", "exp041_air_catboost"):
+            # EXP-041 isolated single-arm Air CI step so one native crash cannot kill the other arms.
+            arm = s.removeprefix("exp041_air_")
+            d_e41 = d / "exp041"
+            rec = run(f"runner_exp[{s}]",
+                      [py, "eval/exp041_air_suite.py", "--out", str(d_e41), "--out-file", f"air_{arm}_results.json",
+                       "--arms", arm, "--device", "cpu"],
+                      min(max(T, 1800), 3600),
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
         elif s == "exp041_air_missing_arms":
             # EXP-041 targeted rerun of ONLY the 3 skipped arms (SetFit, LightGBM, CatBoost) on split_v2.
             d_e41 = d / "exp041"
@@ -404,7 +417,8 @@ def runner_steps(py, out: Path, T, req, dense):
                       [py, "eval/exp041_air_suite.py", "--out", str(d_e41), "--out-file", "air_missing_arms_results.json",
                        "--arms", "setfit,lightgbm,catboost", "--device", "cpu"],
                       min(max(T, 1800), 3600),
-                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0"})
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
         elif s == "exp041_air_suite":
             # EXP-041 Air CI heavy suite on split_v2: PyG GNNs vs mlp_baseline, dense multilingual,
             # SetFit, LightGBM/CatBoost, and 3-seed transformer fine-tune (CPU, graceful per-family skips).
@@ -412,7 +426,8 @@ def runner_steps(py, out: Path, T, req, dense):
             rec = run("runner_exp[exp041_air_suite]",
                       [py, "eval/exp041_air_suite.py", "--out", str(d_e41), "--device", "cpu"],
                       min(max(T, 3600), 7200),
-                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0"})
+                      env={"CUDA_VISIBLE_DEVICES": "", "HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                           "PYTHONFAULTHANDLER": "1"})
         elif s == "exp033_stacking":
             # EXP-033 (H-53/H-54/H-55): error diversity, static OOF stacking, input-dependent MoE gating,
             # and cleanlab-style / consensus label-noise audit on A2179 + de_jobs (CPU, offline).

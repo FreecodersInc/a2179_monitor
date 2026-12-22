@@ -123,9 +123,10 @@ if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; step
   export A2179_CI_INSTALL_TORCH="${A2179_CI_INSTALL_TORCH:-cpu}" A2179_CI_INSTALL_PYG=1
 fi
 # A pending EXP-041 missing-arms request installs setfit, lightgbm, and catboost once into the runner venv.
-if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; steps = (runner_request() or {}).get("steps", []); sys.exit(0 if any(s in ("exp041_air_missing_arms", "exp041_air_suite") for s in steps) else 1)'; then
+if "$SYS_PY" -c 'from ci.run_experiments import runner_request; import sys; steps = (runner_request() or {}).get("steps", []); sys.exit(0 if any(s.startswith("exp041_air_") for s in steps) else 1)'; then
   export A2179_CI_INSTALL_TORCH="${A2179_CI_INSTALL_TORCH:-cpu}" A2179_CI_INSTALL_EXP041_EXTRAS=1
 fi
+export PYTHONFAULTHANDLER=1
 t0=$(date +%s)
 bash ci/setup_venv.sh > >(tee "$OUT/setup.log") 2>&1
 setup_rc=$?

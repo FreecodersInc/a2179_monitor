@@ -11,6 +11,7 @@ split_v2_train.jsonl with ZERO threshold tuning on split_v2_unseen_test.jsonl.
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import importlib
 import json
 import random
@@ -290,6 +291,7 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
     # SetFit on same embedder
     if not run_setfit:
         return {"status": "ok", "embedder": chosen_model, "models": models_out, "_test_probs": test_probs_out}
+    print("[exp041] starting arm: setfit", flush=True)
     ok_sf, ver_sf = _has_pkg("setfit")
     ok_ds, ver_ds = _has_pkg("datasets")
     if ok_sf and ok_ds:
@@ -321,7 +323,7 @@ def run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str: 
 # ---------------------------------------------------------------------------
 # 4. LightGBM & CatBoost on targets/de_jobs.json features
 # ---------------------------------------------------------------------------
-def run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups) -> dict:
+def run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups, run_lightgbm: bool = True, run_catboost: bool = True) -> dict:
     tg = load_target("de_jobs")
     X_tr, feat_names = E40._target_extra_features(tr_rows, tg)
     X_te, _ = E40._target_extra_features(te_rows, tg)
@@ -329,8 +331,12 @@ def run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups) -> dict:
     models_out = {}
     test_probs_out = {}
 
-    ok_lgb, ver_lgb = _has_pkg("lightgbm")
-    if ok_lgb:
+    if run_lightgbm:
+        print("[exp041] starting arm: lightgbm", flush=True)
+        ok_lgb, ver_lgb = _has_pkg("lightgbm")
+    else:
+        ok_lgb, ver_lgb = False, "not_requested"
+    if run_lightgbm and ok_lgb:
         import lightgbm as lgb
         grid = [(60, 0.05, 3), (120, 0.05, 3), (120, 0.1, 4)]
         oof_g = {cfg: np.zeros(len(y_tr)) for cfg in grid}
@@ -351,11 +357,15 @@ def run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups) -> dict:
             "unseen_test": E40._eval_frozen_test(y_te, te_p, float(best_m["thr"]), n_boot=2000),
         }
         test_probs_out["lightgbm_feat"] = te_p
-    else:
+    elif run_lightgbm:
         models_out["lightgbm_feat"] = {"status": "skipped", "reason": f"lightgbm={ver_lgb}"}
 
-    ok_cb, ver_cb = _has_pkg("catboost")
-    if ok_cb:
+    if run_catboost:
+        print("[exp041] starting arm: catboost", flush=True)
+        ok_cb, ver_cb = _has_pkg("catboost")
+    else:
+        ok_cb, ver_cb = False, "not_requested"
+    if run_catboost and ok_cb:
         from catboost import CatBoostClassifier
         grid = [(120, 0.05, 4), (200, 0.05, 4)]
         oof_g = {cfg: np.zeros(len(y_tr)) for cfg in grid}
@@ -376,7 +386,7 @@ def run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups) -> dict:
             "unseen_test": E40._eval_frozen_test(y_te, te_p, float(best_m["thr"]), n_boot=2000),
         }
         test_probs_out["catboost_feat"] = te_p
-    else:
+    elif run_catboost:
         models_out["catboost_feat"] = {"status": "skipped", "reason": f"catboost={ver_cb}"}
 
     return {"status": "ok", "features": feat_names, "models": models_out, "_test_probs": test_probs_out}
@@ -451,6 +461,7 @@ def run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str: str = "cp
 
 
 def main(argv=None) -> int:
+    faulthandler.enable(file=sys.stderr, all_threads=True)
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "reports/exp041"))
     ap.add_argument("--out-file", default="air_results.json")
@@ -471,7 +482,15 @@ def main(argv=None) -> int:
 
     g_res = run_graphs_family(tr_rows, te_rows, y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device) if "graphs" in arms else {"status": "not_requested", "models": {}}
     d_res = run_dense_and_setfit(y_tr, y_te, tr_texts, te_texts, tr_groups, device_str=args.device, run_dense=("dense" in arms), run_setfit=("setfit" in arms)) if ("dense" in arms or "setfit" in arms) else {"status": "not_requested", "models": {}}
-    b_res = run_boosting_family(tr_rows, te_rows, y_tr, y_te, tr_groups) if ("lightgbm" in arms or "catboost" in arms) else {"status": "not_requested", "models": {}}
+    b_res = (
+        run_boosting_family(
+            tr_rows, te_rows, y_tr, y_te, tr_groups,
+            run_lightgbm=("lightgbm" in arms),
+            run_catboost=("catboost" in arms),
+        )
+        if ("lightgbm" in arms or "catboost" in arms)
+        else {"status": "not_requested", "models": {}}
+    )
     t_res = run_transformer_family(y_tr, y_te, tr_texts, te_texts, device_str=args.device) if "transformer" in arms else {"status": "not_requested"}
 
     all_probs: dict[str, np.ndarray] = {}
