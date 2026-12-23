@@ -313,8 +313,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         src_wav = Path(os.path.expanduser(str(cfg["source_wav"])))
         clip_start_s = float(cfg.get("clip_start_s", 0.0))
-        clip_dur_s = float(cfg.get("clip_duration_s", 10.0))
-        clip_wav = out_dir / "src_01_10s.wav"
+        # clip_duration_s <= 0 (or null with "full_source": true) means: take the whole source from clip_start_s.
+        raw_clip = cfg.get("clip_duration_s", 10.0)
+        full_source = bool(cfg.get("full_source", False)) or raw_clip is None or float(raw_clip) <= 0
+        clip_dur_s = float(raw_clip) if raw_clip is not None else 0.0
+        if full_source and src_wav.is_file():
+            with wave.open(str(src_wav), "rb") as _w:
+                _total_s = _w.getnframes() / float(_w.getframerate() or 1)
+            clip_dur_s = max(0.001, _total_s - clip_start_s)
+        elif full_source and not args.dry_run:
+            raise FileNotFoundError(f"Source WAV not found: {src_wav}")
+        clip_wav = out_dir / str(cfg.get("source_clip_name", "src_01_10s.wav"))
 
         if args.dry_run:
             summary["ok"] = True
@@ -324,6 +333,7 @@ def main(argv: list[str] | None = None) -> int:
                 "clip_wav": str(clip_wav),
                 "clip_start_s": clip_start_s,
                 "clip_duration_s": clip_dur_s,
+                "full_source": full_source,
                 "config_path": cfg.get("config_path", "acestep-v15-turbo"),
                 "task_type": cfg.get("task_type", "cover"),
             }
@@ -434,13 +444,50 @@ def main(argv: list[str] | None = None) -> int:
         if not result.success or not result.audios:
             raise RuntimeError(f"generate_music failed: error={result.error!r} status={result.status_message!r}")
 
-        # Stage 6: Save canonical WAV + encode MP3
+        # Stage 6: Save canonical WAV + optional post chain + encode MP3
         stage = "encode_output"
         t0 = time.monotonic()
         gen_path = Path(str(result.audios[0]["path"]))
         out_wav = out_dir / str(cfg.get("output_wav_name", "cover_01_10s.wav"))
         out_mp3 = out_dir / str(cfg.get("output_mp3_name", "cover_01_10s.mp3"))
-        wav_info = _ensure_pcm16_wav(gen_path, out_wav)
+        post_filters = str(cfg.get("post_filters", "") or "").strip()
+        post_done = False
+        if post_filters:
+            # Post chain is best effort: if ffmpeg is missing or the chain fails, deliver the plain cover.
+            stage = "postprocess"
+            raw_wav = out_dir / ("raw_" + out_wav.name)
+            _ensure_pcm16_wav(gen_path, raw_wav)
+            post_error = None
+            ffmpeg = shutil.which("ffmpeg")
+            if not ffmpeg:
+                post_error = "ffmpeg is not on PATH"
+            else:
+                tmp_post = out_wav.with_suffix(".post.tmp.wav")
+                try:
+                    proc = subprocess.run(
+                        [ffmpeg, "-y", "-i", str(raw_wav), "-af", post_filters, "-c:a", "pcm_s16le", str(tmp_post)],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=900,
+                    )
+                    if proc.returncode != 0 or not tmp_post.is_file() or tmp_post.stat().st_size == 0:
+                        post_error = f"rc={proc.returncode}: {proc.stderr.decode('utf-8', 'replace')[-1500:]}"
+                    else:
+                        tmp_post.replace(out_wav)
+                        post_done = True
+                except Exception as exc:
+                    post_error = f"{type(exc).__name__}: {exc}"
+            summary["postprocess"] = {"filters": post_filters, "ok": post_done, "error": post_error, "raw_wav": str(raw_wav)}
+            if post_error:
+                print(f"[acestep-native] postprocess skipped: {post_error}", flush=True)
+            timings["postprocess_s"] = round(time.monotonic() - t0, 3)
+            stage = "encode_output"
+            t0 = time.monotonic()
+        if post_done:
+            wav_info = _wav_stats(out_wav)
+            wav_info["path"] = str(out_wav)
+        elif post_filters:
+            wav_info = _ensure_pcm16_wav(raw_wav, out_wav)
+        else:
+            wav_info = _ensure_pcm16_wav(gen_path, out_wav)
         bitrate_kbps = int(args.bitrate_kbps or cfg.get("bitrate_kbps", 192))
         mp3_info = _encode_mp3(out_wav, out_mp3, bitrate_kbps=bitrate_kbps)
         timings["encode_mp3_s"] = round(time.monotonic() - t0, 3)

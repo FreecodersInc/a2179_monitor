@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-native-cover-10s-test-2026-12-24",
-  "why": "Send the 10 s native ACE-Step 1.5 cover test MP3 (from Part 1) to the Telegram alert bot if generation succeeded",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_cover_test/cover_01_10s.mp3",
-  "duration_s": 10,
-  "title": "Тот, кто остался: тест native ACE-Step 1.5 cover (10 s, часть 1)",
-  "caption": "Пробный 10-секундный cover из части 1 («Девять вечера», Bb major, 60 BPM) на нативном ACE-Step 1.5 (acestep-v15-turbo, отдельное окружение на Intel Air)."
+  "id": "tot-kto-ostalsya-send-native-cover-full-suite-2026-12-24",
+  "why": "Send the full-suite native ACE-Step 1.5 cover MP3 (6/8, 248 BPM, chamber, post-processed) to the Telegram alert bot if generation succeeded",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_cover_full/cover_full_suite_6-8_248bpm.mp3",
+  "duration_s": 579,
+  "title": "Тот, кто остался: cover всей сюиты (6/8, 248 BPM, камерно)",
+  "caption": "Тот, кто остался: cover всей сюиты на нативном ACE-Step 1.5, 6/8, 248 BPM, живое камерное исполнение с артикуляциями, сухая индустриально-трансовая постобработка."
 }

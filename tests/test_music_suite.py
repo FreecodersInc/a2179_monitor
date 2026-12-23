@@ -133,9 +133,13 @@ class TestMusicSuite(unittest.TestCase):
 
         if cfg.get("runner") == "native_cover_test":
             self.assertEqual(cfg["task_type"], "cover")
-            self.assertEqual(float(cfg["clip_duration_s"]), 10.0)
             self.assertTrue(send_req["audio"].endswith(cfg["output_mp3_name"]))
-            self.assertEqual(send_req["duration_s"], int(round(float(cfg["clip_duration_s"]))))
+            if cfg.get("full_source"):
+                self.assertLessEqual(float(cfg.get("clip_duration_s") or 0), 0.0)
+                self.assertGreater(int(send_req["duration_s"]), 10)
+            else:
+                self.assertEqual(float(cfg["clip_duration_s"]), 10.0)
+                self.assertEqual(send_req["duration_s"], int(round(float(cfg["clip_duration_s"]))))
         elif gen_req.get("assemble_only"):
             self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
             self.assertTrue(send_req["audio"].endswith(".mp3"))
