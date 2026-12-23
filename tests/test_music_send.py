@@ -68,5 +68,23 @@ class TestSend(unittest.TestCase):
             self.assertEqual(data["transcode"]["format"], "mp3")
 
 
+
+    def test_send_existing_mp3_direct_no_transcode(self):
+        with tempfile.TemporaryDirectory() as d:
+            mp3 = Path(d) / "suite.mp3"
+            mp3.write_bytes(b"ID3" + b"\x00" * 1024)
+            seen = {}
+
+            def fake_post(url, data=None, files=None, timeout=None):
+                seen.update(url=url, data=data, files_keys=list(files.keys()), mime=files["audio"][2])
+                return R(200)
+
+            res = s.send(mp3, "tok", "123", "cap", "Full Suite", post=fake_post, duration_s=588)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["method"], "sendAudio")
+            self.assertEqual(seen["mime"], "audio/mpeg")
+            self.assertEqual(seen["data"]["duration"], 588)
+
+
 if __name__ == "__main__":
     unittest.main()

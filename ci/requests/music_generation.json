@@ -1,8 +1,9 @@
 {
-  "id": "tot-kto-ostalsya-part-01-2026-12-23",
-  "why": "Generate Part 1/6 (1. Девять вечера, Bb major, 60 BPM, 4/4, 127 s) of the full 'Тот, кто остался' suite from owl-keychain into persistent parts/ dir",
+  "id": "tot-kto-ostalsya-full-mp3-2026-12-23",
+  "why": "Generate the entire 'Тот, кто остался' suite (588 s) in ONE continuous ACE-Step v1.5 generation straight to 192 kbps MP3 with no artificial Python timeout",
   "config": "music/tot_kto_ostalsya.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya",
-  "part": "01_devyat_vechera_Bb",
-  "time_budget_s": 9000
+  "format": "mp3",
+  "bitrate_kbps": 192,
+  "time_budget_s": null
 }
