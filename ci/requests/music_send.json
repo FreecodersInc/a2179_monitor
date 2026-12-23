@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-part-05a-instrumental-mp3-2026-12-23",
-  "why": "Automatically send Part 5a (76 s, D major, 192 kbps MP3) to the Telegram alert bot once generated. music_send takes one file per request, so 5b (already generated in the same run) goes in the next send request",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/05a_toska_po_grafiku_D_sync.mp3",
-  "duration_s": 76,
-  "title": "Тот, кто остался — Ч. 5a/7: Тоска по графику (D major, instrumental)",
-  "caption": "Тот, кто остался — Часть 5a/7: Тоска по графику, синхронизация и Сирень (D major, 60 BPM, 4/4, 76 s, чисто инструментально). 5b (105 s) сгенерирована в том же прогоне."
+  "id": "tot-kto-ostalsya-send-part-05b-instrumental-mp3-2026-12-23",
+  "why": "Send already generated Part 5b (105 s, D major, 192 kbps MP3) to the Telegram alert bot without regeneration. music_generation.json is unchanged and its id is already fulfilled",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/05b_toska_po_grafiku_D_return.mp3",
+  "duration_s": 105,
+  "title": "Тот, кто остался — Ч. 5b/7: Тоска по графику (D major, instrumental)",
+  "caption": "Тот, кто остался — Часть 5b/7: Тоска по графику, возвращение Памяти и кульминация (D major, 60 BPM, 4/4, 105 s, чисто инструментально). 5b сгенерирована в том же прогоне, что и 5a."
 }
