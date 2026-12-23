@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-part-03-instrumental-mp3-2026-12-23",
-  "why": "Automatically send pure-instrumental Part 3/7 (3. Тяжёлый, 65 s, C major, 192 kbps MP3) to the Telegram alert bot once generated",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/03_tyazhelyi_C.mp3",
-  "duration_s": 65,
-  "title": "Тот, кто остался — Ч. 3/7: Тяжёлый (C major, instrumental)",
-  "caption": "Тот, кто остался — Часть 3/7: Тяжёлый (C major, 60 BPM, 4/4, 65 s, 48 kHz stereo, RMS -18 dBFS, attacca-вход из F, attacca-хвост в G major, чисто инструментально: lyrics=[Instrumental], vocal_language=unknown, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV в parts/ для бесшовной склейки всех 7 частей."
+  "id": "tot-kto-ostalsya-send-part-04-instrumental-mp3-2026-12-23",
+  "why": "Automatically send pure-instrumental Part 4/7 (4. Сводка, 77 s, G major, 192 kbps MP3) to the Telegram alert bot once generated",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/04_svodka_G.mp3",
+  "duration_s": 77,
+  "title": "Тот, кто остался — Ч. 4/7: Сводка (G major, instrumental)",
+  "caption": "Тот, кто остался — Часть 4/7: Сводка (G major, 60 BPM, 4/4, 77 s, 48 kHz stereo, RMS -18 dBFS, attacca-вход из C, чисто инструментально: lyrics=[Instrumental], vocal_language=unknown, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV в parts/ для бесшовной склейки всех 7 частей."
 }
