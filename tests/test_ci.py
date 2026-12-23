@@ -105,7 +105,7 @@ class TestDense(unittest.TestCase):
             orig_run, orig_env = rx.run, rx.env_info
             rx.run, rx.env_info = fake_run, lambda py: (step("env_probe"), {"python": "3.14", "torch": None})
             try:
-                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off"}):
+                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off", "A2179_CI_REPORT": "1"}):
                     code = rx.main(["--out", d])
             finally:
                 rx.run, rx.env_info = orig_run, orig_env
@@ -132,7 +132,7 @@ class TestDense(unittest.TestCase):
             rx.env_info = lambda py: (step("env_probe"), {"torch": "2", "sentence_transformers": "3",
                                                          "cuda_available": True})
             try:
-                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off"}):
+                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off", "A2179_CI_REPORT": "1"}):
                     rx.main(["--out", d])
             finally:
                 rx.run, rx.env_info = orig_run, orig_env
@@ -210,11 +210,13 @@ class TestBuild(unittest.TestCase):
 
     def test_path_and_collision(self):
         with tempfile.TemporaryDirectory() as d:
-            res = {"generated_utc": "2026-11-19T23:30:00Z", "commit": {"short": "0123456"}}
-            p1 = wr.write(Path(d), res)
-            p2 = wr.write(Path(d), res)
-            self.assertEqual((p1.name, p2.name), ("2026-11-19_0123456.json", "2026-11-19_0123456_2.json"))
-            self.assertEqual(json.loads(p1.read_text())["commit"]["short"], "0123456")
+            res1 = {"generated_utc": "2026-11-19T23:30:00Z", "commit": {"short": "0123456"}}
+            res2 = {"generated_utc": "2026-11-20T23:30:00Z", "commit": {"short": "abcdef0"}}
+            p1 = wr.write(Path(d), res1)
+            p2 = wr.write(Path(d), res2)
+            self.assertEqual(p1, p2)
+            self.assertEqual(p1.relative_to(Path(d)), Path("latest/result.json"))
+            self.assertEqual(json.loads(p2.read_text())["commit"]["short"], "abcdef0")
 
 
 @unittest.skipUnless(GIT, "git not installed")
@@ -248,10 +250,10 @@ class TestPush(unittest.TestCase):
         p = self.result(self.a)
         self.assertEqual(wr.commit_and_push(p, "main", cwd=self.a, pause=0), 1)
         log = self.g("log", "-1", "--format=%s%n%an", "main", cwd=self.remote).stdout.split("\n")
-        self.assertEqual(log[0], "results: 2026-11-19_abc1234 [skip ci]")
+        self.assertEqual(log[0], "results: latest [skip ci]")
         self.assertEqual(log[1], "a2179-ci")
         files = self.g("show", "--name-only", "--format=", "main", cwd=self.remote).stdout.split()
-        self.assertEqual(files, ["results/2026-11-19_abc1234.json"])
+        self.assertEqual(files, ["results/latest/result.json"])
 
     def test_rejected_push_rebases_and_retries(self):
         b = self.tmp / "b"
@@ -263,7 +265,7 @@ class TestPush(unittest.TestCase):
         p = self.result(self.a)
         self.assertEqual(wr.commit_and_push(p, "main", cwd=self.a, pause=0), 2)
         subjects = self.g("log", "--format=%s", "main", cwd=self.remote).stdout.split("\n")[:2]
-        self.assertEqual(subjects, ["results: 2026-11-19_abc1234 [skip ci]", "meanwhile"])
+        self.assertEqual(subjects, ["results: latest [skip ci]", "meanwhile"])
 
     def test_reports_dir_committed_with_result(self):
         p = self.result(self.a)
@@ -274,8 +276,8 @@ class TestPush(unittest.TestCase):
         d = wr.attach_reports(co, p)
         wr.commit_and_push(p, "main", cwd=self.a, pause=0, extra=[d])
         files = sorted(self.g("show", "--name-only", "--format=", "main", cwd=self.remote).stdout.split())
-        self.assertEqual(files, ["results/2026-11-19_abc1234.json", "results/2026-11-19_abc1234/eval_report.md",
-                                 "results/2026-11-19_abc1234/setup.log"])
+        self.assertEqual(files, ["results/latest/eval_report.md", "results/latest/result.json",
+                                 "results/latest/setup.log"])
 
     def test_review_reports_are_attached(self):
         p = self.result(self.a)
@@ -296,7 +298,7 @@ class TestPush(unittest.TestCase):
         p = self.result(self.a)
         wr.commit_and_push(p, "main", cwd=self.a, pause=0, push=False)
         files = self.g("show", "--name-only", "--format=", "HEAD", cwd=self.a).stdout.split()
-        self.assertEqual(files, ["results/2026-11-19_abc1234.json"])
+        self.assertEqual(files, ["results/latest/result.json"])
 
 
 WF = ROOT / "ci" / "experiments.yml"  # source of truth, Leonid copies it to .github/workflows/
@@ -787,15 +789,15 @@ class TestRunSh(unittest.TestCase):
                    "A2179_CI_OUT": str(tmp / "out"), "A2179_CI_RESULTS_DIR": str(tmp / "results"),
                    "A2179_CI_NO_PUSH": "1", "A2179_CI_SKIP_TESTS": "1", "GITHUB_SHA": ENV["GITHUB_SHA"],
                    # plumbing only: do not launch the one-shot runner experiments (they may fetch models)
-                   "A2179_CI_RUNNER_EXP": "off"}
+                   "A2179_CI_RUNNER_EXP": "off", "A2179_CI_REPORT": "1"}
             env.pop("GITHUB_PATH", None)
             p = subprocess.run(["bash", str(ROOT / "ci" / "run.sh")], cwd=tmp, env=env, capture_output=True,
                                text=True, timeout=300)
             self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
             self.assertIn("hidden in test: torch", (tmp / "out" / "steps.json").read_text())
-            res = list((tmp / "results").glob("*_0123456.json"))
-            self.assertEqual(len(res), 1)
-            r = json.loads(res[0].read_text())
+            res_file = tmp / "results" / "latest" / "result.json"
+            self.assertTrue(res_file.is_file())
+            r = json.loads(res_file.read_text())
             names = [s["name"] for s in r["steps"]]
             # sweep[de_jobs] only runs once eval/de_jobs/labeled.jsonl exists (eval[de_jobs] skipped otherwise)
             de = ["sweep[de_jobs]"] if (ROOT / "eval" / "de_jobs" / "labeled.jsonl").is_file() else []
@@ -806,7 +808,7 @@ class TestRunSh(unittest.TestCase):
             self.assertEqual(r["secrets"]["TG_BOT_TOKEN"], "absent")
             self.assertEqual(r["dense"]["reason"], "disabled (A2179_CI_DENSE=off)")
             self.assertTrue(r["dense"]["hf_offline"])
-            rep = res[0].with_suffix("")
+            rep = res_file.parent
             self.assertTrue((rep / "eval_report.md").is_file())
             self.assertTrue((rep / "sweep.tables.md").is_file())
             # charts (or, without matplotlib, the ranking table) land next to the tables and inside them
@@ -828,7 +830,7 @@ class TestRunSh(unittest.TestCase):
             p = subprocess.run(["bash", str(ROOT / "ci" / "run.sh")], cwd=tmp, env=env, capture_output=True,
                                text=True, timeout=60)
             self.assertNotEqual(p.returncode, 0)
-            r = json.loads(next((tmp / "results").glob("*.json")).read_text())
+            r = json.loads((tmp / "results" / "latest" / "result.json").read_text())
             self.assertFalse(r["ok"])
             self.assertEqual(r["steps"][0]["name"], "setup_venv")
             self.assertFalse(r["steps"][0]["ok"])
@@ -863,6 +865,49 @@ class TestSelectSteps(unittest.TestCase):
     def test_forced_or_empty_is_full(self):
         self.assertEqual(self.S.decide(["docs/x.md"], forced="full")["mode"], "full")
         self.assertEqual(self.S.decide([])["mode"], "full")
+
+    def test_music_only_mode(self):
+        d = self.S.decide(["ci/requests/music_generation.json", "ci/requests/music_send.json", "docs/x.md"])
+        self.assertEqual(d["mode"], "music")
+        self.assertEqual(d["steps"], ["music"])
+        self.assertEqual(self.S.decide(["music/tot_kto_ostalsya.json"])["mode"], "music")
+
+    def test_report_request_mode(self):
+        d = self.S.decide(["ci/requests/report.json"])
+        self.assertEqual(d["mode"], "report")
+        self.assertEqual(d["steps"], ["report"])
+
+    def test_no_report_by_default_and_music_only_execution(self):
+        with tempfile.TemporaryDirectory() as d:
+            calls = []
+            orig_run, orig_env = rx.run, rx.env_info
+            rx.run = lambda name, cmd, timeout, env=None, with_secrets=False: calls.append(name) or step(name)
+            rx.env_info = lambda py: (step("env_probe"), {"python": "3.11", "torch": None})
+            try:
+                with mock.patch.dict(os.environ, {"A2179_CI_MUSIC": "off", "A2179_CI_REPORT": "0",
+                                                  "A2179_CI_SELECT_MODE": "full"}):
+                    self.assertEqual(rx.main(["--out", d]), 0)
+            finally:
+                rx.run, rx.env_info = orig_run, orig_env
+            self.assertEqual(calls, ["lint", "tests"])
+            s = json.loads((Path(d) / "steps.json").read_text())
+            self.assertFalse(s["report_requested"])
+        with tempfile.TemporaryDirectory() as d:
+            calls = []
+            orig_mreq, orig_sreq, orig_mstep = rx.music_request, rx.music_send_request, rx.music_step
+            rx.music_request = lambda root=rx.ROOT: {"id": "m-test", "config": "music/x.json"}
+            rx.music_send_request = lambda root=rx.ROOT: None
+            rx.music_step = lambda py, out, T, req: calls.append(req["id"]) or step("music[m-test]")
+            try:
+                with mock.patch.dict(os.environ, {"A2179_CI_SELECT_MODE": "music"}):
+                    self.assertEqual(rx.main(["--out", d]), 0)
+            finally:
+                rx.music_request, rx.music_send_request, rx.music_step = orig_mreq, orig_sreq, orig_mstep
+            self.assertEqual(calls, ["m-test"])
+            s = json.loads((Path(d) / "steps.json").read_text())
+            self.assertEqual([x["name"] for x in s["steps"]], ["music[m-test]"])
+            self.assertEqual(s["fulfilled_now"].get("music"), ["m-test"])
+            self.assertFalse(s["report_requested"])
 
 
 if __name__ == "__main__":

@@ -1,14 +1,25 @@
 # results
 
-Сюда CI ([docs/ci.md](../docs/ci.md)) коммитит по одному JSON на прогон: `<UTC дата>_<short sha>.json` (при повторе `_2`, `_3`), и рядом папку с тем же именем: `eval_report.md`, `eval_report.json`, `sweep.tables.md`, `dense_scores.jsonl` (если dense считался), `setup.log`, графики `eval/plots.py`: `01_dataset.png` … `09_errors_by_kind.png`, `plots.md` (метрики ранжирования + все графики с подписями), `plots.json`. Графики ещё и вклеены в конец `sweep.tables.md`. Руками не править, коммиты с `[skip ci]`, workflow эту папку игнорирует.
+Единственный фиксированный отчёт CI лежит в `results/latest/` и перезаписывается на месте (чтобы `git diff` показывал только реальные изменения, без накопления папок по датам и коммитам).
 
-Поля (`schema: 3`, в 1 не было `secrets` и `skipped`, во 2 не было `metrics.ranking` и `advisory`):
-- `generated_utc`, `ok` (все шаги прошли, с учётом fallback), `tests_ok`, `total_duration_s`, `workflow_in_sync` (активный `.github/workflows/experiments.yml` совпадает с `ci/experiments.yml`)
-- `commit`: `sha`, `short`, `subject`, `ref`, `run_id`, `run_attempt`, `run_url`, `actor`
-- `runner`: имя, ОС, архитектура, `python`, `torch`, `cuda_version`, `cuda_available`, `device_name`, `device_count`, версии sentence-transformers и transformers (или ошибка импорта)
-- `secrets`: только `present` / `absent` по имени (`TG_BOT_TOKEN`, `TG_CHAT_ID`, `GITHUB_TOKEN`, ключи `A2179_CI_SECRETS`), значения никогда не пишутся и вычищаются из всего файла
-- `dense`: `enabled`, `reason` (cuda, cpu или почему нет), `mode`, `hf_offline`
-- `steps[]` (первый `setup_venv`, потом шаги `ci/run_experiments.py`): `name`, `cmd`, `exit_code`, `signal`, `timed_out`, `duration_s`, `ok`, `fallback`, `skipped` (например `tg_integration` без секретов), `advisory` (шаг `plots`: падение видно, но `ok` не краснеет), `stderr_tail` (только у упавших)
-- `metrics.eval`: набор (n, positives, negatives, by_source), `embedder`, по режимам P/R/F1, TP/FP/FN/TN, пороги, 2-fold, ошибочные id
-- `metrics.sweep`: `dense_source`, `tfidf_2d`, `best_hybrid` (лучший hybrid вариант с recall 1.0), все варианты с P/R/F1, порогом, 2/5-fold, real only, ошибочными id
-- `metrics.ranking`: по каналу и порядку (pure, hybrid) R@npos, R@2npos, P@R95, P@R1, depth@R1, AP, nDCG@npos, MRR (см. `eval/plots.py`)
+## Что лежит в `results/latest/` (только текстовые diff-friendly файлы)
+
+- `result.json` — сводка прогона (`schema: 3`: `generated_utc`, `ok`, `tests_ok`, `total_duration_s`, `workflow_in_sync`, `commit`, `runner`, `secrets` present/absent, `dense`, `steps[]`, `metrics`).
+- `eval_report.json`, `eval_report.md` — метрики eval основного таргета.
+- `sweep.tables.md` — сводные таблицы sweep (с вклеенной таблицей ранжирования `plots.md`).
+- `plots.json`, `plots.md` — текстовые метрики ранжирования (R@npos, P@R95, P@R1, nDCG, MRR).
+- `targets/<name>/eval_report.{json,md}`, `sweep.tables.md` — текстовые отчёты по дополнительным таргетам (`de_jobs` и др.).
+- `setup.log` — лог подготовки окружения.
+- `fulfilled.json` — реестр выполненных разовых заявок из `ci/requests/` (чтобы старые заявки не перезапускались).
+
+Бинарные графики (`*.png`) и сырые дампы скоров (`dense_scores*.jsonl`) в git не коммитятся — при запуске отчёта они остаются только в `ci_out/` на раннере.
+
+## Как запросить пересчёт отчёта
+
+По умолчанию `eval`, `sweep`, `plots`, `targets` и `review` **не запускаются** и `results/latest/` не перезаписывается.
+
+Чтобы сгенерировать свежий отчёт:
+1. В `ci/requests/report.json` выставить `"enabled": true` и обновить `"id"` (например `"report-2026-12-24"`), либо
+2. Передать переменную окружения / репозитория `A2179_CI_REPORT=1`.
+
+Музыкальные пуши (изменения только в `music/` или `ci/requests/music_{generation,send}.json`) идут по режиму `music`: запускается **только** музыкальный шаг (и отправка в бот, если запрошена), без eval/отчётов/тестов.

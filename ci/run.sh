@@ -8,7 +8,7 @@
 # 3. ci/setup_venv.sh (persistent venv in the runner _work dir, uv when present, optional torch + model cache), log ci_out/setup.log
 # 4. ci/run_experiments.py in that venv (tests, embedder check, eval, sweep)
 # 5. ci/write_results.py with the ci python 3.11 (uv or python3.11, not the venv) (stdlib only, runs even if the venv broke):
-#    results/<UTC date>_<sha>.json + results/<UTC date>_<sha>/ reports, commit [skip ci], push
+#    results/latest/ (single fixed report, overwritten in place ONLY when explicitly requested), commit [skip ci], push
 # Exit code: the first failure among setup, tests, results push (results are written anyway).
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -79,6 +79,19 @@ fi
 eval "$("$SYS_PY" ci/secrets_env.py)"
 unset A2179_CI_SECRETS
 "$SYS_PY" -c "import json,sys; sys.path.insert(0,'ci'); import redact; json.dump(redact.presence(), open(sys.argv[1],'w'))" "$OUT/secrets.json"
+
+# 1c. music-only fast path: run ONLY the music step (+ optional music_send), no venv setup / eval / report.
+if [[ "${A2179_CI_SELECT_MODE:-full}" == "music" ]]; then
+  exp_rc=0
+  "$SYS_PY" ci/run_experiments.py --out "$OUT" || exp_rc=$?
+  res_rc=0
+  push_args=(--commit --push --branch main)
+  [[ -n "${A2179_CI_NO_PUSH:-}" ]] && push_args=()
+  "$SYS_PY" ci/write_results.py --ci-out "$OUT" --results-dir "${A2179_CI_RESULTS_DIR:-results}" "${push_args[@]}" || res_rc=$?
+  [[ $exp_rc -ne 0 ]] && exit "$exp_rc"
+  [[ $res_rc -ne 0 ]] && exit "$res_rc"
+  exit 0
+fi
 
 # 2. model downloads only when allowed (the model cache step in setup_venv.sh opens it for itself)
 if [[ "${A2179_CI_ALLOW_DOWNLOAD:-}" != "true" ]]; then

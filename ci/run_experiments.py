@@ -160,6 +160,54 @@ def target_steps(name, py, out, dense, offline, T):
 
 
 REQUESTS = ROOT / "ci" / "requests"
+FULFILLED_PATH = Path("results") / "latest" / "fulfilled.json"
+
+
+def load_fulfilled(root=ROOT) -> dict:
+    p = Path(root) / FULFILLED_PATH
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def is_fulfilled(root, kind: str, key, legacy_glob: str | None = None) -> bool:
+    data = load_fulfilled(root)
+    bucket = data.get(kind)
+    if isinstance(key, tuple) and len(key) == 2 and isinstance(bucket, dict):
+        rid, item = key
+        if item in (bucket.get(rid) or []):
+            return True
+    elif isinstance(bucket, list) and key in bucket:
+        return True
+    if legacy_glob and any((Path(root) / "results").glob(legacy_glob)):
+        return True
+    return False
+
+
+def report_request(root=ROOT):
+    """Explicit gate for eval/sweep/plots/targets/review report generation into results/latest/.
+    Runs ONLY when A2179_CI_REPORT=1/true/yes/on OR ci/requests/report.json has enabled=true
+    with an unfulfilled id."""
+    env_flag = (os.environ.get("A2179_CI_REPORT") or "").strip().lower()
+    if env_flag in ("1", "true", "yes", "on"):
+        return {"id": "env", "enabled": True, "eval": True, "sweep": True, "plots": True,
+                "targets": True, "review": True}
+    if env_flag in ("0", "false", "no", "off"):
+        return None
+    p = Path(root) / "ci" / "requests" / "report.json"
+    if not p.is_file():
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    if not req.get("enabled"):
+        return None
+    rid = str(req.get("id", "")).strip()
+    if not rid or is_fulfilled(root, "report", rid):
+        return None
+    return {**req, "id": rid}
 
 
 def fetch_request(root=ROOT):
@@ -171,7 +219,7 @@ def fetch_request(root=ROOT):
         return None
     req = json.loads(p.read_text(encoding="utf-8"))
     rid = str(req.get("id", "")).strip()
-    if not rid or any((Path(root) / "results").glob(f"*/reports/fresh_a2179/{rid}/candidates.jsonl")):
+    if not rid or is_fulfilled(root, "fetch_listings", rid, f"*/reports/fresh_a2179/{rid}/candidates.jsonl"):
         return None
     return {**req, "id": rid}
 
@@ -201,7 +249,7 @@ def probe_request(root=ROOT):
         return None
     req = json.loads(p.read_text(encoding="utf-8"))
     rid = str(req.get("id", "")).strip()
-    if not rid or any((Path(root) / "results").glob(f"*/reports/source_probe/{rid}/probe.json")):
+    if not rid or is_fulfilled(root, "probe_sources", rid, f"*/reports/source_probe/{rid}/probe.json"):
         return None
     return {**req, "id": rid}
 
@@ -224,7 +272,7 @@ def used_request(root=ROOT, date=None):
         return None
     req = json.loads(p.read_text(encoding="utf-8"))
     date = date or time.strftime("%Y-%m-%d", time.gmtime())
-    if not req.get("pages") or any((Path(root) / "results").glob(f"*/reports/used_sources/{date}/summary.json")):
+    if not req.get("pages") or is_fulfilled(root, "used_sources", date, f"*/reports/used_sources/{date}/summary.json"):
         return None
     return {**req, "date": date}
 
@@ -246,7 +294,7 @@ def kp_daily_request(root=ROOT, date=None):
         return None
     req = json.loads(p.read_text(encoding="utf-8"))
     date = date or time.strftime("%Y-%m-%d", time.gmtime())
-    if not req.get("queries_file") or any((Path(root) / "results").glob(f"*/reports/kp_daily/{date}/candidates.jsonl")):
+    if not req.get("queries_file") or is_fulfilled(root, "kp_daily", date, f"*/reports/kp_daily/{date}/candidates.jsonl"):
         return None
     return {**req, "date": date}
 
@@ -272,7 +320,7 @@ def music_request(root=ROOT):
     req = json.loads(p.read_text(encoding="utf-8"))
     rid = str(req.get("id", "")).strip()
     cfg = str(req.get("config", "")).strip()
-    if not rid or not cfg or any((Path(root) / "results").glob(f"*/reports/music/{rid}/summary.json")):
+    if not rid or not cfg or is_fulfilled(root, "music", rid, f"*/reports/music/{rid}/summary.json"):
         return None
     return {**req, "id": rid, "config": cfg}
 
@@ -318,7 +366,7 @@ def music_send_request(root=ROOT):
     req = json.loads(p.read_text(encoding="utf-8"))
     rid = str(req.get("id", "")).strip()
     audio = str(req.get("audio") or req.get("wav") or "").strip()
-    if not rid or not audio or any((Path(root) / "results").glob(f"*/reports/music_send/{rid}/summary.json")):
+    if not rid or not audio or is_fulfilled(root, "music_send", rid, f"*/reports/music_send/{rid}/summary.json"):
         return None
     return {**req, "id": rid, "wav": audio, "audio": audio}
 
@@ -347,7 +395,7 @@ def company_base_request(root=ROOT):
         return None
     req = json.loads(p.read_text(encoding="utf-8"))
     rid = str(req.get("id", "")).strip()
-    if not rid or any((Path(root) / "results").glob(f"*/reports/company_base/{rid}/summary.json")):
+    if not rid or is_fulfilled(root, "company_base", rid, f"*/reports/company_base/{rid}/summary.json"):
         return None
     return {**req, "id": rid}
 
@@ -373,7 +421,7 @@ def liveness_request(root=ROOT, date=None):
         return None
     req = json.loads(p.read_text(encoding="utf-8"))
     date = date or time.strftime("%Y-%m-%d", time.gmtime())
-    if any((Path(root) / "results").glob(f"*/reports/company_base/liveness/{date}/summary.json")):
+    if is_fulfilled(root, "board_liveness", date, f"*/reports/company_base/liveness/{date}/summary.json"):
         return None
     return {**req, "date": date}
 
@@ -416,7 +464,7 @@ def runner_request(root=ROOT):
     req = json.loads(p.read_text(encoding="utf-8"))
     rid = str(req.get("id", "")).strip()
     todo = [s for s in req.get("steps", []) if s in RUNNER_OUT
-            and not any((Path(root) / "results").glob(f"*/reports/runner_exp/{rid}/{RUNNER_OUT[s]}"))]
+            and not is_fulfilled(root, "runner_exp", (rid, s), f"*/reports/runner_exp/{rid}/{RUNNER_OUT[s]}")]
     return {**req, "id": rid, "steps": todo} if rid and todo else None
 
 
@@ -599,10 +647,44 @@ def main(argv=None):
     ap.add_argument("--step-timeout", type=int, default=int(os.environ.get("A2179_CI_STEP_TIMEOUT", "1800")))
     a = ap.parse_args(argv)
     out = Path(a.out)
+    py, T = a.python, a.step_timeout
+    mode = os.environ.get("A2179_CI_SELECT_MODE", "full")
+    sel_tests = os.environ.get("A2179_CI_SELECT_TESTS", "").split()
+    sel_steps = {s for s in os.environ.get("A2179_CI_SELECT_STEPS", "").split(",") if s}
+    have = redact.presence()
+    fulfilled_now: dict = {}
+
+    # Music-only fast path: execute ONLY the music step (+ optional music_send), no eval/report/tests.
+    if mode == "music":
+        out.mkdir(parents=True, exist_ok=True)
+        steps = []
+        mreq = music_request()
+        mrec = None
+        if mreq:
+            mrec = music_step(py, out, T, mreq)
+            steps.append(mrec)
+            if mrec.get("ok"):
+                fulfilled_now.setdefault("music", []).append(mreq["id"])
+        sreq = music_send_request()
+        if sreq and have.get("TG_BOT_TOKEN", "absent") != "absent":
+            if mrec is None or mrec.get("ok"):
+                srec = music_send_step(py, out, T, sreq)
+                steps.append(srec)
+                if srec.get("ok"):
+                    fulfilled_now.setdefault("music_send", []).append(sreq["id"])
+        summary = {"select": {"mode": mode, "tests": [], "steps": ["music"],
+                              "base": os.environ.get("A2179_CI_SELECT_BASE", ""),
+                              "why": os.environ.get("A2179_CI_SELECT_WHY", "")},
+                   "env": {}, "secrets": have,
+                   "dense": {"enabled": False, "reason": "skipped (music-only mode)", "mode": a.dense, "hf_offline": False},
+                   "report_requested": False, "fulfilled_now": fulfilled_now, "steps": steps}
+        (out / "steps.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"music-only mode: {len(steps)} step(s) -> {out / 'steps.json'}", flush=True)
+        return 1 if any(not s.get("ok") for s in steps) else 0
+
     (out / "eval").mkdir(parents=True, exist_ok=True)
     (out / "sweep").mkdir(parents=True, exist_ok=True)
     (out / "plots").mkdir(parents=True, exist_ok=True)
-    py, T = a.python, a.step_timeout
     COMPUTE_ENV.clear()
     COMPUTE_ENV.update(compute_env())
     print(f"compute: device={COMPUTE_ENV['A2179_DEVICE']} threads={COMPUTE_ENV['OMP_NUM_THREADS']} "
@@ -613,15 +695,18 @@ def main(argv=None):
     steps = []
     probe, info = env_info(py)
     steps.append(probe)
-    # ADR-0026: A2179_CI_SELECT_* from ci/select_steps.py. full = everything (default), targeted =
-    # lint + the tests of the touched files + only the experiment steps the commit touched
-    mode = os.environ.get("A2179_CI_SELECT_MODE", "full")
-    sel_tests = os.environ.get("A2179_CI_SELECT_TESTS", "").split()
-    sel_steps = {s for s in os.environ.get("A2179_CI_SELECT_STEPS", "").split(",") if s}
+    # Report / eval / sweep / plots / targets / review run ONLY when explicitly requested.
+    rep_req = report_request()
+    want_eval = bool(rep_req and rep_req.get("eval", True))
+    want_sweep = bool(rep_req and rep_req.get("sweep", True))
+    want_plots = bool(rep_req and rep_req.get("plots", True))
+    want_targets = bool(rep_req and rep_req.get("targets", True))
+    want_review = bool(rep_req and rep_req.get("review", False))
     want = (lambda s: True) if mode != "targeted" else (lambda s: s in sel_steps)
+
     lint = run("lint", [py, "-m", "compileall", "-q", "a2179", "eval", "ci", "tests", "monitor.py"], T)
     steps.append(lint)
-    if not a.skip_tests:
+    if not a.skip_tests and mode != "report":
         if mode == "targeted":
             if sel_tests:
                 steps.append(run("tests", [py, "-m", "unittest", *sel_tests], T))
@@ -632,7 +717,8 @@ def main(argv=None):
               f"steps {sorted(sel_steps) or 'none'}", flush=True)
 
     check = None
-    targeted_auto_off = mode == "targeted" and not ({"eval", "sweep", "targets"} & sel_steps) and a.dense != "off"
+    need_dense_steps = want_eval or want_sweep or want_targets
+    targeted_auto_off = (not need_dense_steps) and a.dense != "off"
     if a.dense != "off" and not targeted_auto_off and info.get("torch") and info.get("sentence_transformers"):
         check = run("check_embedder", [py, "monitor.py", "--check-embedder"], T)
         steps.append(check)
@@ -640,7 +726,7 @@ def main(argv=None):
     if a.dense == "on" and not dense and not targeted_auto_off:
         reason += " (A2179_CI_DENSE=on, but not available)"
 
-    if want("eval") or want("sweep"):
+    if want_eval or want_sweep:
         ev = [py, "eval/run_eval.py", "--out-dir", str(out / "eval"), "--config", str(out / "eval" / "config.unused.json")]
         if offline:
             ev.append("--local-only")
@@ -653,10 +739,6 @@ def main(argv=None):
 
         sw = [py, "eval/sweep.py", "--out", str(out / "sweep" / "sweep.json"),
               "--dense-scores", str(out / "sweep" / "dense_scores.jsonl")]
-        # extra embedders for the side by side table (EXP-003): by default every model of
-        # eval/embedders.json that is already in the HF cache, nothing is downloaded here
-        # (cached-small: cached and at most A2179_MAX_PARAMS_M, default 300 M params, so bge-m3,
-        # e5-large, LaBSE only when listed by name in A2179_CI_EMBEDDERS)
         emb = ["--embedders", os.environ.get("A2179_CI_EMBEDDERS", "cached-small"),
                "--device", COMPUTE_ENV.get("A2179_DEVICE", "cpu")]
         rec = run("sweep", sw + ["--compute-dense"] + emb if dense else sw, T)
@@ -667,34 +749,41 @@ def main(argv=None):
             rec["fallback"] = "rerun without dense scores"
             steps.append(rec)
 
-    # the other targets (T-004, ADR-0017): same eval + sweep per profile into <out>/targets/<name>/,
-    # skipped with a reason while a target has no labeled set (exit 4). Advisory: a new case
-    # must not turn the A2179 run red. The default target above keeps its old paths.
-    for name in other_targets(os.environ.get("A2179_CI_TARGETS", "a2179_screen,de_jobs")) if want("targets") else []:
+    for name in other_targets(os.environ.get("A2179_CI_TARGETS", "a2179_screen,de_jobs")) if want_targets else []:
         steps.extend(target_steps(name, py, out, dense, offline, T))
 
     req = fetch_request()
     if req and (want("fetch") or mode != "targeted"):
-        steps.append(fetch_step(py, out, T, req))
+        rec = fetch_step(py, out, T, req)
+        steps.append(rec)
+        if rec.get("ok"):
+            fulfilled_now.setdefault("fetch_listings", []).append(req["id"])
     preq = probe_request()
     if preq and (want("fetch") or mode != "targeted"):
-        steps.append(probe_step(py, out, T, preq))
+        rec = probe_step(py, out, T, preq)
+        steps.append(rec)
+        if rec.get("ok"):
+            fulfilled_now.setdefault("probe_sources", []).append(preq["id"])
     ureq = used_request()
-    if ureq:   # once a day in any mode, also on a targeted run (light: robots + 5 pages)
-        steps.append(used_step(py, out, T, ureq))
+    if ureq:
+        rec = used_step(py, out, T, ureq)
+        steps.append(rec)
+        if rec.get("ok"):
+            fulfilled_now.setdefault("used_sources", []).append(ureq["date"])
     kreq = kp_daily_request()
-    if kreq:   # once a day in any mode, KP only, one page per query
-        steps.append(kp_daily_step(py, out, T, kreq))
+    if kreq:
+        rec = kp_daily_step(py, out, T, kreq)
+        steps.append(rec)
+        if rec.get("ok"):
+            fulfilled_now.setdefault("kp_daily", []).append(kreq["date"])
 
-    # charts + ranking metrics from the sweep scores, advisory: a failure here never turns CI red
-    if want("plots") and os.environ.get("A2179_CI_PLOTS", "1") not in ("0", "false", "no") and (out / "sweep" / "sweep.json").is_file():
+    if want_plots and os.environ.get("A2179_CI_PLOTS", "1") not in ("0", "false", "no") and (out / "sweep" / "sweep.json").is_file():
         rec = run("plots", [py, "eval/plots.py", "--sweep", str(out / "sweep" / "sweep.json"),
                             "--out", str(out / "plots")], T)
         rec["advisory"] = True
         steps.append(rec)
 
-    # two-case review reports (ADR-0017): reports/<date>/<case>/matches.csv + all.csv, with source links
-    if want("review") and os.environ.get("A2179_CI_REVIEW", "1") not in ("0", "false", "no"):
+    if want_review and os.environ.get("A2179_CI_REVIEW", "1") not in ("0", "false", "no"):
         date = time.strftime("%Y-%m-%d", time.gmtime())
         cache = os.environ.get("A2179_JOBS_CACHE") or str(Path.home() / ".cache" / "a2179-ci" / "jobs")
         rv = [py, "eval/review_run.py",
@@ -704,38 +793,49 @@ def main(argv=None):
               "--fetch", os.environ.get("A2179_CI_FETCH_JOBS", "auto"),
               "--jobs-cache", cache]
         rec = run("review", rv, T)
-        rec["advisory"] = True  # a missing cache or a failed API call must not turn CI red
+        rec["advisory"] = True
         steps.append(rec)
 
-    # one-off CPU experiments on the runner's model cache (after review, so the jobs cache is fresh)
     rreq = runner_request()
     if rreq:
-        steps.extend(runner_steps(py, out, T, rreq, bool(info.get("torch") and info.get("sentence_transformers"))))
+        rrecs = runner_steps(py, out, T, rreq, bool(info.get("torch") and info.get("sentence_transformers")))
+        steps.extend(rrecs)
+        ok_steps = [s for s, r in zip(rreq["steps"], rrecs) if r.get("ok") and not r.get("skipped")]
+        if ok_steps:
+            fulfilled_now.setdefault("runner_exp", {}).setdefault(rreq["id"], []).extend(ok_steps)
 
-    # T-038 company base: heavy crawl on the runner, once per request id. Advisory.
-    # The build also stamps today's liveness folder, so the daily check is skipped that day.
     breq = company_base_request()
     if breq:
-        steps.append(company_base_step(py, out, T, breq))
+        rec = company_base_step(py, out, T, breq)
+        steps.append(rec)
+        if rec.get("ok"):
+            fulfilled_now.setdefault("company_base", []).append(breq["id"])
     lreq = liveness_request()
     if lreq and not breq:
-        steps.append(liveness_step(py, out, T, lreq))
+        rec = liveness_step(py, out, T, lreq)
+        steps.append(rec)
+        if rec.get("ok"):
+            fulfilled_now.setdefault("board_liveness", []).append(lreq["date"])
 
-    # One-shot ACE-Step music generation in an isolated venv, once per request id. Advisory.
     mreq = music_request()
     mrec = None
     if mreq:
         mrec = music_step(py, out, T, mreq)
         steps.append(mrec)
+        if mrec.get("ok"):
+            fulfilled_now.setdefault("music", []).append(mreq["id"])
 
-    # One-shot send of the generated audio to the TG alert bot (no generation). Advisory.
     sreq = music_send_request()
-    if sreq and redact.presence().get("TG_BOT_TOKEN", "absent") != "absent":
+    if sreq and have.get("TG_BOT_TOKEN", "absent") != "absent":
         if mrec is None or mrec.get("ok"):
-            steps.append(music_send_step(py, out, T, sreq))
+            srec = music_send_step(py, out, T, sreq)
+            steps.append(srec)
+            if srec.get("ok"):
+                fulfilled_now.setdefault("music_send", []).append(sreq["id"])
 
-    # Telegram integration: only with both secrets, the only step that gets them
-    have = redact.presence()
+    if rep_req and rep_req.get("id") and rep_req["id"] != "env":
+        fulfilled_now.setdefault("report", []).append(rep_req["id"])
+
     if have.get("TG_BOT_TOKEN", "absent") != "absent" and have.get("TG_CHAT_ID", "absent") != "absent":
         steps.append(run("tg_integration", [py, "-m", "unittest", "-v", "integration.test_telegram"], 300,
                          with_secrets=True))
@@ -747,7 +847,7 @@ def main(argv=None):
     summary = {"select": {"mode": mode, "tests": sel_tests, "steps": sorted(sel_steps),
                           "base": os.environ.get("A2179_CI_SELECT_BASE", ""), "why": os.environ.get("A2179_CI_SELECT_WHY", "")},
                "env": info, "secrets": have, "dense": {"enabled": dense, "reason": reason, "mode": a.dense, "hf_offline": offline},
-               "steps": steps}
+               "report_requested": bool(rep_req), "fulfilled_now": fulfilled_now, "steps": steps}
     (out / "steps.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"dense: {dense} ({reason}) -> {out / 'steps.json'}")
     gating = [s for s in steps if s["name"] in ("lint", "tests", "tg_integration")]

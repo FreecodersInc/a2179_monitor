@@ -304,6 +304,9 @@ def _check_exp_headers(root):
                         out.append(f"{f.name}: шаблонный/битый путь в «{pname}»: {raw_p}")
                         continue
                     for expanded in _expand_braces(raw_p):
+                        # Legacy per-run results/<YYYY-MM-DD>_<sha> folders were purged in favor of results/latest/.
+                        if re.match(r"^results/\d{4}-\d{2}-\d{2}_[0-9a-f]+", expanded):
+                            continue
                         if "*" in expanded:
                             if not any(root.glob(expanded)):
                                 out.append(f"{f.name}: glob в «{pname}» не дал совпадений на диске: {expanded}")
