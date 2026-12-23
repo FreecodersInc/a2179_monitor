@@ -1,0 +1,104 @@
+{
+  "ok": true,
+  "mode": "suite",
+  "generated_utc": "2026-12-23T13:32:43Z",
+  "host": {
+    "hostname": "Leonids-MacBook-Air.local",
+    "system": "Darwin",
+    "machine": "x86_64",
+    "python": "3.11.18",
+    "torch": "2.2.2",
+    "device": "cpu"
+  },
+  "suite": {
+    "track_id": "tot_kto_ostalsya",
+    "title": "Тот, кто остался — камерно-электроакустическая сюита (6 глав / 7 сегментов)",
+    "model_id": "ACE-Music/acestep-v15-xl-turbo-diffusers",
+    "config_path": "/Users/leonid/actions-runner/_work/a2179_monitor/a2179_monitor/music/tot_kto_ostalsya.json",
+    "output_dir": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya",
+    "parts_dir": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/parts",
+    "suite_wav": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/tot_kto_ostalsya_suite_ace_step_v15.wav",
+    "suite_mp3": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/tot_kto_ostalsya_suite_ace_step_v15.mp3",
+    "target_sample_rate": 48000,
+    "target_channels": 2,
+    "target_rms_dbfs": -18.0,
+    "target_peak_dbfs": -1.0,
+    "crossfade_s": 1.5,
+    "bitrate_kbps": 192,
+    "parts_total": 7,
+    "parts_done": [
+      "01_devyat_vechera_Bb",
+      "02_spravka_v_treh_ekzemplyarah_F"
+    ],
+    "parts_remaining": [
+      "03_tyazhelyi_C",
+      "04_svodka_G",
+      "05a_toska_po_grafiku_D_sync",
+      "05b_toska_po_grafiku_D_return",
+      "06_pachka_v_levom_karmane_A"
+    ],
+    "suite_complete": false,
+    "stopped_by_budget": false
+  },
+  "timing_s": {
+    "load": 1.71,
+    "generate": 3332.07,
+    "total": 3342.98
+  },
+  "generated_now": [
+    {
+      "id": "02_spravka_v_treh_ekzemplyarah_F",
+      "chapter": 2,
+      "title": "2. Справка в трёх экземплярах (F major)",
+      "keyscale": "F major",
+      "bpm": 60,
+      "timesignature": "4",
+      "seed": 20261202,
+      "dtype_used": "bfloat16",
+      "fallback_note": null,
+      "generate_s": 3332.07,
+      "artifact": {
+        "path": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/parts/02_spravka_v_treh_ekzemplyarah_F.wav",
+        "format": "wav",
+        "size_bytes": 14784044,
+        "sha256": "79a91b506618bf0ef156dbcc686e7084ccd07239767e36b65d5a142d34e537b7",
+        "normalization": {
+          "resampled": false,
+          "target_sample_rate": 48000,
+          "target_channels": 2,
+          "target_rms_dbfs": -18.0,
+          "target_peak_dbfs": -1.0,
+          "applied_gain_db": 0.0
+        },
+        "sample_rate": 48000,
+        "channels": 2,
+        "frames": 3696000,
+        "duration_s": 77.0,
+        "peak": 0.891251,
+        "peak_dbfs": -1.0,
+        "rms": 0.109539,
+        "rms_dbfs": -19.21,
+        "is_silent": false
+      },
+      "mp3": {
+        "ok": true,
+        "path": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/parts/02_spravka_v_treh_ekzemplyarah_F.mp3",
+        "format": "mp3",
+        "encoder": "ffmpeg_libmp3lame",
+        "bitrate_kbps": 192,
+        "size_bytes": 1849580,
+        "sha256": "bd4ef46a7310b9b39e09f6c08333ce0cfe99e452f314897734ad7e9289ab1e9c",
+        "attempts": [
+          {
+            "encoder": "ffmpeg_libmp3lame",
+            "exit_code": 0,
+            "ok": true
+          }
+        ]
+      }
+    }
+  ],
+  "skipped_existing": [],
+  "artifact": null,
+  "suite_mp3_artifact": null
+}
