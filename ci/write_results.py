@@ -1,20 +1,22 @@
-"""Build results/<UTC date>_<shortsha>.json from a CI run and (optionally) commit + push it.
+"""Build the single fixed report in results/latest/ from a CI run and (optionally) commit + push it.
 
-Input: the folder written by ci/run_experiments.py (steps.json, eval/eval_report.json,
-sweep/sweep.json). Output: one JSON per run with the commit, the runner, every command
-with exit code and duration, and the metrics. The commit message carries [skip ci] and the
-workflow ignores results/**, so pushing a result never starts another run.
+Single fixed location: results/latest/result.json + diff-friendly text reports alongside it,
+overwritten in place on every requested report run so git diffs show what changed.
+Bulky binaries (*.png) and raw per-model score dumps (dense_scores*.jsonl) stay in ci_out/ on the
+runner and are NOT committed to git.
+
+Report writes happen ONLY when explicitly requested (steps.json report_requested=true), or when
+setup_venv failed, or when --force-write is passed. Music-only runs and normal code pushes without
+a report request do NOT overwrite results/latest/result.json; they only update
+results/latest/fulfilled.json when a one-shot request (e.g. music generation) completed.
 
 Called by ci/run.sh with the system python: stdlib only, so it still writes a result when
-the venv setup broke. Git auth comes from the environment the workflow sets (GIT_CONFIG_*),
-nothing is stored. Push: git push to the branch, on rejection `git pull --rebase` and try again (a few times,
-with a short growing pause). Only git and the token the checkout left behind are used.
+the venv setup broke. Git auth comes from the environment the workflow sets (GIT_CONFIG_*).
 """
 import argparse
 import datetime as dt
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -91,7 +93,6 @@ def review_metrics(reports_root: Path):
     return out or None
 
 
-
 def target_metrics(ci_out: Path, steps):
     """metrics.targets.<name>: eval + sweep of every non-default target (T-004), or why it was skipped."""
     out = {}
@@ -135,8 +136,6 @@ def build(ci_out: Path, env=os.environ, now=None, cwd=ROOT):
     last = {}
     for s in st:  # a rerun (fallback) of a step replaces its first try
         last[s.get("name")] = s
-    # check_embedder only decides whether dense runs, its failure is reported under "dense",
-    # advisory steps (plots) are reported but never make the run red
     res["ok"] = bool(last) and all(s.get("ok") for k, s in last.items()
                                    if k != "check_embedder" and not s.get("advisory"))
     res["tests_ok"] = tests[-1].get("ok") if tests else None
@@ -147,52 +146,39 @@ def build(ci_out: Path, env=os.environ, now=None, cwd=ROOT):
 
 
 def target_path(results_dir: Path, res: dict) -> Path:
-    base = f"{res['generated_utc'][:10]}_{res['commit']['short'] or 'nosha'}"
-    p = results_dir / f"{base}.json"
-    n = 2
-    while p.exists():
-        p = results_dir / f"{base}_{n}.json"
-        n += 1
-    return p
+    """Single fixed report path, overwritten in place on every requested report run."""
+    return results_dir / "latest" / "result.json"
 
 
 def write(results_dir: Path, res: dict) -> Path:
-    results_dir.mkdir(parents=True, exist_ok=True)
     p = target_path(results_dir, res)
+    p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(redact.scrub(json.dumps(res, ensure_ascii=False, indent=1)) + "\n", encoding="utf-8")
     return p
 
 
-REPORTS = ("eval/eval_report.json", "eval/eval_report.md", "sweep/sweep.tables.md", "sweep/dense_scores.jsonl",
-           "setup.log")
-
-
-TARGET_REPORTS = ("eval_report.json", "eval_report.md", "sweep.tables.md", "dense_scores.jsonl")
-PLOTS = "plots"   # ci_out/plots/: *.png, plots.md, plots.json from eval/plots.py
+# Diff-friendly text summaries only (no binary PNGs or bulky dense_scores*.jsonl in git).
+REPORTS = ("eval/eval_report.json", "eval/eval_report.md", "sweep/sweep.tables.md", "setup.log")
+TARGET_REPORTS = ("eval_report.json", "eval_report.md", "sweep.tables.md")
+PLOTS = "plots"   # ci_out/plots/: plots.md, plots.json (PNGs stay in ci_out/ only)
 
 
 def attach_reports(ci_out: Path, result: Path) -> Path | None:
-    """Copy the human readable reports (and dense scores, if computed) next to the result JSON:
-    results/<base>/. The big sweep.json is left out (recomputable from dense_scores.jsonl).
-    Charts from eval/plots.py land in the same folder and are embedded at the end of
-    sweep.tables.md, so the tables and their charts read as one report."""
+    """Copy diff-friendly text reports into results/latest/ (overwritten in place).
+    Binary PNGs and raw per-model dense_scores*.jsonl are intentionally excluded from git."""
     files = [ci_out / r for r in REPORTS if (ci_out / r).is_file()]
-    files += sorted((ci_out / "sweep").glob("dense_scores_*.jsonl")) if (ci_out / "sweep").is_dir() else []
     pdir = ci_out / PLOTS
-    pngs = sorted(pdir.glob("*.png")) if pdir.is_dir() else []
     pmd = pdir / "plots.md"
+    pjson = pdir / "plots.json"
     review = (ci_out / "reports").is_dir() and any(f.is_file() for f in (ci_out / "reports").rglob("*"))
-    tfiles = [p for p in sorted((ci_out / "targets").rglob("*")) if p.is_file() and (p.name in TARGET_REPORTS
-                                                                      or (p.name.startswith("dense_scores_") and p.suffix == ".jsonl"))] \
-        if (ci_out / "targets").is_dir() else []
-    if not files and not pngs and not review and not tfiles:
+    tfiles = [p for p in sorted((ci_out / "targets").rglob("*"))
+              if p.is_file() and p.name in TARGET_REPORTS] if (ci_out / "targets").is_dir() else []
+    if not files and not pmd.is_file() and not pjson.is_file() and not review and not tfiles:
         return None
-    d = result.with_suffix("")
+    d = result.parent
     d.mkdir(parents=True, exist_ok=True)
     for f in files:
         (d / f.name).write_text(redact.scrub(f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
-    for f in pngs:   # pixels only, rendered from scores and labels, no environment text in them
-        shutil.copyfile(f, d / f.name)
     for name in ("plots.md", "plots.json"):
         if (pdir / name).is_file():
             (d / name).write_text(redact.scrub((pdir / name).read_text(encoding="utf-8", errors="replace")),
@@ -202,31 +188,76 @@ def attach_reports(ci_out: Path, result: Path) -> Path | None:
             fh.write("\n" + redact.scrub(pmd.read_text(encoding="utf-8", errors="replace")))
     if pmd.is_file() and (d / "eval_report.md").is_file():
         with (d / "eval_report.md").open("a", encoding="utf-8") as fh:
-            fh.write("\nCharts and ranking metrics (recall@k, precision at recall 1.0 / 0.95, nDCG): "
+            fh.write("\nRanking metrics (recall@k, precision at recall 1.0 / 0.95, nDCG): "
                      "[plots.md](plots.md), also embedded at the end of [sweep.tables.md](sweep.tables.md)\n")
-    for f in tfiles:   # results/<base>/targets/<name>/eval_report.md, sweep.tables.md, dense scores
+    for f in tfiles:
         dest = d / "targets" / f.relative_to(ci_out / "targets").parts[0] / f.name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(redact.scrub(f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
-    # two-case manual review files: ci_out/reports/<date>/<case>/matches.csv
+    # manual review CSV/MD/JSON files when review ran
     src = ci_out / "reports"
     if src.is_dir():
         for f in src.rglob("*"):
-            if f.is_file():
+            if f.is_file() and f.suffix.lower() in (".json", ".md", ".csv", ".txt"):
                 dest = d / "reports" / f.relative_to(src)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(redact.scrub(f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
     return d
 
 
+def update_fulfilled(results_dir: Path, ci_out: Path) -> Path | None:
+    """Merge fulfilled_now from ci_out/steps.json into results/latest/fulfilled.json."""
+    steps = _load(ci_out / "steps.json") or {}
+    now_f = steps.get("fulfilled_now") or {}
+    if not now_f:
+        return None
+    p = results_dir / "latest" / "fulfilled.json"
+    cur = _load(p) or {}
+    changed = False
+    for k, v in now_f.items():
+        if isinstance(v, dict):
+            bucket = cur.setdefault(k, {})
+            if not isinstance(bucket, dict):
+                bucket = {}
+                cur[k] = bucket
+            for rid, items in v.items():
+                existing = set(bucket.get(rid, []))
+                merged = sorted(existing | set(items))
+                if merged != bucket.get(rid):
+                    bucket[rid] = merged
+                    changed = True
+        elif isinstance(v, list):
+            existing = set(cur.get(k, []))
+            merged = sorted(existing | set(v))
+            if merged != cur.get(k):
+                cur[k] = merged
+                changed = True
+    if not changed:
+        return None
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(redact.scrub(json.dumps(cur, ensure_ascii=False, indent=2, sort_keys=True)) + "\n", encoding="utf-8")
+    return p
+
+
 def commit_and_push(path: Path, branch: str, cwd=ROOT, remote="origin", tries=5, pause=2.0, push=True,
-                    extra=()):
+                    extra=(), message: str | None = None):
     git("config", "user.name", "a2179-ci", cwd=cwd)
     git("config", "user.email", "a2179-ci@users.noreply.github.com", cwd=cwd)
     root = Path(cwd).resolve()
-    rels = [str(x.resolve().relative_to(root)) for x in (path, *extra) if x]
-    git("add", "--", *rels, cwd=cwd)
-    git("commit", "-m", f"results: {path.stem} [skip ci]", "--", *rels, cwd=cwd)
+    rels = []
+    for x in (path, *extra):
+        if x:
+            r = str(Path(x).resolve().relative_to(root))
+            if r not in rels:
+                rels.append(r)
+    if not rels:
+        return 0
+    git("add", "-A", "--", *rels, cwd=cwd)
+    if git("diff", "--cached", "--quiet", "--", *rels, cwd=cwd, check=False).returncode == 0:
+        print("results: no changes to commit")
+        return 0
+    msg = message or f"results: latest [skip ci]"
+    git("commit", "-m", msg, "--", *rels, cwd=cwd)
     if not push:
         return 0
     for i in range(1, tries + 1):
@@ -250,17 +281,40 @@ def main(argv=None):
     ap.add_argument("--commit", action="store_true")
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--branch", default="main")
-    ap.add_argument("--attach-reports", action="store_true", help="copy reports into results/<base>/")
+    ap.add_argument("--attach-reports", action="store_true", help="copy diff-friendly reports into results/latest/")
+    ap.add_argument("--force-write", action="store_true", help="write results/latest/result.json even if report was not requested")
     a = ap.parse_args(argv)
-    res = build(Path(a.ci_out))
-    p = write(Path(a.results_dir), res)
-    extra = []
-    attached = attach_reports(Path(a.ci_out), p) if a.attach_reports else None
+    ci_out = Path(a.ci_out)
+    results_dir = Path(a.results_dir)
+    steps_data = _load(ci_out / "steps.json") or {}
+    setup_data = _load(ci_out / "setup.json") or {}
+    mode = (steps_data.get("select") or {}).get("mode", "")
+    setup_failed = bool(setup_data and not setup_data.get("ok", True))
+    report_requested = bool(steps_data.get("report_requested"))
+
+    fulfilled_path = update_fulfilled(results_dir, ci_out)
+
+    # Music-only runs and non-report code pushes do NOT overwrite results/latest/result.json.
+    if not a.force_write and not report_requested and not setup_failed:
+        if fulfilled_path:
+            print(f"fulfilled -> {fulfilled_path}")
+            if a.commit:
+                label = "music" if mode == "music" else "requests"
+                commit_and_push(fulfilled_path, a.branch, push=a.push,
+                                message=f"results: {label} fulfilled [skip ci]")
+        else:
+            print("results: report not requested, skipping results/latest/ update")
+        return 0
+
+    res = build(ci_out)
+    p = write(results_dir, res)
+    extra = [fulfilled_path] if fulfilled_path else []
+    attached = attach_reports(ci_out, p) if a.attach_reports else None
     if attached:
         extra.append(attached)
-    # copy CI review reports into reports/<YYYY-MM-DD>/ so they live in the repo too
-    if a.commit:
-        src = Path(a.ci_out) / "reports"
+    # copy CI review reports into reports/<YYYY-MM-DD>/ only when review actually ran
+    if a.commit and report_requested:
+        src = ci_out / "reports"
         if src.is_dir():
             for dated in src.glob("????-??-??"):
                 if dated.is_dir() and any(dated.glob("*/matches.csv")):
@@ -277,7 +331,8 @@ def main(argv=None):
         with open(gh_out, "a", encoding="utf-8") as f:
             f.write(f"results_file={p.relative_to(ROOT) if p.is_relative_to(ROOT) else p}\n")
     if a.commit:
-        commit_and_push(p, a.branch, push=a.push, extra=extra)
+        short = (res.get("commit") or {}).get("short") or "nosha"
+        commit_and_push(p, a.branch, push=a.push, extra=extra, message=f"results: latest ({short}) [skip ci]")
     return 0
 
 

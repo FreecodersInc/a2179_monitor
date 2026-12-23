@@ -1,0 +1,10 @@
+{
+  "id": "report-2026-12-23",
+  "why": "Explicit gate for eval, sweep, plots, targets, and review report generation into results/latest/. Set enabled=true and bump id (or pass A2179_CI_REPORT=1) to generate and overwrite results/latest/ on the next CI run.",
+  "enabled": false,
+  "eval": true,
+  "sweep": true,
+  "plots": true,
+  "targets": true,
+  "review": false
+}
