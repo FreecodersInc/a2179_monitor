@@ -110,6 +110,28 @@ def _ensure_torch_compat(torch_mod: Any) -> None:
             current_device=lambda: 0,
         )
 
+    # diffusers 0.38.0 (ace_step / parallelism helpers) touches torch.distributed.device_mesh,
+    # which torch 2.2.2 does not attach as an attribute until the submodule is imported
+    # (and may lack entirely on builds without distributed support).
+    dist = getattr(torch_mod, "distributed", None)
+    if dist is not None and not hasattr(dist, "device_mesh"):
+        try:
+            import importlib
+
+            dist.device_mesh = importlib.import_module("torch.distributed.device_mesh")
+        except Exception:
+            import types
+
+            class _StubDeviceMesh:  # pragma: no cover - only on torch builds without device_mesh
+                def __init__(self, *args: Any, **kwargs: Any) -> None:
+                    raise RuntimeError("torch.distributed.device_mesh is unavailable in this torch build")
+
+            stub = types.ModuleType("torch.distributed.device_mesh")
+            stub.DeviceMesh = _StubDeviceMesh
+            stub.init_device_mesh = lambda *a, **k: _StubDeviceMesh()
+            sys.modules.setdefault("torch.distributed.device_mesh", stub)
+            dist.device_mesh = stub
+
 
 def _pick_device(requested: str, torch_mod: Any) -> str:
     if requested != "auto":
