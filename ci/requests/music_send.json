@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-part-01-instrumental-mp3-2026-12-23",
-  "why": "Automatically send regenerated pure-instrumental Part 1/7 (1. Девять вечера, 127 s, Bb major, 192 kbps MP3) to the Telegram alert bot once generated",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/01_devyat_vechera_Bb.mp3",
-  "duration_s": 127,
-  "title": "Тот, кто остался — Ч. 1/7: Девять вечера (Bb major, instrumental)",
-  "caption": "Тот, кто остался — Часть 1/7: Девять вечера (Bb major, 60 BPM, 4/4, 127 s, 48 kHz stereo, RMS -18 dBFS, чисто инструментально: lyrics=[Instrumental], vocal_language=unknown, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV перезаписан (--force) в parts/ для бесшовной склейки всех 7 частей."
+  "id": "tot-kto-ostalsya-send-part-02-instrumental-mp3-2026-12-23",
+  "why": "Automatically send regenerated pure-instrumental Part 2/7 (2. Справка в трёх экземплярах, 77 s, F major, 192 kbps MP3) to the Telegram alert bot once generated",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/02_spravka_v_treh_ekzemplyarah_F.mp3",
+  "duration_s": 77,
+  "title": "Тот, кто остался — Ч. 2/7: Справка в трёх экземплярах (F major, instrumental)",
+  "caption": "Тот, кто остался — Часть 2/7: Справка в трёх экземплярах (F major, 60 BPM, 4/4, 77 s, 48 kHz stereo, RMS -18 dBFS, attacca-вход из Bb, attacca-хвост в C major, чисто инструментально: lyrics=[Instrumental], vocal_language=unknown, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV перезаписан (--force) в parts/ для бесшовной склейки всех 7 частей."
 }
