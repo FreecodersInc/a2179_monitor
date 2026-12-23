@@ -1,0 +1,21 @@
+{
+  "generated_utc": "2026-12-23T16:08:38Z",
+  "ok": true,
+  "artifact": {
+    "path": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/parts/04_svodka_G.mp3",
+    "size_bytes": 1849580,
+    "format": "mp3",
+    "sha256": "e3567a33147d9a18cd54637390b3413a8f2b45b3624a3deb547d4bdfc00267e7"
+  },
+  "telegram": {
+    "method": "sendAudio",
+    "ok": true,
+    "status": 200,
+    "attempts": [
+      {
+        "method": "sendAudio",
+        "status": 200
+      }
+    ]
+  }
+}
