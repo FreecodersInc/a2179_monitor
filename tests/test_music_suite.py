@@ -50,18 +50,22 @@ class TestMusicSuite(unittest.TestCase):
         self.assertEqual(cfg["crossfade_s"], 1.5)
         self.assertEqual(cfg["part_mp3_bitrate_kbps"], 192)
 
+        self.assertTrue(cfg.get("instrumental"))
+        self.assertEqual(cfg.get("vocal_language"), "unknown")
+        self.assertEqual(cfg.get("lyrics"), "[Instrumental]")
+
         for idx, p in enumerate(parts):
             self.assertEqual(p["bpm"], 60)
             self.assertEqual(p["timesignature"], "4")
             self.assertLessEqual(p["audio_duration"], 127)
+            self.assertEqual(p["lyrics"], "[Instrumental]")
+            self.assertIn("no vocals", p["prompt"].lower())
             self.assertIn("join", p)
             if idx < len(parts) - 1:
                 self.assertIn("attacca", p["prompt"].lower())
-                self.assertIn("attacca", p["lyrics"].lower())
                 self.assertEqual(p["join"]["exit_to"], parts[idx + 1]["id"])
             if idx > 0:
                 self.assertIn("attacca", p["prompt"].lower())
-                self.assertIn("attacca", p["lyrics"].lower())
                 self.assertEqual(p["join"]["entry_from"], parts[idx - 1]["id"])
 
         with tempfile.TemporaryDirectory() as td:
@@ -88,6 +92,9 @@ class TestMusicSuite(unittest.TestCase):
             self.assertEqual(plan["bitrate_kbps"], 192)
             self.assertTrue(plan["parts"][0]["wav_path"].endswith("parts/01_devyat_vechera_Bb.wav"))
             self.assertTrue(plan["parts"][0]["mp3_path"].endswith("parts/01_devyat_vechera_Bb.mp3"))
+            self.assertTrue(plan["parts"][0]["instrumental"])
+            self.assertEqual(plan["parts"][0]["lyrics"], "[Instrumental]")
+            self.assertEqual(plan["parts"][0]["vocal_language"], "unknown")
 
     def test_assemble_suite_wav_equal_power_crossfade_and_loudness_match(self):
         with tempfile.TemporaryDirectory() as td:
@@ -149,6 +156,8 @@ class TestMusicSuite(unittest.TestCase):
         self.assertIn("--bitrate-kbps", captured["cmd"])
         self.assertIn("192", captured["cmd"])
         self.assertNotIn("--time-budget-s", captured["cmd"])
+        if gen_req.get("force"):
+            self.assertIn("--force", captured["cmd"])
 
 
     def test_ensure_weight_norm_default_dim_patches_inplace(self):

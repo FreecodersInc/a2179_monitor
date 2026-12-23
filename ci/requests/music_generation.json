@@ -1,9 +1,10 @@
 {
-  "id": "tot-kto-ostalsya-part-02-seamless-2026-12-23",
-  "why": "Generate Part 2/7 (2. Справка в трёх экземплярах, F major, 77 s, 60 BPM, 4/4, 48 kHz stereo, RMS -18 dBFS, attacca entry from Bb, attacca tail into C major) into persistent parts/ (lossless WAV + 192 kbps MP3)",
+  "id": "tot-kto-ostalsya-part-01-instrumental-2026-12-23",
+  "why": "Regenerate Part 1/7 (1. Девять вечера, Bb major, 127 s, 60 BPM, 4/4, 48 kHz stereo, RMS -18 dBFS, pure instrumental: lyrics='[Instrumental]', vocal_language='unknown', --force overwrite of prior vocal WAV/MP3) into persistent parts/ (lossless WAV + 192 kbps MP3)",
   "config": "music/tot_kto_ostalsya.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya",
-  "part": "02_spravka_v_treh_ekzemplyarah_F",
+  "part": "01_devyat_vechera_Bb",
+  "force": true,
   "bitrate_kbps": 192,
   "time_budget_s": null
 }
