@@ -41,7 +41,7 @@ jobs:
     runs-on: [self-hosted]
     # secrets TG_BOT_TOKEN / TG_CHAT_ID live in the GitHub environment "experiment"
     environment: experiment
-    timeout-minutes: 180
+    timeout-minutes: 2700
     steps:
       - name: Fetch the pushed commit and run ci/run.sh
         env:
