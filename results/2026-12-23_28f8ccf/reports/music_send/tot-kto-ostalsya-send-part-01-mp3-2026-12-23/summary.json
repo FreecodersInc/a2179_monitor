@@ -1,0 +1,21 @@
+{
+  "generated_utc": "2026-12-23T05:09:05Z",
+  "ok": true,
+  "artifact": {
+    "path": "/Users/leonid/.a2179_monitor/music/tot_kto_ostalsya/parts/01_devyat_vechera_Bb.mp3",
+    "size_bytes": 3049388,
+    "format": "mp3",
+    "sha256": "1d3d335f44eb0527e4a9e1741081d6f943ac56bb43e5b67c77a74ce7f095d340"
+  },
+  "telegram": {
+    "method": "sendAudio",
+    "ok": true,
+    "status": 200,
+    "attempts": [
+      {
+        "method": "sendAudio",
+        "status": 200
+      }
+    ]
+  }
+}

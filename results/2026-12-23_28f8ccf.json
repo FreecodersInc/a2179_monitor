@@ -1,0 +1,201 @@
+{
+ "schema": 3,
+ "generated_utc": "2026-12-23T05:09:07Z",
+ "commit": {
+  "sha": "28f8ccf786c8e6d147a41b9fa91bdad2645ab27e",
+  "short": "28f8ccf",
+  "subject": "fix(music): restore in-place torch 2.2.2 _weight_norm_interface and SDPA GQA shims",
+  "ref": "refs/heads/main",
+  "repository": "FreecodersInc/a2179_monitor",
+  "run_id": "51238602807",
+  "run_attempt": "1",
+  "workflow": "experiments",
+  "actor": "leonid133",
+  "run_url": "https://github.com/FreecodersInc/a2179_monitor/actions/runs/51238602807"
+ },
+ "runner": {
+  "name": "air",
+  "os": "macOS",
+  "arch": "X64",
+  "python": "3.11.18",
+  "implementation": "CPython",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "torch": "2.2.2",
+  "cuda_available": false,
+  "cuda_version": null,
+  "device_name": null,
+  "device_count": 0,
+  "sentence_transformers": "5.7.0",
+  "transformers": "4.57.6"
+ },
+ "dense": {
+  "enabled": false,
+  "reason": "auto-off in targeted mode (no eval/sweep/targets step selected)",
+  "mode": "auto",
+  "hf_offline": true
+ },
+ "secrets": {
+  "GITHUB_TOKEN": "present",
+  "TG_BOT_TOKEN": "present",
+  "TG_CHAT_ID": "present"
+ },
+ "steps": [
+  {
+   "name": "setup_venv",
+   "cmd": [
+    "bash",
+    "ci/setup_venv.sh"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": null,
+   "duration_s": 2,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "env_probe",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "/Users/leonid/actions-runner/_work/a2179_monitor/a2179_monitor/ci/env_probe.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 15.44,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "lint",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "compileall",
+    "-q",
+    "a2179",
+    "eval",
+    "ci",
+    "tests",
+    "monitor.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.91,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "tests",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "unittest",
+    "tests.test_music_suite"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.66,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "music[tot-kto-ostalsya-part-01-seamless-2026-12-23]",
+   "cmd": [
+    "bash",
+    "music/run_ci_music.sh",
+    "--config",
+    "music/tot_kto_ostalsya.json",
+    "--summary-json",
+    "ci_out/reports/music/tot-kto-ostalsya-part-01-seamless-2026-12-23/summary.json",
+    "--output-dir",
+    "~/.a2179_monitor/music/tot_kto_ostalsya",
+    "--part",
+    "01_devyat_vechera_Bb",
+    "--bitrate-kbps",
+    "192"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 5752.67,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": true,
+   "stderr_tail": null
+  },
+  {
+   "name": "music_send[tot-kto-ostalsya-send-part-01-mp3-2026-12-23]",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "/Users/leonid/actions-runner/_work/a2179_monitor/a2179_monitor/music/send_tg_audio.py",
+    "--audio",
+    "~/.a2179_monitor/music/tot_kto_ostalsya/parts/01_devyat_vechera_Bb.mp3",
+    "--title",
+    "Тот, кто остался — Ч. 1/7: Девять вечера (Bb major)",
+    "--caption",
+    "Тот, кто остался — Часть 1/7: Девять вечера (Bb major, 60 BPM, 4/4, 127 s, 48 kHz stereo, RMS -18 dBFS, attacca-хвост в F major, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV сохранён в parts/ для бесшовной склейки всех 7 частей.",
+    "--summary-json",
+    "ci_out/reports/music_send/tot-kto-ostalsya-send-part-01-mp3-2026-12-23/summary.json",
+    "--duration-s",
+    "127"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 1.56,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": true,
+   "stderr_tail": null
+  },
+  {
+   "name": "tg_integration",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "integration.test_telegram"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.9,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  }
+ ],
+ "metrics": {
+  "eval": null,
+  "sweep": null,
+  "ranking": null,
+  "review": null,
+  "targets": null
+ },
+ "ok": true,
+ "tests_ok": true,
+ "workflow_in_sync": false,
+ "total_duration_s": 5774.14
+}
