@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-part-04-instrumental-mp3-2026-12-23",
-  "why": "Automatically send pure-instrumental Part 4/7 (4. Сводка, 77 s, G major, 192 kbps MP3) to the Telegram alert bot once generated",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/04_svodka_G.mp3",
-  "duration_s": 77,
-  "title": "Тот, кто остался — Ч. 4/7: Сводка (G major, instrumental)",
-  "caption": "Тот, кто остался — Часть 4/7: Сводка (G major, 60 BPM, 4/4, 77 s, 48 kHz stereo, RMS -18 dBFS, attacca-вход из C, чисто инструментально: lyrics=[Instrumental], vocal_language=unknown, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV в parts/ для бесшовной склейки всех 7 частей."
+  "id": "tot-kto-ostalsya-send-part-05a-instrumental-mp3-2026-12-23",
+  "why": "Automatically send Part 5a (76 s, D major, 192 kbps MP3) to the Telegram alert bot once generated. music_send takes one file per request, so 5b (already generated in the same run) goes in the next send request",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/05a_toska_po_grafiku_D_sync.mp3",
+  "duration_s": 76,
+  "title": "Тот, кто остался — Ч. 5a/7: Тоска по графику (D major, instrumental)",
+  "caption": "Тот, кто остался — Часть 5a/7: Тоска по графику, синхронизация и Сирень (D major, 60 BPM, 4/4, 76 s, чисто инструментально). 5b (105 s) сгенерирована в том же прогоне."
 }

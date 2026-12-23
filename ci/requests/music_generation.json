@@ -1,9 +1,12 @@
 {
-  "id": "tot-kto-ostalsya-part-04-instrumental-2026-12-23",
-  "why": "Generate Part 4/7 (4. Сводка, G major, 77 s, 60 BPM, 4/4, 48 kHz stereo, RMS -18 dBFS, attacca entry from C, pure instrumental: lyrics='[Instrumental]', vocal_language='unknown', instrumental=true) into persistent parts/ (lossless WAV + 192 kbps MP3). No --force: part 4 has never been generated, so there is no old vocal file to overwrite",
+  "id": "tot-kto-ostalsya-part-05ab-instrumental-2026-12-23",
+  "why": "Generate whole Part 5/7 (5a. Тоска по графику: синхронизация, D major, 76 s + 5b. Тоска по графику: возвращение Памяти, D major, 105 s, 60 BPM, 4/4) in one run via comma-separated --part, pure instrumental: lyrics='[Instrumental]', vocal_language='unknown', instrumental=true. No --force: part 5 has never been generated",
   "config": "music/tot_kto_ostalsya.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya",
-  "part": "04_svodka_G",
+  "part": "05a_toska_po_grafiku_D_sync,05b_toska_po_grafiku_D_return",
+  "lyrics": "[Instrumental]",
+  "vocal_language": "unknown",
+  "instrumental": true,
   "force": false,
   "bitrate_kbps": 192,
   "time_budget_s": null

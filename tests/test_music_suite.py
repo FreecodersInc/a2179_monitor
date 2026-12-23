@@ -129,13 +129,16 @@ class TestMusicSuite(unittest.TestCase):
         self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
         cfg = json.loads((ROOT / gen_req["config"]).read_text(encoding="utf-8"))
         parts = {p["id"]: p for p in cfg["parts"]}
-        part_id = gen_req["part"]
-        self.assertIn(part_id, parts)
+        part_ids = [x.strip() for x in str(gen_req["part"]).split(",") if x.strip()]
+        self.assertTrue(part_ids)
+        for pid in part_ids:
+            self.assertIn(pid, parts)
         self.assertEqual(gen_req["bitrate_kbps"], 192)
         self.assertIsNone(gen_req["time_budget_s"])
 
-        self.assertTrue(send_req["audio"].endswith(f"parts/{part_id}.mp3"))
-        self.assertEqual(send_req["duration_s"], parts[part_id]["audio_duration"])
+        sent = [pid for pid in part_ids if send_req["audio"].endswith(f"parts/{pid}.mp3")]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(send_req["duration_s"], parts[sent[0]]["audio_duration"])
 
         captured = {}
 
@@ -152,7 +155,7 @@ class TestMusicSuite(unittest.TestCase):
         self.assertTrue(rec["advisory"])
         self.assertIsNone(captured["timeout"])
         self.assertIn("--part", captured["cmd"])
-        self.assertIn(part_id, captured["cmd"])
+        self.assertIn(str(gen_req["part"]), captured["cmd"])
         self.assertIn("--bitrate-kbps", captured["cmd"])
         self.assertIn("192", captured["cmd"])
         self.assertNotIn("--time-budget-s", captured["cmd"])
