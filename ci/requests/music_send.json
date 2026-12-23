@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-full-suite-instrumental-mp3-2026-12-23",
-  "why": "Send the assembled full suite MP3 (all 7 pieces: 01, 02, 03, 04, 05a, 05b, 06, about 579 s, 192 kbps) to the Telegram alert bot",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/tot_kto_ostalsya_suite_ace_step_v15.mp3",
-  "duration_s": 579,
-  "title": "Тот, кто остался: полная сюита, все 7 частей (instrumental)",
-  "caption": "Тот, кто остался: полная сюита целиком, все 7 частей (01, 02, 03, 04, 05a, 05b, 06), 60 BPM, 4/4, около 579 s, чисто инструментально."
+  "id": "tot-kto-ostalsya-send-native-cover-10s-test-2026-12-24",
+  "why": "Send the 10 s native ACE-Step 1.5 cover test MP3 (from Part 1) to the Telegram alert bot if generation succeeded",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_cover_test/cover_01_10s.mp3",
+  "duration_s": 10,
+  "title": "Тот, кто остался: тест native ACE-Step 1.5 cover (10 s, часть 1)",
+  "caption": "Пробный 10-секундный cover из части 1 («Девять вечера», Bb major, 60 BPM) на нативном ACE-Step 1.5 (acestep-v15-turbo, отдельное окружение на Intel Air)."
 }

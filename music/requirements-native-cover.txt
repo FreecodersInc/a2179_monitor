@@ -1,0 +1,21 @@
+# Isolated dependencies for native ACE-Step v1.5 cover test on Intel macOS x86_64
+# (MacBook Air A2179, Python 3.11, torch 2.2.2 CPU).
+# Kept completely separate from music/requirements.txt and .venv-music.
+torch==2.2.2; sys_platform == "darwin" and platform_machine == "x86_64"
+torchaudio==2.2.2; sys_platform == "darwin" and platform_machine == "x86_64"
+torch>=2.2.2,<2.6; sys_platform != "darwin" or platform_machine != "x86_64"
+torchaudio>=2.2.2,<2.6; sys_platform != "darwin" or platform_machine != "x86_64"
+diffusers==0.38.0
+transformers==4.57.6
+huggingface-hub>=0.34.0,<1.0
+accelerate>=0.31.0,<1.12.0
+safetensors>=0.7.0
+soundfile>=0.12.1
+numpy>=1.26.0,<2.0.0
+scipy>=1.10.1
+loguru>=0.7.3
+einops>=0.8.1
+vector-quantize-pytorch>=1.27.15
+diskcache
+toml
+tqdm

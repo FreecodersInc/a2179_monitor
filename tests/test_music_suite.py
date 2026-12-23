@@ -126,19 +126,29 @@ class TestMusicSuite(unittest.TestCase):
         gen_req = json.loads((ROOT / "ci" / "requests" / "music_generation.json").read_text(encoding="utf-8"))
         send_req = json.loads((ROOT / "ci" / "requests" / "music_send.json").read_text(encoding="utf-8"))
 
-        self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
-        cfg = json.loads((ROOT / gen_req["config"]).read_text(encoding="utf-8"))
-        parts = {p["id"]: p for p in cfg["parts"]}
-        part_ids = [x.strip() for x in str(gen_req["part"]).split(",") if x.strip()]
-        self.assertTrue(part_ids)
-        for pid in part_ids:
-            self.assertIn(pid, parts)
+        cfg_path = ROOT / gen_req["config"]
+        self.assertTrue(cfg_path.is_file())
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         self.assertEqual(gen_req["bitrate_kbps"], 192)
-        self.assertIsNone(gen_req["time_budget_s"])
 
-        sent = [pid for pid in part_ids if send_req["audio"].endswith(f"parts/{pid}.mp3")]
-        self.assertEqual(len(sent), 1)
-        self.assertEqual(send_req["duration_s"], parts[sent[0]]["audio_duration"])
+        if cfg.get("runner") == "native_cover_test":
+            self.assertEqual(cfg["task_type"], "cover")
+            self.assertEqual(float(cfg["clip_duration_s"]), 10.0)
+            self.assertTrue(send_req["audio"].endswith(cfg["output_mp3_name"]))
+            self.assertEqual(send_req["duration_s"], int(round(float(cfg["clip_duration_s"]))))
+        elif gen_req.get("assemble_only"):
+            self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
+            self.assertTrue(send_req["audio"].endswith(".mp3"))
+        else:
+            self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
+            parts = {p["id"]: p for p in cfg["parts"]}
+            part_ids = [x.strip() for x in str(gen_req["part"]).split(",") if x.strip()]
+            self.assertTrue(part_ids)
+            for pid in part_ids:
+                self.assertIn(pid, parts)
+            sent = [pid for pid in part_ids if send_req["audio"].endswith(f"parts/{pid}.mp3")]
+            self.assertEqual(len(sent), 1)
+            self.assertEqual(send_req["duration_s"], parts[sent[0]]["audio_duration"])
 
         captured = {}
 
@@ -153,14 +163,38 @@ class TestMusicSuite(unittest.TestCase):
                 rec = run_exp.music_step("python3", Path(td), 300, gen_req)
         self.assertTrue(rec["ok"])
         self.assertTrue(rec["advisory"])
-        self.assertIsNone(captured["timeout"])
-        self.assertIn("--part", captured["cmd"])
-        self.assertIn(str(gen_req["part"]), captured["cmd"])
+        self.assertIn("--config", captured["cmd"])
+        self.assertIn(gen_req["config"], captured["cmd"])
         self.assertIn("--bitrate-kbps", captured["cmd"])
         self.assertIn("192", captured["cmd"])
-        self.assertNotIn("--time-budget-s", captured["cmd"])
         if gen_req.get("force"):
             self.assertIn("--force", captured["cmd"])
+
+    def test_native_cover_test_cut_wav_clip_and_dry_run(self):
+        import music.ace_step_cover_test as cover_test
+
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "part01.wav"
+            dst = Path(td) / "clip10s.wav"
+            _write_sine_wav(src, duration_s=1.5, freq_hz=440.0, sr=8000, ch=2)
+            info = cover_test.cut_wav_clip(src, dst, start_s=0.0, duration_s=0.5)
+            self.assertTrue(dst.is_file())
+            self.assertAlmostEqual(info["duration_s"], 0.5, places=2)
+            self.assertEqual(info["sample_rate"], 8000)
+            self.assertEqual(info["channels"], 2)
+            self.assertFalse(info["is_silent"])
+
+            summary_json = Path(td) / "summary.json"
+            rc = cover_test.main([
+                "--config", str(ROOT / "music" / "tot_kto_ostalsya_cover_test.json"),
+                "--output-dir", str(Path(td) / "out"),
+                "--summary-json", str(summary_json),
+                "--dry-run",
+            ])
+            self.assertEqual(rc, 0)
+            s = json.loads(summary_json.read_text(encoding="utf-8"))
+            self.assertTrue(s["ok"])
+            self.assertTrue(s["dry_run"])
 
 
     def test_ensure_weight_norm_default_dim_patches_inplace(self):

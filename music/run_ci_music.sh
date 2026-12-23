@@ -4,6 +4,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Dispatch isolated native cover-test configs to their own separate venv without touching .venv-music.
+CFG_PATH=""
+PREV=""
+for arg in "$@"; do
+  if [[ "$PREV" == "--config" ]]; then CFG_PATH="$arg"; break; fi
+  PREV="$arg"
+done
+if [[ -n "$CFG_PATH" && -f "$CFG_PATH" ]]; then
+  RUNNER_KIND="$(${A2179_MUSIC_PYTHON:-${A2179_CI_PYTHON:-python3}} -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("runner", ""))' "$CFG_PATH" 2>/dev/null || true)"
+  if [[ "$RUNNER_KIND" == "native_cover_test" ]]; then
+    exec bash music/run_ci_cover_test.sh "$@"
+  fi
+fi
+
 UV="${A2179_CI_UV:-$(command -v uv || true)}"
 SYS_PY="${A2179_MUSIC_PYTHON:-${A2179_CI_PYTHON:-python3.11}}"
 MUSIC_VENV="${A2179_MUSIC_VENV:-${RUNNER_WORKSPACE:-$HOME/.a2179_monitor}/.venv-music}"
