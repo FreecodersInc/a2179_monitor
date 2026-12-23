@@ -35,6 +35,8 @@ DEFAULT_TARGET_RMS_DBFS = -18.0
 DEFAULT_TARGET_PEAK_DBFS = -1.0
 DEFAULT_CROSSFADE_S = 1.5
 DEFAULT_BITRATE_KBPS = 192
+DEFAULT_INSTRUMENTAL_LYRICS = "[Instrumental]"
+DEFAULT_INSTRUMENTAL_LANGUAGE = "unknown"
 
 
 def load_config(path: Path) -> dict[str, Any]:
@@ -681,21 +683,29 @@ def _normalize_timesignature(raw: Any) -> str | None:
 
 
 def _resolve_part_spec(cfg: dict[str, Any], part: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    instrumental = bool(part.get("instrumental", cfg.get("instrumental", False)))
+    if instrumental:
+        lyrics = DEFAULT_INSTRUMENTAL_LYRICS
+        vocal_language = DEFAULT_INSTRUMENTAL_LANGUAGE
+    else:
+        lyrics = str(part.get("lyrics", cfg.get("lyrics", DEFAULT_INSTRUMENTAL_LYRICS)))
+        vocal_language = str(part.get("vocal_language", cfg.get("vocal_language", DEFAULT_INSTRUMENTAL_LANGUAGE)))
     return {
         "id": str(part["id"]).strip(),
         "chapter": part.get("chapter"),
         "title": str(part.get("title") or part["id"]),
         "midi_reference": part.get("midi_reference"),
         "join": part.get("join"),
+        "instrumental": instrumental,
         "prompt": str(part["prompt"]).strip(),
-        "lyrics": str(part.get("lyrics", cfg.get("lyrics", "[inst]"))),
+        "lyrics": lyrics,
         "audio_duration_s": float(
             args.duration if args.duration is not None else part.get("audio_duration", cfg.get("audio_duration", 60.0))
         ),
         "bpm": part.get("bpm", cfg.get("bpm")),
         "keyscale": part.get("keyscale", cfg.get("keyscale")),
         "timesignature": _normalize_timesignature(part.get("timesignature", cfg.get("timesignature"))),
-        "vocal_language": str(part.get("vocal_language", cfg.get("vocal_language", "en"))),
+        "vocal_language": vocal_language,
         "num_inference_steps": int(
             args.steps if args.steps is not None else part.get("num_inference_steps", cfg.get("num_inference_steps", 8))
         ),
@@ -890,6 +900,9 @@ def _run_suite(cfg: dict[str, Any], args: argparse.Namespace) -> int:
                 "bpm": s["bpm"],
                 "timesignature": s["timesignature"],
                 "audio_duration_s": s["audio_duration_s"],
+                "instrumental": s["instrumental"],
+                "lyrics": s["lyrics"],
+                "vocal_language": s["vocal_language"],
                 "seed": s["seed"],
                 "join": s["join"],
                 "wav_path": str(parts_dir / f"{s['id']}.wav"),
@@ -1106,15 +1119,19 @@ def _run_single(cfg: dict[str, Any], args: argparse.Namespace) -> int:
         out_wav = out_wav.with_suffix(".wav")
     out_mp3 = out_wav.with_suffix(".mp3")
 
+    instrumental = bool(cfg.get("instrumental", False))
+    single_lyrics = DEFAULT_INSTRUMENTAL_LYRICS if instrumental else str(cfg.get("lyrics", DEFAULT_INSTRUMENTAL_LYRICS))
+    single_lang = DEFAULT_INSTRUMENTAL_LANGUAGE if instrumental else str(cfg.get("vocal_language", DEFAULT_INSTRUMENTAL_LANGUAGE))
     spec = {
         "id": track_id,
+        "instrumental": instrumental,
         "prompt": str(cfg["prompt"]).strip(),
-        "lyrics": str(cfg.get("lyrics", "[inst]")),
+        "lyrics": single_lyrics,
         "audio_duration_s": duration,
         "bpm": cfg.get("bpm"),
         "keyscale": cfg.get("keyscale"),
         "timesignature": _normalize_timesignature(cfg.get("timesignature")),
-        "vocal_language": str(cfg.get("vocal_language", "en")),
+        "vocal_language": single_lang,
         "num_inference_steps": steps,
         "guidance_scale": float(cfg.get("guidance_scale", 1.0)),
         "shift": float(cfg.get("shift", 3.0)),
