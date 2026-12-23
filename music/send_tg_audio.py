@@ -151,6 +151,9 @@ def main(argv=None) -> int:
     path = Path(os.path.expanduser(a.wav))
     out = {"generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ok": False}
     token, chat = os.environ.get("TG_BOT_TOKEN", "").strip(), os.environ.get("TG_CHAT_ID", "").strip()
+    if not path.is_file() and path.suffix.lower() == ".mp3" and path.with_suffix(".wav").is_file():
+        out["fallback_from"] = str(path)
+        path = path.with_suffix(".wav")
     if not path.is_file():
         out["error"] = f"audio missing: {path}"
     elif not a.dry_run and not (token and chat):

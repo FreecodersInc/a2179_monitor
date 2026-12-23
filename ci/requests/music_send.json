@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-full-mp3-2026-12-23",
-  "why": "Automatically send the full 588 s 'Тот, кто остался' MP3 suite to the Telegram alert bot at the end of the run",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/tot_kto_ostalsya_suite_ace_step_v15.mp3",
-  "duration_s": 588,
-  "title": "Тот, кто остался — полная сюита (6 частей, 588 s)",
-  "caption": "Тот, кто остался — полная непрерывная сюита (~9:48, 588 s, 60 BPM, 4/4, Bb→F→C→G→D→A, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Одним проходом без склейки."
+  "id": "tot-kto-ostalsya-send-part-01-mp3-2026-12-23",
+  "why": "Automatically send Part 1/7 (1. Девять вечера, 127 s, Bb major, 192 kbps MP3) to the Telegram alert bot once generated",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya/parts/01_devyat_vechera_Bb.mp3",
+  "duration_s": 127,
+  "title": "Тот, кто остался — Ч. 1/7: Девять вечера (Bb major)",
+  "caption": "Тот, кто остался — Часть 1/7: Девять вечера (Bb major, 60 BPM, 4/4, 127 s, 48 kHz stereo, RMS -18 dBFS, attacca-хвост в F major, ACE-Step v1.5 XL Turbo, MP3 192 kbps). Lossless WAV сохранён в parts/ для бесшовной склейки всех 7 частей."
 }

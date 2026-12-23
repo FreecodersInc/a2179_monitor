@@ -284,12 +284,23 @@ def music_step(py, out: Path, T, req):
            "--summary-json", str(d / "summary.json")]
     if req.get("output_dir"):
         cmd += ["--output-dir", str(req["output_dir"])]
-    if req.get("format"):
-        cmd += ["--format", str(req["format"])]
+    if req.get("part"):
+        cmd += ["--part", str(req["part"])]
+    if req.get("force"):
+        cmd += ["--force"]
+    if req.get("assemble_only"):
+        cmd += ["--assemble-only"]
+    if req.get("crossfade_s") is not None:
+        cmd += ["--crossfade-s", str(float(req["crossfade_s"]))]
     if req.get("bitrate_kbps") is not None:
         cmd += ["--bitrate-kbps", str(int(req["bitrate_kbps"]))]
     raw_budget = req.get("time_budget_s")
-    timeout = None if (raw_budget is None or int(float(raw_budget)) <= 0) else max(T, int(float(raw_budget)))
+    if raw_budget is not None and int(float(raw_budget)) > 0:
+        budget_s = int(float(raw_budget))
+        cmd += ["--time-budget-s", str(budget_s)]
+        timeout = max(T, budget_s + 900)
+    else:
+        timeout = None
     rec = run(f"music[{req['id']}]", cmd, timeout,
               env={"HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
                    "CUDA_VISIBLE_DEVICES": "", "A2179_DEVICE": "cpu",

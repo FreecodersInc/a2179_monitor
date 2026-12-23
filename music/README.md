@@ -6,18 +6,27 @@ Isolated ACE-Step v1.5 Diffusers pipeline (`ACE-Music/acestep-v15-xl-turbo-diffu
 
 Populated from `FreecodersInc/owl-keychain` (`story_tot_kto_ostalsya/music/` docs `00_koncepciya.md` .. `08_melodicheskoe_razvitie.md` and `midi/1..6_*.mid`):
 
-- Single continuous `text2music` generation of the entire 6-chapter «Тот, кто остался» suite: **588 s** (~9 min 48 s), **60 BPM**, **4/4**, opening `keyscale="Bb major"`.
-- All 6 chapters and their ascending-fifths arc (`Bb → F → C → G → D → A`) are encoded in the concise prompt (<256 tokens) and structured section cues in `lyrics` (<=2048 tokens). Note: `AceStepPipeline` takes a single `keyscale` metadata string per generation, so modulations are guided by prompt/lyrics cues rather than hard-enforced by `keyscale`.
-- Output goes directly to **192 kbps stereo MP3** (`~/.a2179_monitor/music/tot_kto_ostalsya/tot_kto_ostalsya_suite_ace_step_v15.mp3`, ~14 MB, well under Telegram's 50 MB Bot API limit) via `ffmpeg` -> `lame` -> `soundfile/libsndfile` MP3, with an automatic WAV safety-net fallback if all MP3 encoders fail.
-- No artificial Python step timeout (`time_budget_s: null` -> `timeout=None` in `ci/run_experiments.py`).
+- **7-segment per-part architecture** (6 chapters, with Chapter 5 split into `05a` + `05b`), total **588 s** (~9 min 48 s), every segment comfortably inside the 180-minute workflow timeout:
+  1. `01_devyat_vechera_Bb` — Ch. 1, `Bb major`, 127 s (~100 min CPU)
+  2. `02_spravka_v_treh_ekzemplyarah_F` — Ch. 2, `F major`, 77 s
+  3. `03_tyazhelyi_C` — Ch. 3, `C major`, 65 s
+  4. `04_svodka_G` — Ch. 4, `G major`, 77 s
+  5. `05a_toska_po_grafiku_D_sync` — Ch. 5a, `D major`, 76 s
+  6. `05b_toska_po_grafiku_D_return` — Ch. 5b, `D major`, 105 s
+  7. `06_pachka_v_levom_karmane_A` — Ch. 6, `A major`, 61 s
+- **Seamless joining guarantees across all 7 parts:**
+  1. Matching tempo (**60 BPM**), meter (**4/4**), sample rate (**48000 Hz stereo**), and per-part loudness normalization (**-18.0 dBFS RMS**, peak ceiling **-1.0 dBFS**) so there is no volume jump at joins.
+  2. Explicit **attacca** tail/head harmonic handoff cues in every part's prompt, lyrics, and `join` metadata along the ascending-fifths arc (`Bb -> F -> C -> G -> D -> D -> A`).
+  3. Persistent **lossless PCM-16 WAV** saved per part under `~/.a2179_monitor/music/tot_kto_ostalsya/parts/<part_id>.wav` for clean final assembly with **1.5 s equal-power (cos/sin) crossfades**, plus a **192 kbps stereo MP3** copy (`parts/<part_id>.mp3`) for instant Telegram delivery.
 
 ## Telegram Delivery (`music/send_tg_audio.py`)
 
-At the end of the CI run, `ci/requests/music_send.json` triggers `music/send_tg_audio.py` to send the generated MP3 directly via `sendAudio` (with `audio/mpeg` and `duration=588`) to the alert bot (`TG_BOT_TOKEN` / `TG_CHAT_ID`). Files over 50 MB still auto-transcode via `ffmpeg` / `afconvert`.
+At the end of each CI run, `ci/requests/music_send.json` triggers `music/send_tg_audio.py` to send the part's 192 kbps MP3 (falling back to its lossless WAV sibling if an MP3 encoder was unavailable) via `sendAudio` to the alert bot (`TG_BOT_TOKEN` / `TG_CHAT_ID`). Files over 50 MB still auto-transcode via `ffmpeg` / `afconvert`.
 
 ## Local Usage
 
 ```bash
-python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --dry-run
-bash music/run_ci_music.sh --config music/tot_kto_ostalsya.json
+python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --part 01_devyat_vechera_Bb --dry-run
+bash music/run_ci_music.sh --config music/tot_kto_ostalsya.json --part 01_devyat_vechera_Bb
+python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --assemble-only
 ```

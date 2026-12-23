@@ -1,116 +1,151 @@
-import io
 import json
-import sys
+import math
+import struct
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+import wave
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "music"))
-sys.path.insert(0, str(ROOT / "ci"))
-import generate_ace_step as g  # noqa: E402
-import run_experiments as rexp  # noqa: E402
+import ci.run_experiments as run_exp
+import music.generate_ace_step as gen
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
-class TestMusicSingleContinuousSuite(unittest.TestCase):
-    def test_tot_kto_ostalsya_config_valid_and_dry_run(self):
+def _write_sine_wav(path: Path, duration_s: float, freq_hz: float, amp: float = 0.2, sr: int = 48000, ch: int = 2) -> None:
+    frames = int(round(duration_s * sr))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(ch)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        buf = bytearray()
+        for i in range(frames):
+            val = amp * math.sin(2.0 * math.pi * freq_hz * (i / float(sr)))
+            sample = max(-32768, min(32767, int(round(val * 32767.0))))
+            packed = struct.pack("<h", sample)
+            buf.extend(packed * ch)
+        w.writeframes(bytes(buf))
+
+
+class TestMusicSuite(unittest.TestCase):
+    def test_tot_kto_ostalsya_7_segment_config_and_dry_run(self):
         cfg_path = ROOT / "music" / "tot_kto_ostalsya.json"
-        cfg = g.load_config(cfg_path)
-        self.assertNotIn("parts", cfg)
-        self.assertEqual(cfg["audio_duration"], 588)
+        cfg = gen.load_config(cfg_path)
+        self.assertTrue(gen.is_suite_config(cfg))
+        parts = cfg["parts"]
+        self.assertEqual(len(parts), 7)
+        self.assertEqual(sum(p["audio_duration"] for p in parts), 588)
+        self.assertEqual(
+            [p["keyscale"] for p in parts],
+            ["Bb major", "F major", "C major", "G major", "D major", "D major", "A major"],
+        )
         self.assertEqual(cfg["bpm"], 60)
         self.assertEqual(cfg["timesignature"], "4")
-        self.assertEqual(cfg["keyscale"], "Bb major")
-        self.assertEqual(cfg["output_format"], "mp3")
-        self.assertEqual(cfg["bitrate_kbps"], 192)
-        self.assertTrue(cfg["output_filename"].endswith(".mp3"))
-        # Prompt must stay safely within AceStepPipeline's max_text_length=256 tokens
-        self.assertLess(len(cfg["prompt"].split()), 180)
-        # Lyrics must encode all 6 chapters and all 6 keys in the ascending-fifths chain
-        for key in ("Bb major", "F major", "C major", "G major", "D major", "A major"):
-            self.assertIn(key, cfg["lyrics"])
-        for ch in ("Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5a", "Chapter 5b", "Chapter 6"):
-            self.assertIn(ch, cfg["lyrics"])
+        self.assertEqual(cfg["target_sample_rate"], 48000)
+        self.assertEqual(cfg["target_channels"], 2)
+        self.assertEqual(cfg["target_rms_dbfs"], -18.0)
+        self.assertEqual(cfg["target_peak_dbfs"], -1.0)
+        self.assertEqual(cfg["crossfade_s"], 1.5)
+        self.assertEqual(cfg["part_mp3_bitrate_kbps"], 192)
 
-        buf = io.StringIO()
-        with tempfile.TemporaryDirectory() as d:
-            with redirect_stdout(buf):
-                rc = g.main(["--config", str(cfg_path), "--output-dir", d, "--dry-run"])
-        self.assertEqual(rc, 0)
-        payload = json.loads(buf.getvalue())
-        self.assertTrue(payload["dry_run"])
-        res = payload["resolved"]
-        self.assertEqual(res["mode"], "single_continuous")
-        self.assertEqual(res["audio_duration_s"], 588.0)
-        self.assertEqual(res["output_format"], "mp3")
-        self.assertEqual(res["bitrate_kbps"], 192)
-        self.assertTrue(res["output_path"].endswith("tot_kto_ostalsya_suite_ace_step_v15.mp3"))
+        for idx, p in enumerate(parts):
+            self.assertEqual(p["bpm"], 60)
+            self.assertEqual(p["timesignature"], "4")
+            self.assertLessEqual(p["audio_duration"], 127)
+            self.assertIn("join", p)
+            if idx < len(parts) - 1:
+                self.assertIn("attacca", p["prompt"].lower())
+                self.assertIn("attacca", p["lyrics"].lower())
+                self.assertEqual(p["join"]["exit_to"], parts[idx + 1]["id"])
+            if idx > 0:
+                self.assertIn("attacca", p["prompt"].lower())
+                self.assertIn("attacca", p["lyrics"].lower())
+                self.assertEqual(p["join"]["entry_from"], parts[idx - 1]["id"])
 
-    def test_write_audio_artifact_mp3_and_wav_fallback(self):
-        class _FakeSF:
-            def __init__(self, allow_mp3: bool):
-                self.allow_mp3 = allow_mp3
+        with tempfile.TemporaryDirectory() as td:
+            summary_json = Path(td) / "summary.json"
+            rc = gen.main([
+                "--config", str(cfg_path),
+                "--output-dir", str(Path(td) / "out"),
+                "--part", "01_devyat_vechera_Bb",
+                "--summary-json", str(summary_json),
+                "--dry-run",
+            ])
+            self.assertEqual(rc, 0)
+            res = json.loads(summary_json.read_text(encoding="utf-8"))
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["dry_run"])
+            plan = res["plan"]
+            self.assertEqual(plan["mode"], "suite")
+            self.assertEqual(plan["total_parts"], 7)
+            self.assertEqual(plan["total_duration_s"], 588.0)
+            self.assertEqual(plan["selected_parts"], ["01_devyat_vechera_Bb"])
+            self.assertEqual(plan["target_sample_rate"], 48000)
+            self.assertEqual(plan["target_channels"], 2)
+            self.assertEqual(plan["target_rms_dbfs"], -18.0)
+            self.assertEqual(plan["bitrate_kbps"], 192)
+            self.assertTrue(plan["parts"][0]["wav_path"].endswith("parts/01_devyat_vechera_Bb.wav"))
+            self.assertTrue(plan["parts"][0]["mp3_path"].endswith("parts/01_devyat_vechera_Bb.mp3"))
 
-            def write(self, path, data, sr, format="WAV", subtype=None):
-                if format == "MP3":
-                    if not self.allow_mp3:
-                        raise RuntimeError("no mp3 support")
-                    Path(path).write_bytes(b"ID3FAKE_MP3_BYTES" * 16)
-                else:
-                    Path(path).write_bytes(b"RIFFFAKE_WAV_BYTES" * 16)
+    def test_assemble_suite_wav_equal_power_crossfade_and_loudness_match(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            p1 = d / "p1.wav"
+            p2 = d / "p2.wav"
+            out_wav = d / "suite.wav"
+            # Two parts at intentionally different raw amplitudes (0.05 vs 0.6)
+            _write_sine_wav(p1, duration_s=1.0, freq_hz=220.0, amp=0.05, sr=8000, ch=2)
+            _write_sine_wav(p2, duration_s=1.0, freq_hz=330.0, amp=0.60, sr=8000, ch=2)
 
-        import numpy as np
+            info = gen.assemble_suite_wav(
+                [p1, p2],
+                out_wav,
+                crossfade_s=0.25,
+                target_rms_dbfs=-18.0,
+                target_peak_dbfs=-1.0,
+                target_sample_rate=8000,
+                target_channels=2,
+            )
+            self.assertTrue(out_wav.is_file())
+            self.assertEqual(info["parts_count"], 2)
+            self.assertAlmostEqual(info["duration_s"], 1.75, places=2)
+            self.assertLessEqual(info["peak_dbfs"], -0.95)
+            # Both normalized to -18 dBFS RMS -> assembled RMS should be close to -18 dBFS
+            self.assertAlmostEqual(info["rms_dbfs"], -18.0, delta=1.5)
 
-        samples = np.zeros((8000, 2), dtype=np.float32)
+    def test_ci_requests_part_01_consistent_and_music_step_args(self):
+        gen_req = json.loads((ROOT / "ci" / "requests" / "music_generation.json").read_text(encoding="utf-8"))
+        send_req = json.loads((ROOT / "ci" / "requests" / "music_send.json").read_text(encoding="utf-8"))
 
-        with tempfile.TemporaryDirectory() as d:
-            out_mp3 = Path(d) / "suite.mp3"
-            with mock.patch("shutil.which", return_value=None):
-                art = g.write_audio_artifact(
-                    samples, 8000, out_mp3, output_format="mp3", bitrate_kbps=192, sf_mod=_FakeSF(True)
-                )
-            self.assertEqual(art["format"], "mp3")
-            self.assertEqual(art["encoder"], "soundfile_mp3")
-            self.assertTrue(out_mp3.is_file())
+        self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
+        self.assertEqual(gen_req["part"], "01_devyat_vechera_Bb")
+        self.assertEqual(gen_req["bitrate_kbps"], 192)
+        self.assertIsNone(gen_req["time_budget_s"])
 
-        with tempfile.TemporaryDirectory() as d:
-            out_mp3 = Path(d) / "suite.mp3"
-            with mock.patch("shutil.which", return_value=None):
-                art = g.write_audio_artifact(
-                    samples, 8000, out_mp3, output_format="mp3", bitrate_kbps=192, sf_mod=_FakeSF(False)
-                )
-            self.assertEqual(art["format"], "wav")
-            self.assertTrue(art["mp3_fallback"])
-            self.assertTrue((Path(d) / "suite.wav").is_file())
+        self.assertTrue(send_req["audio"].endswith("parts/01_devyat_vechera_Bb.mp3"))
+        self.assertEqual(send_req["duration_s"], 127)
 
-    def test_music_step_has_no_artificial_timeout_when_budget_null(self):
         captured = {}
 
-        def _fake_run(name, cmd, timeout, env=None, with_secrets=False):
-            captured.update(name=name, cmd=cmd, timeout=timeout)
+        def fake_run(name, cmd, timeout, **kwargs):
+            captured["name"] = name
+            captured["cmd"] = cmd
+            captured["timeout"] = timeout
             return {"name": name, "ok": True, "exit_code": 0}
 
-        with tempfile.TemporaryDirectory() as d:
-            with mock.patch.object(rexp, "run", side_effect=_fake_run):
-                rec = rexp.music_step(
-                    sys.executable,
-                    Path(d),
-                    1800,
-                    {
-                        "id": "test-full",
-                        "config": "music/tot_kto_ostalsya.json",
-                        "output_dir": d,
-                        "format": "mp3",
-                        "bitrate_kbps": 192,
-                        "time_budget_s": None,
-                    },
-                )
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(run_exp, "run", side_effect=fake_run):
+                rec = run_exp.music_step("python3", Path(td), 300, gen_req)
         self.assertTrue(rec["ok"])
+        self.assertTrue(rec["advisory"])
         self.assertIsNone(captured["timeout"])
-        self.assertIn("--format", captured["cmd"])
-        self.assertIn("mp3", captured["cmd"])
+        self.assertIn("--part", captured["cmd"])
+        self.assertIn("01_devyat_vechera_Bb", captured["cmd"])
+        self.assertIn("--bitrate-kbps", captured["cmd"])
+        self.assertIn("192", captured["cmd"])
+        self.assertNotIn("--time-budget-s", captured["cmd"])
 
 
 if __name__ == "__main__":
