@@ -21,19 +21,19 @@ if [[ ! -x "$NATIVE_VENV/bin/python" ]]; then
   fi
 fi
 
-REQ_HASH="$("$NATIVE_VENV/bin/python" -c "import hashlib, pathlib; print(hashlib.sha256(pathlib.Path('music/requirements-native-cover.txt').read_bytes() + b'|' + '$ACESTEP_URL'.encode()).hexdigest())")"
+REQ_HASH="$("$NATIVE_VENV/bin/python" -c "import hashlib, pathlib; print(hashlib.sha256(pathlib.Path('music/requirements-native-cover.txt').read_bytes() + b'|v2|' + '$ACESTEP_URL'.encode()).hexdigest())")"
 STAMP="$NATIVE_VENV/.req-native.sha256"
 if [[ ! -f "$STAMP" || "$(cat "$STAMP")" != "$REQ_HASH" ]]; then
   echo "[acestep-native] installing music/requirements-native-cover.txt into $NATIVE_VENV"
   if [[ -n "$UV" ]]; then
     "$UV" pip install --python "$NATIVE_VENV/bin/python" -r music/requirements-native-cover.txt
-    echo "[acestep-native] installing native ace-step (--no-deps) from $ACESTEP_URL"
-    "$UV" pip install --python "$NATIVE_VENV/bin/python" --no-deps "$ACESTEP_URL"
+    echo "[acestep-native] installing torch-einops-utils, vector-quantize-pytorch, and ace-step (--no-deps)"
+    "$UV" pip install --python "$NATIVE_VENV/bin/python" --no-deps "torch-einops-utils>=0.1.42" "vector-quantize-pytorch>=1.27.15" "$ACESTEP_URL"
   else
     "$NATIVE_VENV/bin/python" -m pip install --upgrade pip
     "$NATIVE_VENV/bin/python" -m pip install -r music/requirements-native-cover.txt
-    echo "[acestep-native] installing native ace-step (--no-deps) from $ACESTEP_URL"
-    "$NATIVE_VENV/bin/python" -m pip install --no-deps "$ACESTEP_URL"
+    echo "[acestep-native] installing torch-einops-utils, vector-quantize-pytorch, and ace-step (--no-deps)"
+    "$NATIVE_VENV/bin/python" -m pip install --no-deps "torch-einops-utils>=0.1.42" "vector-quantize-pytorch>=1.27.15" "$ACESTEP_URL"
   fi
   printf "%s\n" "$REQ_HASH" > "$STAMP"
 else

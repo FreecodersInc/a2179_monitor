@@ -1,6 +1,8 @@
 # Isolated dependencies for native ACE-Step v1.5 cover test on Intel macOS x86_64
 # (MacBook Air A2179, Python 3.11, torch 2.2.2 CPU).
 # Kept completely separate from music/requirements.txt and .venv-music.
+# Note: vector-quantize-pytorch and torch-einops-utils declare torch>=2.4 in metadata
+# and are installed --no-deps in music/run_ci_cover_test.sh alongside ace-step.
 torch==2.2.2; sys_platform == "darwin" and platform_machine == "x86_64"
 torchaudio==2.2.2; sys_platform == "darwin" and platform_machine == "x86_64"
 torch>=2.2.2,<2.6; sys_platform != "darwin" or platform_machine != "x86_64"
@@ -15,7 +17,7 @@ numpy>=1.26.0,<2.0.0
 scipy>=1.10.1
 loguru>=0.7.3
 einops>=0.8.1
-vector-quantize-pytorch>=1.27.15
+einx>=0.3.0
 diskcache
 toml
 tqdm
