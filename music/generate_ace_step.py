@@ -510,32 +510,20 @@ def assemble_suite_wav(
 def _ensure_torch_compat(torch_mod: Any) -> None:
     """Shim torch>=2.4 attributes that diffusers>=0.38 expects on torch==2.2.2 (macOS x86_64)."""
     if not hasattr(torch_mod, "xpu"):
-        class _XPUStub:
-            @staticmethod
-            def is_available() -> bool:
-                return False
+        import types
 
-            @staticmethod
-            def device_count() -> int:
-                return 0
-
-            @staticmethod
-            def empty_cache() -> None:
-                return None
-
-            @staticmethod
-            def manual_seed(seed: int) -> None:
-                return None
-
-            @staticmethod
-            def manual_seed_all(seed: int) -> None:
-                return None
-
-            @staticmethod
-            def synchronize(device: Any = None) -> None:
-                return None
-
-        torch_mod.xpu = _XPUStub()
+        torch_mod.xpu = types.SimpleNamespace(
+            is_available=lambda: False,
+            empty_cache=lambda: None,
+            device_count=lambda: 0,
+            manual_seed=lambda _seed: None,
+            manual_seed_all=lambda _seed: None,
+            synchronize=lambda _device=None: None,
+            reset_peak_memory_stats=lambda _device=None: None,
+            max_memory_allocated=lambda _device=None: 0,
+            memory_allocated=lambda _device=None: 0,
+            current_device=lambda: 0,
+        )
 
     if hasattr(torch_mod, "backends") and not hasattr(torch_mod.backends, "xpu"):
         class _XPUBackendStub:
@@ -563,7 +551,6 @@ def _ensure_distributed_device_mesh(torch_mod: Any) -> None:
             return
     except Exception:
         pass
-    import sys
     import types
 
     mod = types.ModuleType("torch.distributed.device_mesh")
@@ -581,79 +568,81 @@ def _ensure_distributed_device_mesh(torch_mod: Any) -> None:
 
 
 def _ensure_weight_norm_default_dim(torch_mod: Any) -> None:
-    """Restore torch._weight_norm_interface decomposition default dim=0 on torch 2.2.2."""
+    """torch==2.2.2 registers the aten._weight_norm_interface decomposition as
+    (x, y, dim) without the schema default dim=0. When diffusers builds the
+    Oobleck VAE on the meta device (low_cpu_mem_usage), weight_norm(conv) with dim=0
+    reaches that Python decomposition without dim and fails with
+    "TypeError: _weight_norm_interface() missing 1 required positional argument: 'dim'".
+    Restore the schema default in-place on all registered references (decomposition_table,
+    meta_table, and decomps._weight_norm_interface) so already-bound Meta dispatchers see it."""
     try:
-        import inspect
-        import torch._decomp.decompositions as _decomps
-    except Exception:
+        import torch._decomp as decomp_mod
+        import torch._decomp.decompositions as decomps
+    except Exception:  # pragma: no cover - torch builds without _decomp
         return
-
-    decomp_table = getattr(_decomps, "decomposition_table", None)
-    aten = getattr(getattr(torch_mod, "ops", None), "aten", None)
-    op = getattr(aten, "_weight_norm_interface", None)
-    op_default = getattr(op, "default", None)
-    if not isinstance(decomp_table, dict) or op_default is None or op_default not in decomp_table:
-        return
-
-    orig = decomp_table[op_default]
-    try:
-        sig = inspect.signature(orig)
-        dim_param = sig.parameters.get("dim")
-        if dim_param is None or dim_param.default is not inspect.Parameter.empty:
-            return
-    except (TypeError, ValueError):
-        return
-
-    def _wrapped_weight_norm_interface(v: Any, g: Any, dim: int = 0) -> Any:
-        return orig(v, g, dim)
-
-    decomp_table[op_default] = _wrapped_weight_norm_interface
+    seen: set[int] = set()
+    candidates: list[Any] = [getattr(decomps, "_weight_norm_interface", None)]
+    op = getattr(getattr(getattr(torch_mod, "ops", None), "aten", None), "_weight_norm_interface", None)
+    if op is not None:
+        for table_name in ("decomposition_table", "meta_table"):
+            for mod in (decomp_mod, decomps):
+                table = getattr(mod, table_name, None) or {}
+                for key in (op, getattr(op, "default", None)):
+                    if key is not None and key in table:
+                        candidates.append(table[key])
+    for fn in candidates:
+        while fn is not None and id(fn) not in seen:
+            seen.add(id(fn))
+            code = getattr(fn, "__code__", None)
+            if code is not None and code.co_argcount == 3 and not getattr(fn, "__defaults__", None):
+                if code.co_varnames[2] == "dim":
+                    fn.__defaults__ = (0,)
+            fn = getattr(fn, "__wrapped__", None)
 
 
 def _ensure_sdpa_enable_gqa(torch_mod: Any) -> None:
-    """Shim enable_gqa for torch.nn.functional.scaled_dot_product_attention on torch <2.5."""
+    """torch.nn.functional.scaled_dot_product_attention gained enable_gqa only in
+    torch 2.5. diffusers 0.38.0 native attention (AceStep transformer) passes it
+    or calls SDPA with mismatched GQA head counts (q=16, k/v=8) on torch==2.2.2.
+    Wrap SDPA: drop enable_gqa and repeat K/V heads whenever head counts differ."""
+    functional = getattr(getattr(torch_mod, "nn", None), "functional", None)
+    sdpa = getattr(functional, "scaled_dot_product_attention", None)
+    if sdpa is None or getattr(sdpa, "_a2179_gqa_compat", False):
+        return
     try:
         import inspect
-        import torch.nn.functional as F
-    except Exception:
-        return
 
-    orig = getattr(F, "scaled_dot_product_attention", None)
-    if orig is None or getattr(orig, "_a2179_gqa_shimmed", False):
-        return
-    try:
-        if "enable_gqa" in inspect.signature(orig).parameters:
+        if "enable_gqa" in inspect.signature(sdpa).parameters:
             return
     except (TypeError, ValueError):
-        return
+        pass  # builtin without a signature (torch 2.2.2): wrap it
 
-    def _sdpa_with_gqa(
-        query: Any,
-        key: Any,
-        value: Any,
-        attn_mask: Any = None,
-        dropout_p: float = 0.0,
-        is_causal: bool = False,
-        scale: float | None = None,
-        enable_gqa: bool = False,
-    ) -> Any:
-        if query.ndim >= 4 and key.ndim >= 4 and query.shape[-3] != key.shape[-3]:
-            qh, kh = query.shape[-3], key.shape[-3]
-            if kh > 0 and qh % kh == 0:
-                reps = qh // kh
-                key = key.repeat_interleave(reps, dim=-3)
-                value = value.repeat_interleave(reps, dim=-3)
-        kwargs: dict[str, Any] = {
-            "attn_mask": attn_mask,
-            "dropout_p": dropout_p,
-            "is_causal": is_causal,
-        }
-        if scale is not None:
-            kwargs["scale"] = scale
-        return orig(query, key, value, **kwargs)
+    def _sdpa_compat(query: Any, key: Any, value: Any, *args: Any, enable_gqa: bool = False, **kwargs: Any) -> Any:
+        # Repeat K/V heads whenever the head counts differ (GQA), whether or not the
+        # caller set enable_gqa: plain SDPA on torch 2.2.2 can never take mismatched heads.
+        if query.dim() >= 3 and key.dim() >= 3:
+            q_heads, kv_heads = int(query.shape[-3]), int(key.shape[-3])
+            if kv_heads != q_heads and kv_heads > 0 and q_heads % kv_heads == 0:
+                rep = q_heads // kv_heads
+                key = key.repeat_interleave(rep, dim=-3)
+                value = value.repeat_interleave(rep, dim=-3)
+            v_heads = int(value.shape[-3]) if value.dim() >= 3 else q_heads
+            if v_heads != q_heads and v_heads > 0 and q_heads % v_heads == 0:
+                value = value.repeat_interleave(q_heads // v_heads, dim=-3)
+        if not getattr(_sdpa_compat, "_a2179_logged", False):
+            _sdpa_compat._a2179_logged = True  # type: ignore[attr-defined]
+            mask = kwargs.get("attn_mask", args[0] if args else None)
+            print(
+                f"[ace-step] sdpa compat: enable_gqa={enable_gqa} q={tuple(query.shape)} "
+                f"k={tuple(key.shape)} v={tuple(value.shape)} "
+                f"mask={None if mask is None else tuple(mask.shape)}",
+                file=sys.stderr,
+                flush=True,
+            )
+        return sdpa(query, key, value, *args, **kwargs)
 
-    _sdpa_with_gqa._a2179_gqa_shimmed = True  # type: ignore[attr-defined]
-    F.scaled_dot_product_attention = _sdpa_with_gqa
+    _sdpa_compat._a2179_gqa_compat = True  # type: ignore[attr-defined]
+    functional.scaled_dot_product_attention = _sdpa_compat
 
 
 def _pick_device(requested: str, torch_mod: Any) -> str:

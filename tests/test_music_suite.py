@@ -148,5 +148,82 @@ class TestMusicSuite(unittest.TestCase):
         self.assertNotIn("--time-budget-s", captured["cmd"])
 
 
+    def test_ensure_weight_norm_default_dim_patches_inplace(self):
+        import sys
+        import types
+
+        def fake_weight_norm_interface(x, y, dim):
+            return (x, y, dim)
+
+        class _FakeOp:
+            default = "op_default"
+
+        fake_op = _FakeOp()
+        fake_torch = types.ModuleType("torch")
+        fake_torch.ops = types.SimpleNamespace(aten=types.SimpleNamespace(_weight_norm_interface=fake_op))
+        fake_decomp = types.ModuleType("torch._decomp")
+        fake_decomp.decomposition_table = {}
+        fake_decomp.meta_table = {"op_default": fake_weight_norm_interface}
+        fake_decomps = types.ModuleType("torch._decomp.decompositions")
+        fake_decomps._weight_norm_interface = fake_weight_norm_interface
+        fake_decomp.decompositions = fake_decomps
+        fake_torch._decomp = fake_decomp
+
+        with mock.patch.dict(
+            sys.modules,
+            {
+                "torch": fake_torch,
+                "torch._decomp": fake_decomp,
+                "torch._decomp.decompositions": fake_decomps,
+            },
+        ):
+            gen._ensure_weight_norm_default_dim(fake_torch)
+
+        # Already-bound direct reference must now accept 2 args with dim defaulting to 0.
+        self.assertEqual(fake_weight_norm_interface("v", "g"), ("v", "g", 0))
+        self.assertEqual(fake_weight_norm_interface("v", "g", 1), ("v", "g", 1))
+
+    def test_ensure_sdpa_enable_gqa_wraps_builtin_without_signature(self):
+        import types
+
+        calls = []
+
+        class _FakeTensor:
+            def __init__(self, shape):
+                self.shape = shape
+
+            def dim(self):
+                return len(self.shape)
+
+            def repeat_interleave(self, rep, dim=-3):
+                s = list(self.shape)
+                s[dim] *= rep
+                return _FakeTensor(tuple(s))
+
+        def raw_sdpa(q, k, v, *args, **kwargs):
+            calls.append((q.shape, k.shape, v.shape, kwargs))
+            return "ok"
+
+        fake_functional = types.SimpleNamespace(scaled_dot_product_attention=raw_sdpa)
+        fake_torch = types.SimpleNamespace(nn=types.SimpleNamespace(functional=fake_functional))
+
+        with mock.patch("inspect.signature", side_effect=ValueError("no signature found for builtin")):
+            gen._ensure_sdpa_enable_gqa(fake_torch)
+
+        wrapped = fake_functional.scaled_dot_product_attention
+        self.assertTrue(getattr(wrapped, "_a2179_gqa_compat", False))
+        res = wrapped(
+            _FakeTensor((1, 16, 4, 8)),
+            _FakeTensor((1, 8, 4, 8)),
+            _FakeTensor((1, 8, 4, 8)),
+            enable_gqa=False,
+        )
+        self.assertEqual(res, "ok")
+        self.assertEqual(calls[0][0], (1, 16, 4, 8))
+        self.assertEqual(calls[0][1], (1, 16, 4, 8))
+        self.assertEqual(calls[0][2], (1, 16, 4, 8))
+        self.assertNotIn("enable_gqa", calls[0][3])
+
+
 if __name__ == "__main__":
     unittest.main()
