@@ -293,6 +293,31 @@ def music_step(py, out: Path, T, req):
     return rec
 
 
+def music_send_request(root=ROOT):
+    """One-shot send of an already generated wav to the TG alert bot: ci/requests/music_send.json.
+    Never generates. Fulfilled when some results/<base>/reports/music_send/<id>/summary.json exists."""
+    p = Path(root) / "ci" / "requests" / "music_send.json"
+    if os.environ.get("A2179_CI_MUSIC", "auto") in ("off", "0", "no") or not p.is_file():
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    rid = str(req.get("id", "")).strip()
+    wav = str(req.get("wav", "")).strip()
+    if not rid or not wav or any((Path(root) / "results").glob(f"*/reports/music_send/{rid}/summary.json")):
+        return None
+    return {**req, "id": rid, "wav": wav}
+
+
+def music_send_step(py, out: Path, T, req):
+    d = out / "reports" / "music_send" / req["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = [py, str(ROOT / "music" / "send_tg_audio.py"), "--wav", req["wav"],
+           "--title", str(req.get("title", "track")), "--caption", str(req.get("caption", "")),
+           "--summary-json", str(d / "summary.json")]
+    rec = run(f"music_send[{req['id']}]", cmd, 900, with_secrets=True)
+    rec["advisory"] = True
+    return rec
+
+
 def company_base_request(root=ROOT):
     """T-038: ci/requests/company_base.json {"id", ...} builds companies.csv on the runner once per id.
     Fulfilled when some results/<base>/reports/company_base/<id>/summary.json exists."""
@@ -679,6 +704,11 @@ def main(argv=None):
     mreq = music_request()
     if mreq:
         steps.append(music_step(py, out, T, mreq))
+
+    # One-shot send of the existing wav to the TG alert bot (no generation). Advisory.
+    sreq = music_send_request()
+    if sreq and redact.presence().get("TG_BOT_TOKEN", "absent") != "absent":
+        steps.append(music_send_step(py, out, T, sreq))
 
     # Telegram integration: only with both secrets, the only step that gets them
     have = redact.presence()
