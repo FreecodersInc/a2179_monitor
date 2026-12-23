@@ -115,17 +115,20 @@ class TestMusicSuite(unittest.TestCase):
             # Both normalized to -18 dBFS RMS -> assembled RMS should be close to -18 dBFS
             self.assertAlmostEqual(info["rms_dbfs"], -18.0, delta=1.5)
 
-    def test_ci_requests_part_01_consistent_and_music_step_args(self):
+    def test_ci_requests_queued_part_consistent_and_music_step_args(self):
         gen_req = json.loads((ROOT / "ci" / "requests" / "music_generation.json").read_text(encoding="utf-8"))
         send_req = json.loads((ROOT / "ci" / "requests" / "music_send.json").read_text(encoding="utf-8"))
 
         self.assertEqual(gen_req["config"], "music/tot_kto_ostalsya.json")
-        self.assertEqual(gen_req["part"], "01_devyat_vechera_Bb")
+        cfg = json.loads((ROOT / gen_req["config"]).read_text(encoding="utf-8"))
+        parts = {p["id"]: p for p in cfg["parts"]}
+        part_id = gen_req["part"]
+        self.assertIn(part_id, parts)
         self.assertEqual(gen_req["bitrate_kbps"], 192)
         self.assertIsNone(gen_req["time_budget_s"])
 
-        self.assertTrue(send_req["audio"].endswith("parts/01_devyat_vechera_Bb.mp3"))
-        self.assertEqual(send_req["duration_s"], 127)
+        self.assertTrue(send_req["audio"].endswith(f"parts/{part_id}.mp3"))
+        self.assertEqual(send_req["duration_s"], parts[part_id]["audio_duration"])
 
         captured = {}
 
@@ -142,7 +145,7 @@ class TestMusicSuite(unittest.TestCase):
         self.assertTrue(rec["advisory"])
         self.assertIsNone(captured["timeout"])
         self.assertIn("--part", captured["cmd"])
-        self.assertIn("01_devyat_vechera_Bb", captured["cmd"])
+        self.assertIn(part_id, captured["cmd"])
         self.assertIn("--bitrate-kbps", captured["cmd"])
         self.assertIn("192", captured["cmd"])
         self.assertNotIn("--time-budget-s", captured["cmd"])
