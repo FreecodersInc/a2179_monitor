@@ -164,6 +164,38 @@ def _ensure_weight_norm_default_dim(torch_mod: Any) -> None:
             fn = getattr(fn, "__wrapped__", None)
 
 
+def _ensure_sdpa_enable_gqa(torch_mod: Any) -> None:
+    """torch.nn.functional.scaled_dot_product_attention gained enable_gqa only in
+    torch 2.5. diffusers 0.38.0 native attention (AceStep transformer) always passes
+    it, so on torch==2.2.2 the call fails with
+    "TypeError: scaled_dot_product_attention() got an unexpected keyword argument 'enable_gqa'".
+    Wrap SDPA: drop the kwarg and, when enable_gqa is set and key/value have fewer
+    heads than query, repeat them along the head dim (-3), which is what GQA means."""
+    functional = getattr(getattr(torch_mod, "nn", None), "functional", None)
+    sdpa = getattr(functional, "scaled_dot_product_attention", None)
+    if sdpa is None or getattr(sdpa, "_a2179_gqa_compat", False):
+        return
+    try:
+        import inspect
+
+        if "enable_gqa" in inspect.signature(sdpa).parameters:
+            return
+    except (TypeError, ValueError):
+        pass  # builtin without a signature (torch 2.2.2): wrap it
+
+    def _sdpa_compat(query: Any, key: Any, value: Any, *args: Any, enable_gqa: bool = False, **kwargs: Any) -> Any:
+        if enable_gqa and query.dim() >= 3 and key.dim() >= 3:
+            q_heads, kv_heads = query.shape[-3], key.shape[-3]
+            if kv_heads != q_heads and kv_heads > 0 and q_heads % kv_heads == 0:
+                rep = q_heads // kv_heads
+                key = key.repeat_interleave(rep, dim=-3)
+                value = value.repeat_interleave(rep, dim=-3)
+        return sdpa(query, key, value, *args, **kwargs)
+
+    _sdpa_compat._a2179_gqa_compat = True  # type: ignore[attr-defined]
+    functional.scaled_dot_product_attention = _sdpa_compat
+
+
 def _pick_device(requested: str, torch_mod: Any) -> str:
     if requested != "auto":
         return requested
@@ -233,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _ensure_torch_compat(torch)
     _ensure_weight_norm_default_dim(torch)
+    _ensure_sdpa_enable_gqa(torch)
     from diffusers import AceStepPipeline
 
     device = _pick_device(args.device, torch)
