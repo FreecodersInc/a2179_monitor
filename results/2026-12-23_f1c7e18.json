@@ -1,0 +1,153 @@
+{
+ "schema": 3,
+ "generated_utc": "2026-12-23T00:16:25Z",
+ "commit": {
+  "sha": "f1c7e18e52ddaff0a3ef64262a5adacccdf195d4",
+  "short": "f1c7e18",
+  "subject": "fix(music): restore dim=0 default for torch 2.2.2 _weight_norm_interface decomposition (Oobleck VAE meta init)",
+  "ref": "refs/heads/main",
+  "repository": "FreecodersInc/a2179_monitor",
+  "run_id": "51206205692",
+  "run_attempt": "1",
+  "workflow": "experiments",
+  "actor": "leonid133",
+  "run_url": "https://github.com/FreecodersInc/a2179_monitor/actions/runs/51206205692"
+ },
+ "runner": {
+  "name": "air",
+  "os": "macOS",
+  "arch": "X64",
+  "python": "3.11.18",
+  "implementation": "CPython",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "torch": "2.2.2",
+  "cuda_available": false,
+  "cuda_version": null,
+  "device_name": null,
+  "device_count": 0,
+  "sentence_transformers": "5.7.0",
+  "transformers": "4.57.6"
+ },
+ "dense": {
+  "enabled": false,
+  "reason": "auto-off in targeted mode (no eval/sweep/targets step selected)",
+  "mode": "auto",
+  "hf_offline": true
+ },
+ "secrets": {
+  "GITHUB_TOKEN": "present",
+  "TG_BOT_TOKEN": "present",
+  "TG_CHAT_ID": "present"
+ },
+ "steps": [
+  {
+   "name": "setup_venv",
+   "cmd": [
+    "bash",
+    "ci/setup_venv.sh"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": null,
+   "duration_s": 2,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "env_probe",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "/Users/leonid/actions-runner/_work/a2179_monitor/a2179_monitor/ci/env_probe.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 13.62,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "lint",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "compileall",
+    "-q",
+    "a2179",
+    "eval",
+    "ci",
+    "tests",
+    "monitor.py"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 0.77,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  },
+  {
+   "name": "music[tot-kto-ostalsya-ace-step-v15-2026-12-23]",
+   "cmd": [
+    "bash",
+    "music/run_ci_music.sh",
+    "--config",
+    "music/tot_kto_ostalsya.json",
+    "--summary-json",
+    "ci_out/reports/music/tot-kto-ostalsya-ace-step-v15-2026-12-23/summary.json",
+    "--output-dir",
+    "~/.a2179_monitor/music/tot_kto_ostalsya"
+   ],
+   "exit_code": 1,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 26.79,
+   "ok": false,
+   "fallback": null,
+   "skipped": null,
+   "advisory": true,
+   "stderr_tail": "kages/torch/nn/modules/module.py\", line 1511, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/leonid/actions-runner/_work/a2179_monitor/.venv-music/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1520, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/leonid/actions-runner/_work/a2179_monitor/.venv-music/lib/python3.11/site-packages/diffusers/models/transformers/ace_step_transformer.py\", line 326, in forward\n    return self.processor(\n           ^^^^^^^^^^^^^^^\n  File \"/Users/leonid/actions-runner/_work/a2179_monitor/.venv-music/lib/python3.11/site-packages/diffusers/models/transformers/ace_step_transformer.py\", line 248, in __call__\n    hidden_states = dispatch_attention_fn(\n                    ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/leonid/actions-runner/_work/a2179_monitor/.venv-music/lib/python3.11/site-packages/diffusers/models/attention_dispatch.py\", line 440, in dispatch_attention_fn\n    return backend_fn(**kwargs)\n           ^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/leonid/actions-runner/_work/a2179_monitor/.venv-music/lib/python3.11/site-packages/diffusers/models/attention_dispatch.py\", line 3104, in _native_attention\n    out = torch.nn.functional.scaled_dot_product_attention(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: scaled_dot_product_attention() got an unexpected keyword argument 'enable_gqa'\n"
+  },
+  {
+   "name": "tg_integration",
+   "cmd": [
+    "/Users/leonid/actions-runner/_work/a2179_monitor/.venv/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "integration.test_telegram"
+   ],
+   "exit_code": 0,
+   "signal": null,
+   "timed_out": false,
+   "duration_s": 1.16,
+   "ok": true,
+   "fallback": null,
+   "skipped": null,
+   "advisory": null,
+   "stderr_tail": null
+  }
+ ],
+ "metrics": {
+  "eval": null,
+  "sweep": null,
+  "ranking": null,
+  "review": null,
+  "targets": null
+ },
+ "ok": true,
+ "tests_ok": null,
+ "workflow_in_sync": false,
+ "total_duration_s": 44.34
+}
