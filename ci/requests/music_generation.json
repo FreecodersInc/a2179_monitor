@@ -1,9 +1,9 @@
 {
-  "id": "tot-kto-ostalsya-part-05ab-instrumental-2026-12-23",
-  "why": "Generate whole Part 5/7 (5a. Тоска по графику: синхронизация, D major, 76 s + 5b. Тоска по графику: возвращение Памяти, D major, 105 s, 60 BPM, 4/4) in one run via comma-separated --part, pure instrumental: lyrics='[Instrumental]', vocal_language='unknown', instrumental=true. No --force: part 5 has never been generated",
+  "id": "tot-kto-ostalsya-part-06-instrumental-2026-12-23",
+  "why": "Generate Part 6/7 (6. Пачка в левом кармане, A major, 61 s, 60 BPM, 4/4, suite finale) as pure instrumental: lyrics='[Instrumental]', vocal_language='unknown', instrumental=true. No --force: part 6 has never been generated",
   "config": "music/tot_kto_ostalsya.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya",
-  "part": "05a_toska_po_grafiku_D_sync,05b_toska_po_grafiku_D_return",
+  "part": "06_pachka_v_levom_karmane_A",
   "lyrics": "[Instrumental]",
   "vocal_language": "unknown",
   "instrumental": true,
