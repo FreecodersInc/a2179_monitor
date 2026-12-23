@@ -184,12 +184,27 @@ def _ensure_sdpa_enable_gqa(torch_mod: Any) -> None:
         pass  # builtin without a signature (torch 2.2.2): wrap it
 
     def _sdpa_compat(query: Any, key: Any, value: Any, *args: Any, enable_gqa: bool = False, **kwargs: Any) -> Any:
-        if enable_gqa and query.dim() >= 3 and key.dim() >= 3:
-            q_heads, kv_heads = query.shape[-3], key.shape[-3]
+        # Repeat K/V heads whenever the head counts differ (GQA), whether or not the
+        # caller set enable_gqa: plain SDPA on torch 2.2.2 can never take mismatched heads.
+        if query.dim() >= 3 and key.dim() >= 3:
+            q_heads, kv_heads = int(query.shape[-3]), int(key.shape[-3])
             if kv_heads != q_heads and kv_heads > 0 and q_heads % kv_heads == 0:
                 rep = q_heads // kv_heads
                 key = key.repeat_interleave(rep, dim=-3)
                 value = value.repeat_interleave(rep, dim=-3)
+            v_heads = int(value.shape[-3]) if value.dim() >= 3 else q_heads
+            if v_heads != q_heads and v_heads > 0 and q_heads % v_heads == 0:
+                value = value.repeat_interleave(q_heads // v_heads, dim=-3)
+        if not getattr(_sdpa_compat, "_a2179_logged", False):
+            _sdpa_compat._a2179_logged = True  # type: ignore[attr-defined]
+            mask = kwargs.get("attn_mask", args[0] if args else None)
+            print(
+                f"[ace-step] sdpa compat: enable_gqa={enable_gqa} q={tuple(query.shape)} "
+                f"k={tuple(key.shape)} v={tuple(value.shape)} "
+                f"mask={None if mask is None else tuple(mask.shape)}",
+                file=sys.stderr,
+                flush=True,
+            )
         return sdpa(query, key, value, *args, **kwargs)
 
     _sdpa_compat._a2179_gqa_compat = True  # type: ignore[attr-defined]
