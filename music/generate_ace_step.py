@@ -133,6 +133,37 @@ def _ensure_torch_compat(torch_mod: Any) -> None:
             dist.device_mesh = stub
 
 
+def _ensure_weight_norm_default_dim(torch_mod: Any) -> None:
+    """torch==2.2.2 registers the aten._weight_norm_interface decomposition as
+    (x, y, dim) without the schema default dim=0. When diffusers builds the
+    Oobleck VAE on the meta device (low_cpu_mem_usage), weight_norm(conv) with dim=0
+    reaches that Python decomposition without dim and fails with
+    "TypeError: _weight_norm_interface() missing 1 required positional argument: 'dim'".
+    Restore the schema default (fixed upstream in later torch releases)."""
+    try:
+        import torch._decomp as decomp_mod
+        import torch._decomp.decompositions as decomps
+    except Exception:  # pragma: no cover - torch builds without _decomp
+        return
+    seen: set[int] = set()
+    candidates: list[Any] = [getattr(decomps, "_weight_norm_interface", None)]
+    op = getattr(getattr(torch_mod.ops, "aten", None), "_weight_norm_interface", None)
+    if op is not None:
+        for table_name in ("decomposition_table", "meta_table"):
+            table = getattr(decomp_mod, table_name, None) or {}
+            for key in (op, getattr(op, "default", None)):
+                if key is not None and key in table:
+                    candidates.append(table[key])
+    for fn in candidates:
+        while fn is not None and id(fn) not in seen:
+            seen.add(id(fn))
+            code = getattr(fn, "__code__", None)
+            if code is not None and code.co_argcount == 3 and not getattr(fn, "__defaults__", None):
+                if code.co_varnames[2] == "dim":
+                    fn.__defaults__ = (0,)
+            fn = getattr(fn, "__wrapped__", None)
+
+
 def _pick_device(requested: str, torch_mod: Any) -> str:
     if requested != "auto":
         return requested
@@ -201,6 +232,7 @@ def main(argv: list[str] | None = None) -> int:
     import torch
 
     _ensure_torch_compat(torch)
+    _ensure_weight_norm_default_dim(torch)
     from diffusers import AceStepPipeline
 
     device = _pick_device(args.device, torch)
