@@ -545,8 +545,39 @@ def _ensure_torch_compat(torch_mod: Any) -> None:
 
         torch_mod.backends.xpu = _XPUBackendStub()
 
+    _ensure_distributed_device_mesh(torch_mod)
     _ensure_weight_norm_default_dim(torch_mod)
     _ensure_sdpa_enable_gqa(torch_mod)
+
+
+def _ensure_distributed_device_mesh(torch_mod: Any) -> None:
+    """Expose torch.distributed.device_mesh (DeviceMesh stub if missing) for diffusers on torch 2.2.2 macOS."""
+    dist = getattr(torch_mod, "distributed", None)
+    if dist is None or hasattr(dist, "device_mesh"):
+        return
+    try:
+        import importlib
+
+        dist.device_mesh = importlib.import_module("torch.distributed.device_mesh")
+        if hasattr(dist.device_mesh, "DeviceMesh"):
+            return
+    except Exception:
+        pass
+    import sys
+    import types
+
+    mod = types.ModuleType("torch.distributed.device_mesh")
+
+    class DeviceMesh:  # noqa: D401 - placeholder, never instantiated on single-device runs
+        """Stub DeviceMesh for torch builds without distributed support."""
+
+    def init_device_mesh(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("torch.distributed.device_mesh is unavailable in this torch build")
+
+    mod.DeviceMesh = DeviceMesh
+    mod.init_device_mesh = init_device_mesh
+    sys.modules["torch.distributed.device_mesh"] = mod
+    dist.device_mesh = mod
 
 
 def _ensure_weight_norm_default_dim(torch_mod: Any) -> None:
