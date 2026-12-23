@@ -1,33 +1,35 @@
-# music/ — ACE-Step v1.5 Inference
+# music/ — ACE-Step v1.5 Inference (Resumable Multi-Part Suite)
 
 Isolated music-generation module for running Hugging Face **ACE-Step v1.5** locally or via the Air CI runner, without touching the main `a2179` job-monitor code or venv.
 
-## Model choice
+## Spec & Suite Architecture (`music/tot_kto_ostalsya.json`)
 
-- **Model:** [`ACE-Music/acestep-v15-xl-turbo-diffusers`](https://huggingface.co/ACE-Music/acestep-v15-xl-turbo-diffusers) — official Diffusers-format checkpoint of ACE-Step v1.5 XL Turbo (guidance-distilled flow-matching DiT, 8 steps, `shift=3.0`, 48 kHz stereo `AutoencoderOobleck` VAE, `Qwen3-Embedding-0.6B` text encoder).
-- **Why this release on Intel MacBook Air A2179 (`macOS x86_64`, Python 3.11, CPU-only):**
-  - `ACE-Music/ACE-Music-V1-Flash` (Dec 2026) requires Python `>=3.12` + `torch>=2.14` (or Apple Silicon `arm64` MLX) and has no Intel macOS x86_64 builds.
-  - PyTorch's last official Intel macOS x86_64 wheel is `torch==2.2.2`. `diffusers==0.38.0` includes `AceStepPipeline` while still supporting `torch>=1.4` (whereas `diffusers>=0.39.0` requires `torch>=2.6`), and pairs cleanly with `transformers==4.57.6`.
+Populated directly from `FreecodersInc/owl-keychain` (`story_tot_kto_ostalsya/music/` docs `00_koncepciya.md` .. `08_melodicheskoe_razvitie.md` and `midi/1..6_*.mid`):
 
-## Brief: «Тот, кто остался»
+- **Model:** `ACE-Music/acestep-v15-xl-turbo-diffusers` (`diffusers==0.38.0`, `task_type="text2music"`, `bfloat16`, 8 steps, `guidance_scale=1.0`, `shift=3.0`).
+- **Note on MIDI / `src_audio`:** `ACE-Music/acestep-v15-xl-turbo-diffusers` ships without `audio_tokenizer` / `audio_token_detokenizer` in `model_index.json`, so `task_type="cover"` with `src_audio` is not supported by this checkpoint. Instead, each segment carries the exact key, 60 BPM tempo, `4` (4/4) meter, MIDI duration, harmonic progression, counterpoint, instrumentation, and structured instrumental section cues from `owl-keychain`.
+- **6 chapters -> 7 resumable generation segments** (ascending pure fifths `Bb -> F -> C -> G -> D -> A`, total **588 s** raw / **~580.5 s** assembled with 1.5 s attacca equal-power crossfades; Part 5 is split cleanly at bar 20 into `05a` + `05b` so every segment stays within a single 180-minute Air CI run):
+  1. `01_devyat_vechera_Bb` — Bb major, 127 s (~100 min Air CPU)
+  2. `02_spravka_v_treh_ekzemplyarah_F` — F major, 77 s (~60 min Air CPU)
+  3. `03_tyazhelyi_C` — C major, 65 s (~51 min Air CPU)
+  4. `04_svodka_G` — G major, 77 s (~60 min Air CPU)
+  5. `05a_toska_po_grafiku_D_sync` — D major (bars 1–19), 76 s (~60 min Air CPU)
+  6. `05b_toska_po_grafiku_D_return` — D major (bars 20–45), 105 s (~82 min Air CPU)
+  7. `06_pachka_v_levom_karmane_A` — A major, 61 s (~48 min Air CPU)
 
-`music/tot_kto_ostalsya.json` is populated directly from `FreecodersInc/owl-keychain` (`story_tot_kto_ostalsya/music/`):
-- **Instrumentation:** chamber ensemble (cello, viola, violins, middle-register piano, clarinet in A, celesta, motorless vibraphone, soft small bell) + subtle electroacoustic layer (glassy pad, low sine drone). Purely instrumental.
-- **Tempo / Meter / Key:** 60 BPM, 4/4, Bb major.
-- **Mood:** tenderness, quiet longing, subtle anxiety, gentle plagal acceptance.
+## Persistent Resumable Layout
 
-## Local usage
+Each part is saved atomically outside any git checkout under `~/.a2179_monitor/music/tot_kto_ostalsya/parts/<part_id>.wav` (+ `.json`). Existing valid parts are skipped automatically across CI runs unless `--force` is passed. Once all 7 segments exist, `generate_ace_step.py` assembles the full suite into `~/.a2179_monitor/music/tot_kto_ostalsya/tot_kto_ostalsya_suite_ace_step_v15.wav` (and `latest.wav`).
+
+## Telegram Delivery (>50 MB handling)
+
+`music/send_tg_audio.py` sends WAVs up to 50 MB directly via `sendAudio` (fallback `sendDocument`). For files over 50 MB (such as the ~111 MB full 10-minute 48 kHz stereo suite WAV), it automatically transcodes to 192 kbps MP3/OGG (`ffmpeg`) or M4A AAC (macOS built-in `afconvert`) so the upload stays under ~14 MB.
+
+## Dry-Run & CLI Examples
 
 ```bash
-python3.11 -m venv ~/.a2179_monitor/.venv-music
-~/.a2179_monitor/.venv-music/bin/pip install -r music/requirements.txt
-~/.a2179_monitor/.venv-music/bin/python music/generate_ace_step.py \
-  --config music/tot_kto_ostalsya.json \
-  --output-dir ~/.a2179_monitor/music/tot_kto_ostalsya
+python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --dry-run
+python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --part 01_devyat_vechera_Bb
+python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --max-parts 1 --time-budget-s 9000
+python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --assemble-only
 ```
-
-Output WAV and `metadata.json` are saved outside the git checkout (`~/.a2179_monitor/music/tot_kto_ostalsya/`) so CI `git clean -ffdx` never deletes generated tracks.
-
-## CI trigger
-
-`ci/requests/music_generation.json` queues one-shot generation on the Air runner via `ci/run_experiments.py` (`music_request` / `music_step`) using an isolated `.venv-music` environment. Once `results/*/reports/music/<id>/summary.json` is committed, the same request ID is never re-run.

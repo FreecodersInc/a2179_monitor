@@ -3,6 +3,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest import mock
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "music"))
@@ -14,8 +15,8 @@ class R:
         self.status_code = code
 
 
-def mkwav(d):
-    p = Path(d) / "t.wav"
+def mkwav(d, name="t.wav"):
+    p = Path(d) / name
     with wave.open(str(p), "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
         w.writeframes(b"\0\0\0\0" * 4800)
@@ -29,9 +30,10 @@ class TestSend(unittest.TestCase):
             calls.append((url, data, list(files)))
             return R(200)
         with tempfile.TemporaryDirectory() as d:
-            res = s.send(mkwav(d), "TOK", "42", "cap", "title", post=post)
+            res = s.send(mkwav(d), "TOK", "42", "cap", "title", post=post, duration_s=127.0)
         self.assertTrue(res["ok"]); self.assertEqual(res["method"], "sendAudio")
         self.assertTrue(calls[0][0].endswith("/sendAudio")); self.assertEqual(calls[0][2], ["audio"])
+        self.assertEqual(calls[0][1]["duration"], 127)
         self.assertNotIn("TOK", json.dumps(res))
 
     def test_fallback_document(self):
@@ -47,6 +49,23 @@ class TestSend(unittest.TestCase):
             self.assertEqual((i["sample_rate"], i["channels"], i["duration_s"]), (48000, 2, 0.1))
             self.assertEqual(s.main(["--wav", str(Path(d) / "none.wav"), "--dry-run"]), 1)
             self.assertEqual(s.main(["--wav", str(Path(d) / "t.wav"), "--dry-run"]), 0)
+
+    def test_oversized_wav_triggers_transcode(self):
+        with tempfile.TemporaryDirectory() as d:
+            wav = mkwav(d, "big_suite.wav")
+            fake_mp3 = Path(d) / "big_suite.mp3"
+            fake_mp3.write_bytes(b"ID3" + b"\0" * 1024)
+            with mock.patch.object(s, "TG_MAX_BYTES", 100), \
+                 mock.patch.object(s, "transcode_for_telegram", return_value=(fake_mp3, {"ok": True, "tool": "ffmpeg_mp3", "format": "mp3", "size_bytes": 1027})), \
+                 mock.patch.object(s, "send", return_value={"method": "sendAudio", "ok": True, "status": 200, "attempts": []}) as m_send, \
+                 mock.patch.dict("os.environ", {"TG_BOT_TOKEN": "TOK", "TG_CHAT_ID": "42"}):
+                summary = Path(d) / "summary.json"
+                rc = s.main(["--wav", str(wav), "--title", "Suite", "--summary-json", str(summary)])
+            self.assertEqual(rc, 0)
+            self.assertEqual(m_send.call_args[0][0], fake_mp3)
+            data = json.loads(summary.read_text(encoding="utf-8"))
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["transcode"]["format"], "mp3")
 
 
 if __name__ == "__main__":
