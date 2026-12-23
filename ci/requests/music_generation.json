@@ -1,9 +1,10 @@
 {
-  "id": "tot-kto-ostalsya-part-06-instrumental-2026-12-23",
-  "why": "Generate Part 6/7 (6. Пачка в левом кармане, A major, 61 s, 60 BPM, 4/4, suite finale) as pure instrumental: lyrics='[Instrumental]', vocal_language='unknown', instrumental=true. No --force: part 6 has never been generated",
+  "id": "tot-kto-ostalsya-assemble-full-suite-2026-12-23",
+  "why": "Assemble the full suite Tot Kto Ostalsya from the 7 already generated part WAVs (01, 02, 03, 04, 05a, 05b, 06) with 1.5 s equal-power crossfades into tot_kto_ostalsya_suite_ace_step_v15.wav/.mp3 (about 579 s). assemble_only=true: no generation, nothing is regenerated",
   "config": "music/tot_kto_ostalsya.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya",
-  "part": "06_pachka_v_levom_karmane_A",
+  "part": null,
+  "assemble_only": true,
   "lyrics": "[Instrumental]",
   "vocal_language": "unknown",
   "instrumental": true,
