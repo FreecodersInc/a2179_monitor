@@ -1,9 +1,9 @@
 """Send an already generated music audio file to the repo's Telegram alert bot (TG_BOT_TOKEN / TG_CHAT_ID).
 
-No generation here: if the file is missing the step fails cleanly. Files up to 50 MB go as
-sendAudio (fallback sendDocument). If a WAV exceeds Telegram's 50 MB Bot API limit (e.g. a
-full ~10-minute 48 kHz stereo suite at ~115 MB), it is automatically transcoded to MP3/M4A/OGG
-(192 kbps via ffmpeg or macOS built-in afconvert) so it fits cleanly under 50 MB.
+No generation here: if the file is missing the step fails cleanly. Files up to 50 MB (MP3, WAV,
+M4A, OGG) go directly as sendAudio (fallback sendDocument) without re-transcoding. If an audio
+file exceeds Telegram's 50 MB Bot API limit (or --compress is passed), it is automatically
+transcoded to MP3/M4A/OGG (192 kbps via ffmpeg or macOS built-in afconvert) so it fits under 50 MB.
 The token is never printed or written to the summary.
 """
 import argparse
@@ -30,7 +30,7 @@ MIME_BY_EXT = {
 
 
 def wav_info(path: Path) -> dict:
-    info = {"path": str(path), "size_bytes": path.stat().st_size}
+    info = {"path": str(path), "size_bytes": path.stat().st_size, "format": path.suffix.lstrip(".").lower()}
     if path.suffix.lower() == ".wav":
         try:
             with wave.open(str(path), "rb") as w:
@@ -38,6 +38,20 @@ def wav_info(path: Path) -> dict:
                 info.update(sample_rate=sr, channels=w.getnchannels(), duration_s=round(n / sr, 3) if sr else None)
         except Exception as e:
             info["wav_error"] = type(e).__name__
+    else:
+        meta_path = path.parent / "metadata.json"
+        if meta_path.is_file():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                art = meta.get("artifact") or {}
+                if art.get("duration_s") is not None:
+                    info["duration_s"] = art["duration_s"]
+                if art.get("sample_rate") is not None:
+                    info["sample_rate"] = art["sample_rate"]
+                if art.get("channels") is not None:
+                    info["channels"] = art["channels"]
+            except Exception:
+                pass
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
@@ -47,7 +61,7 @@ def wav_info(path: Path) -> dict:
 
 
 def transcode_for_telegram(src: Path, work_dir: Path, bitrate_kbps: int = 192) -> tuple[Path | None, dict]:
-    """Transcode an oversized WAV into a Telegram-friendly compressed audio file (<50 MB).
+    """Transcode an oversized audio file into a Telegram-friendly compressed file (<50 MB).
 
     Tries ffmpeg (MP3 -> OGG Opus) and macOS built-in afconvert (M4A AAC).
     Returns (output_path_or_None, metadata_dict).
@@ -125,36 +139,38 @@ def send(path: Path, token: str, chat: str, caption: str, title: str, post=None,
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--wav", required=True)
+    ap.add_argument("--wav", "--audio", dest="wav", required=True, help="Path to MP3/WAV/M4A/OGG audio file.")
     ap.add_argument("--caption", default="")
     ap.add_argument("--title", default="track")
+    ap.add_argument("--duration-s", type=float, default=None, help="Optional duration in seconds for Telegram metadata.")
     ap.add_argument("--summary-json")
     ap.add_argument("--compress", action="store_true", help="Force MP3/M4A/OGG transcoding before sending.")
-    ap.add_argument("--bitrate-kbps", type=int, default=192, help="Bitrate when transcoding oversized WAVs.")
+    ap.add_argument("--bitrate-kbps", type=int, default=192, help="Bitrate when transcoding oversized files.")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     path = Path(os.path.expanduser(a.wav))
     out = {"generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ok": False}
     token, chat = os.environ.get("TG_BOT_TOKEN", "").strip(), os.environ.get("TG_CHAT_ID", "").strip()
     if not path.is_file():
-        out["error"] = f"wav missing: {path}"
+        out["error"] = f"audio missing: {path}"
     elif not a.dry_run and not (token and chat):
         out["error"] = "TG_BOT_TOKEN / TG_CHAT_ID absent"
     else:
         out["artifact"] = wav_info(path)
+        duration_s = a.duration_s if a.duration_s is not None else out["artifact"].get("duration_s")
         send_path = path
         tmp_dir_obj = None
         try:
             need_compress = a.compress or out["artifact"]["size_bytes"] > TG_MAX_BYTES
             if need_compress:
                 if a.dry_run and out["artifact"]["size_bytes"] > TG_MAX_BYTES:
-                    out["transcode"] = {"ok": True, "dry_run": True, "reason": "wav over 50 MB Bot API limit"}
+                    out["transcode"] = {"ok": True, "dry_run": True, "reason": "audio over 50 MB Bot API limit"}
                 else:
                     tmp_dir_obj = tempfile.TemporaryDirectory(prefix="tg_audio_")
                     encoded, tinfo = transcode_for_telegram(path, Path(tmp_dir_obj.name), bitrate_kbps=a.bitrate_kbps)
                     out["transcode"] = tinfo
                     if encoded is None:
-                        out["error"] = "wav over 50 MB Bot API limit and transcoding failed (no ffmpeg/afconvert)"
+                        out["error"] = "audio over 50 MB Bot API limit and transcoding failed (no ffmpeg/afconvert)"
                     else:
                         send_path = encoded
             if "error" not in out:
@@ -165,7 +181,7 @@ def main(argv=None) -> int:
                     a.caption,
                     a.title,
                     dry_run=a.dry_run,
-                    duration_s=out["artifact"].get("duration_s"),
+                    duration_s=duration_s,
                 )
                 out["ok"] = out["telegram"]["ok"]
         finally:

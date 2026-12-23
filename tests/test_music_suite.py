@@ -1,84 +1,116 @@
+import io
 import json
-import math
-import struct
 import sys
 import tempfile
 import unittest
-import wave
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "music"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "music"))
+sys.path.insert(0, str(ROOT / "ci"))
 import generate_ace_step as g  # noqa: E402
+import run_experiments as rexp  # noqa: E402
 
 
-def _make_sine_wav(path: Path, duration_s: float = 0.25, sr: int = 8000, freq: float = 440.0) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    n = int(round(duration_s * sr))
-    frames = bytearray()
-    for i in range(n):
-        v = int(round(0.3 * 32767 * math.sin(2.0 * math.pi * freq * i / sr)))
-        frames.extend(struct.pack("<hh", v, v))
-    with wave.open(str(path), "wb") as w:
-        w.setnchannels(2)
-        w.setsampwidth(2)
-        w.setframerate(sr)
-        w.writeframes(bytes(frames))
-    return path
-
-
-class TestMusicSuite(unittest.TestCase):
+class TestMusicSingleContinuousSuite(unittest.TestCase):
     def test_tot_kto_ostalsya_config_valid_and_dry_run(self):
-        cfg_path = Path(__file__).resolve().parents[1] / "music" / "tot_kto_ostalsya.json"
+        cfg_path = ROOT / "music" / "tot_kto_ostalsya.json"
         cfg = g.load_config(cfg_path)
-        self.assertTrue(g.is_suite_config(cfg))
-        self.assertEqual(len(cfg["parts"]), 7)
-        total_dur = sum(p["audio_duration"] for p in cfg["parts"])
-        self.assertEqual(total_dur, 588)
-        keys = [p["keyscale"] for p in cfg["parts"]]
-        self.assertEqual(keys, ["Bb major", "F major", "C major", "G major", "D major", "D major", "A major"])
-        with tempfile.TemporaryDirectory() as d:
-            rc = g.main(["--config", str(cfg_path), "--output-dir", d, "--dry-run"])
-            self.assertEqual(rc, 0)
+        self.assertNotIn("parts", cfg)
+        self.assertEqual(cfg["audio_duration"], 588)
+        self.assertEqual(cfg["bpm"], 60)
+        self.assertEqual(cfg["timesignature"], "4")
+        self.assertEqual(cfg["keyscale"], "Bb major")
+        self.assertEqual(cfg["output_format"], "mp3")
+        self.assertEqual(cfg["bitrate_kbps"], 192)
+        self.assertTrue(cfg["output_filename"].endswith(".mp3"))
+        # Prompt must stay safely within AceStepPipeline's max_text_length=256 tokens
+        self.assertLess(len(cfg["prompt"].split()), 180)
+        # Lyrics must encode all 6 chapters and all 6 keys in the ascending-fifths chain
+        for key in ("Bb major", "F major", "C major", "G major", "D major", "A major"):
+            self.assertIn(key, cfg["lyrics"])
+        for ch in ("Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5a", "Chapter 5b", "Chapter 6"):
+            self.assertIn(ch, cfg["lyrics"])
 
-    def test_assemble_only_with_crossfade(self):
+        buf = io.StringIO()
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            parts_dir = root / "parts"
-            p1 = _make_sine_wav(parts_dir / "p1.wav", duration_s=0.5, sr=8000, freq=220.0)
-            p2 = _make_sine_wav(parts_dir / "p2.wav", duration_s=0.5, sr=8000, freq=330.0)
-            cfg_path = root / "suite.json"
-            cfg_path.write_text(json.dumps({
-                "id": "mini_suite",
-                "crossfade_s": 0.1,
-                "output_filename": "assembled.wav",
-                "parts": [
-                    {"id": "p1", "prompt": "cello", "audio_duration": 0.5, "keyscale": "Bb major"},
-                    {"id": "p2", "prompt": "viola", "audio_duration": 0.5, "keyscale": "F major"},
-                ],
-            }), encoding="utf-8")
-            summary_path = root / "summary.json"
-            rc = g.main([
-                "--config", str(cfg_path),
-                "--output-dir", str(root),
-                "--summary-json", str(summary_path),
-                "--assemble-only",
-            ])
-            self.assertEqual(rc, 0)
-            out_wav = root / "assembled.wav"
-            self.assertTrue(out_wav.is_file())
-            self.assertTrue((root / "latest.wav").is_file())
-            summary = json.loads(summary_path.read_text(encoding="utf-8"))
-            self.assertTrue(summary["ok"])
-            self.assertTrue(summary["suite"]["suite_complete"])
-            self.assertAlmostEqual(summary["artifact"]["duration_s"], 0.9, places=2)
-            self.assertEqual(summary["artifact"]["parts_count"], 2)
-            self.assertTrue(p1.is_file() and p2.is_file())
+            with redirect_stdout(buf):
+                rc = g.main(["--config", str(cfg_path), "--output-dir", d, "--dry-run"])
+        self.assertEqual(rc, 0)
+        payload = json.loads(buf.getvalue())
+        self.assertTrue(payload["dry_run"])
+        res = payload["resolved"]
+        self.assertEqual(res["mode"], "single_continuous")
+        self.assertEqual(res["audio_duration_s"], 588.0)
+        self.assertEqual(res["output_format"], "mp3")
+        self.assertEqual(res["bitrate_kbps"], 192)
+        self.assertTrue(res["output_path"].endswith("tot_kto_ostalsya_suite_ace_step_v15.mp3"))
 
-    def test_unknown_part_raises(self):
-        cfg_path = Path(__file__).resolve().parents[1] / "music" / "tot_kto_ostalsya.json"
+    def test_write_audio_artifact_mp3_and_wav_fallback(self):
+        class _FakeSF:
+            def __init__(self, allow_mp3: bool):
+                self.allow_mp3 = allow_mp3
+
+            def write(self, path, data, sr, format="WAV", subtype=None):
+                if format == "MP3":
+                    if not self.allow_mp3:
+                        raise RuntimeError("no mp3 support")
+                    Path(path).write_bytes(b"ID3FAKE_MP3_BYTES" * 16)
+                else:
+                    Path(path).write_bytes(b"RIFFFAKE_WAV_BYTES" * 16)
+
+        import numpy as np
+
+        samples = np.zeros((8000, 2), dtype=np.float32)
+
         with tempfile.TemporaryDirectory() as d:
-            with self.assertRaises(ValueError):
-                g.main(["--config", str(cfg_path), "--output-dir", d, "--part", "no_such_part", "--dry-run"])
+            out_mp3 = Path(d) / "suite.mp3"
+            with mock.patch("shutil.which", return_value=None):
+                art = g.write_audio_artifact(
+                    samples, 8000, out_mp3, output_format="mp3", bitrate_kbps=192, sf_mod=_FakeSF(True)
+                )
+            self.assertEqual(art["format"], "mp3")
+            self.assertEqual(art["encoder"], "soundfile_mp3")
+            self.assertTrue(out_mp3.is_file())
+
+        with tempfile.TemporaryDirectory() as d:
+            out_mp3 = Path(d) / "suite.mp3"
+            with mock.patch("shutil.which", return_value=None):
+                art = g.write_audio_artifact(
+                    samples, 8000, out_mp3, output_format="mp3", bitrate_kbps=192, sf_mod=_FakeSF(False)
+                )
+            self.assertEqual(art["format"], "wav")
+            self.assertTrue(art["mp3_fallback"])
+            self.assertTrue((Path(d) / "suite.wav").is_file())
+
+    def test_music_step_has_no_artificial_timeout_when_budget_null(self):
+        captured = {}
+
+        def _fake_run(name, cmd, timeout, env=None, with_secrets=False):
+            captured.update(name=name, cmd=cmd, timeout=timeout)
+            return {"name": name, "ok": True, "exit_code": 0}
+
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(rexp, "run", side_effect=_fake_run):
+                rec = rexp.music_step(
+                    sys.executable,
+                    Path(d),
+                    1800,
+                    {
+                        "id": "test-full",
+                        "config": "music/tot_kto_ostalsya.json",
+                        "output_dir": d,
+                        "format": "mp3",
+                        "bitrate_kbps": 192,
+                        "time_budget_s": None,
+                    },
+                )
+        self.assertTrue(rec["ok"])
+        self.assertIsNone(captured["timeout"])
+        self.assertIn("--format", captured["cmd"])
+        self.assertIn("mp3", captured["cmd"])
 
 
 if __name__ == "__main__":
