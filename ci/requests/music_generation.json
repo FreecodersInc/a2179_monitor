@@ -1,7 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-ace-step-v15-2026-12-23",
-  "why": "Generate instrumental soundtrack for 'Тот, кто остался' (owl-keychain brief) using ACE-Step v1.5 XL Turbo Diffusers on the Air runner into ~/.a2179_monitor/music/tot_kto_ostalsya",
+  "id": "tot-kto-ostalsya-part-01-2026-12-23",
+  "why": "Generate Part 1/6 (1. Девять вечера, Bb major, 60 BPM, 4/4, 127 s) of the full 'Тот, кто остался' suite from owl-keychain into persistent parts/ dir",
   "config": "music/tot_kto_ostalsya.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya",
-  "time_budget_s": 5400
+  "part": "01_devyat_vechera_Bb",
+  "time_budget_s": 9000
 }

@@ -284,7 +284,17 @@ def music_step(py, out: Path, T, req):
            "--summary-json", str(d / "summary.json")]
     if req.get("output_dir"):
         cmd += ["--output-dir", str(req["output_dir"])]
-    timeout = min(max(T, int(float(req.get("time_budget_s", 5400)))), 7200)
+    if req.get("part"):
+        cmd += ["--part", str(req["part"])]
+    if req.get("max_parts") is not None:
+        cmd += ["--max-parts", str(int(req["max_parts"]))]
+    if req.get("force"):
+        cmd += ["--force"]
+    if req.get("assemble_only"):
+        cmd += ["--assemble-only"]
+    timeout = min(max(T, int(float(req.get("time_budget_s", 5400)))), 9600)
+    if req.get("time_budget_s") is not None:
+        cmd += ["--time-budget-s", str(int(float(req["time_budget_s"])))]
     rec = run(f"music[{req['id']}]", cmd, timeout,
               env={"HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
                    "CUDA_VISIBLE_DEVICES": "", "A2179_DEVICE": "cpu",
@@ -313,6 +323,8 @@ def music_send_step(py, out: Path, T, req):
     cmd = [py, str(ROOT / "music" / "send_tg_audio.py"), "--wav", req["wav"],
            "--title", str(req.get("title", "track")), "--caption", str(req.get("caption", "")),
            "--summary-json", str(d / "summary.json")]
+    if req.get("compress"):
+        cmd += ["--compress"]
     rec = run(f"music_send[{req['id']}]", cmd, 900, with_secrets=True)
     rec["advisory"] = True
     return rec
