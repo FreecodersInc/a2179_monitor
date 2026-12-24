@@ -20,7 +20,11 @@
     "tot-kto-ostalsya-native-text2music-cover-inputs-127s-2026-12-24",
     "tot-kto-ostalsya-part-04-instrumental-2026-12-23",
     "tot-kto-ostalsya-part-05ab-instrumental-2026-12-23",
-    "tot-kto-ostalsya-part-06-instrumental-2026-12-23"
+    "tot-kto-ostalsya-part-06-instrumental-2026-12-23",
+    "tot-kto-ostalsya-part1-new-prompt-xl-diffusers-2026-12-24"
+  ],
+  "music_post": [
+    "tot-kto-ostalsya-post-part1-new-prompt-xl-diffusers-2026-12-24"
   ],
   "music_send": [
     "tot-kto-ostalsya-send-full-suite-instrumental-mp3-2026-12-23",
@@ -30,7 +34,8 @@
     "tot-kto-ostalsya-send-part-04-instrumental-mp3-2026-12-23",
     "tot-kto-ostalsya-send-part-05a-instrumental-mp3-2026-12-23",
     "tot-kto-ostalsya-send-part-05b-instrumental-mp3-2026-12-23",
-    "tot-kto-ostalsya-send-part-06-instrumental-mp3-2026-12-23"
+    "tot-kto-ostalsya-send-part-06-instrumental-mp3-2026-12-23",
+    "tot-kto-ostalsya-send-part1-new-prompt-xl-diffusers-post-2026-12-24"
   ],
   "probe_sources": [
     "sources-2026-11-20e"
