@@ -132,9 +132,12 @@ class TestMusicSuite(unittest.TestCase):
         self.assertEqual(gen_req["bitrate_kbps"], 192)
 
         if cfg.get("runner") == "native_cover_test":
-            self.assertEqual(cfg["task_type"], "cover")
+            self.assertIn(cfg["task_type"], ("cover", "text2music"))
             self.assertTrue(send_req["audio"].endswith(cfg["output_mp3_name"]))
-            if cfg.get("full_source"):
+            if cfg["task_type"] == "text2music":
+                self.assertGreater(float(cfg["clip_duration_s"]), 0.0)
+                self.assertEqual(send_req["duration_s"], int(round(float(cfg["clip_duration_s"]))))
+            elif cfg.get("full_source"):
                 self.assertLessEqual(float(cfg.get("clip_duration_s") or 0), 0.0)
                 self.assertGreater(int(send_req["duration_s"]), 10)
             else:

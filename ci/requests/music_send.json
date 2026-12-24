@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-native-cover-full-suite-2026-12-24",
-  "why": "Send the full-suite native ACE-Step 1.5 cover MP3 (6/8, 248 BPM, chamber, post-processed) to the Telegram alert bot if generation succeeded",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_cover_full/cover_full_suite_6-8_248bpm.mp3",
-  "duration_s": 579,
-  "title": "Тот, кто остался: cover всей сюиты (6/8, 248 BPM, камерно)",
-  "caption": "Тот, кто остался: cover всей сюиты на нативном ACE-Step 1.5, 6/8, 248 BPM, живое камерное исполнение с артикуляциями, сухая индустриально-трансовая постобработка."
+  "id": "tot-kto-ostalsya-send-native-text2music-cover-inputs-127s-2026-12-24",
+  "why": "Send the 127 s native ACE-Step 1.5 text2music MP3 (cover model, cover inputs, cover mode check) to the Telegram alert bot if generation succeeded",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_native_t2m_cover_inputs/text2music_cover_inputs_127s.mp3",
+  "duration_s": 127,
+  "title": "Тот, кто остался: проверка режима cover, генерация с нуля (turbo, вводные cover, 127 s)",
+  "caption": "Проверка режима cover: генерация с нуля на нативном ACE-Step 1.5, модель turbo как у cover, те же вводные что у cover (6/8, 248 BPM, камерно), та же постобработка, 127 s."
 }

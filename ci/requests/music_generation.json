@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-native-cover-full-suite-2026-12-24",
-  "why": "Native ACE-Step 1.5 cover of the whole assembled suite Tot Kto Ostalsya (about 579 s, full_source) on the Intel Mac Air in the separate native venv: 6/8, 248 BPM, lively chamber performance with articulation, then dry industrial trance DJ-set post chain. Leonid asked for the full suite after the 10 s probe passed",
-  "config": "music/tot_kto_ostalsya_cover_full.json",
-  "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya_cover_full",
+  "id": "tot-kto-ostalsya-native-text2music-cover-inputs-127s-2026-12-24",
+  "why": "Check the cover mode as a cause of the bad full-suite cover: native ACE-Step 1.5 text2music (no source audio) in the same separate native venv, on the same acestep-v15-turbo model, with the same cover inputs (caption, 6/8, 248 BPM, seed, 8 steps, same post chain), 127 s. Leonid approved starting with the cover mode check",
+  "config": "music/tot_kto_ostalsya_native_t2m_cover_inputs.json",
+  "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya_native_t2m_cover_inputs",
   "bitrate_kbps": 192,
-  "time_budget_s": 50400
+  "time_budget_s": 10800
 }
