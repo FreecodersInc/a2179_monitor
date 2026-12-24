@@ -48,4 +48,7 @@ export HF_HUB_OFFLINE=0
 export TRANSFORMERS_OFFLINE=0
 export CUDA_VISIBLE_DEVICES=""
 export A2179_COVER_SETUP_S="$SETUP_S"
+# ACE-Step kills its own generation thread after ACESTEP_GENERATION_TIMEOUT (default 600 s).
+# The full suite cover on the Intel CPU needs far longer, so allow 14 h unless overridden.
+export ACESTEP_GENERATION_TIMEOUT="${ACESTEP_GENERATION_TIMEOUT:-50400}"
 exec "$NATIVE_VENV/bin/python" music/ace_step_cover_test.py "$@"

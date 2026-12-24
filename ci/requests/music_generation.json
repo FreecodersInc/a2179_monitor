@@ -4,5 +4,5 @@
   "config": "music/tot_kto_ostalsya_cover_full.json",
   "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya_cover_full",
   "bitrate_kbps": 192,
-  "time_budget_s": 21600
+  "time_budget_s": 50400
 }
