@@ -6,7 +6,7 @@ else HEAD~1. changed = git diff --name-only base HEAD.
 
   skip      every changed path is docs: docs/, experiments/, work/, reports/, results/, *.md.
             run.sh exits 0 before the venv, nothing is committed.
-  music     every non-doc changed path is music/ or ci/requests/music_{generation,send}.json.
+  music     every non-doc changed path is music/ or ci/requests/music_{generation,send,post}.json.
             run.sh runs ONLY the music step (+ optional music_send), no eval/report/tests.
   report    every non-doc changed path is ci/requests/report.json.
             run.sh runs lint + the explicitly requested report steps and overwrites results/latest/.
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = re.compile(r"^(docs/|experiments/|work/|reports/|results/)|\.md$")
-MUSIC = re.compile(r"^(music/|ci/requests/music_(generation|send)\.json$)")
+MUSIC = re.compile(r"^(music/|ci/requests/music_(generation|send|post)\.json$)")
 REPORT_REQ = re.compile(r"^ci/requests/report\.json$")
 SHARED = re.compile(r"^(a2179/|ci/(?!requests/)|monitor\.py$|requirements|targets/|tests/helpers\.py$|tests/__init__\.py$|"
                     r"tests/fixtures/|eval/(run_eval|sweep|plots)\.py$|eval/embedders\.json$|"

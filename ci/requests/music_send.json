@@ -1,8 +1,8 @@
 {
-  "id": "tot-kto-ostalsya-send-native-text2music-cover-inputs-127s-2026-12-24",
-  "why": "Send the 127 s native ACE-Step 1.5 text2music MP3 (cover model, cover inputs, cover mode check) to the Telegram alert bot if generation succeeded",
-  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_native_t2m_cover_inputs/text2music_cover_inputs_127s.mp3",
+  "id": "tot-kto-ostalsya-send-part1-new-prompt-xl-diffusers-post-2026-12-24",
+  "why": "Send the post-processed Part 1 MP3 (old diffusers xl-turbo, new prompt, 6/8, 248 BPM, dry cover chain) to the Telegram alert bot",
+  "audio": "~/.a2179_monitor/music/tot_kto_ostalsya_part1_new_prompt/post/01_devyat_vechera_Bb_post.mp3",
   "duration_s": 127,
-  "title": "Тот, кто остался: проверка режима cover, генерация с нуля (turbo, вводные cover, 127 s)",
-  "caption": "Проверка режима cover: генерация с нуля на нативном ACE-Step 1.5, модель turbo как у cover, те же вводные что у cover (6/8, 248 BPM, камерно), та же постобработка, 127 s."
+  "title": "Тот, кто остался: часть 1, новый промпт, 6/8, 248 BPM, xl-turbo, сухая постобработка",
+  "caption": "Часть 1, 127 s. Старое окружение diffusers и xl-turbo. Новый промпт, 6/8, 248 BPM. Сухая постобработка отдельным шагом, та же цепочка, что была у cover."
 }

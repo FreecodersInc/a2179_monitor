@@ -1,0 +1,8 @@
+{
+  "id": "tot-kto-ostalsya-post-part1-new-prompt-xl-diffusers-2026-12-24",
+  "why": "Separate reusable post step: dry cover chain on the generated Part 1 WAV. Own script, does not change the old generator or launcher.",
+  "input": "~/.a2179_monitor/music/tot_kto_ostalsya_part1_new_prompt/parts/01_devyat_vechera_Bb.wav",
+  "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya_part1_new_prompt/post",
+  "stem": "01_devyat_vechera_Bb_post",
+  "bitrate_kbps": 192
+}

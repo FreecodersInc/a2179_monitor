@@ -357,6 +357,53 @@ def music_step(py, out: Path, T, req):
     return rec
 
 
+
+def music_post_request(root=ROOT):
+    """Optional separate post-processing step: ci/requests/music_post.json.
+    Runs music/postprocess_audio.py on an existing audio file. Absent request: no change."""
+    p = Path(root) / "ci" / "requests" / "music_post.json"
+    if os.environ.get("A2179_CI_MUSIC", "auto") in ("off", "0", "no") or not p.is_file():
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    rid = str(req.get("id", "")).strip()
+    audio = str(req.get("input") or "").strip()
+    if not rid or not audio or is_fulfilled(root, "music_post", rid, f"*/reports/music_post/{rid}/summary.json"):
+        return None
+    return {**req, "id": rid, "input": audio}
+
+
+def music_post_step(py, out: Path, T, req):
+    d = out / "reports" / "music_post" / req["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = [py, str(ROOT / "music" / "postprocess_audio.py"), "--input", req["input"],
+           "--output-dir", str(req.get("output_dir") or "~/.a2179_monitor/music/post"),
+           "--summary-json", str(d / "summary.json")]
+    if req.get("stem"):
+        cmd += ["--stem", str(req["stem"])]
+    if req.get("filters"):
+        cmd += ["--filters", str(req["filters"])]
+    if req.get("bitrate_kbps") is not None:
+        cmd += ["--bitrate-kbps", str(int(req["bitrate_kbps"]))]
+    rec = run(f"music_post[{req['id']}]", cmd, 900)
+    rec["advisory"] = True
+    return rec
+
+
+def run_music_post(py, out: Path, T, steps, fulfilled_now, mrec):
+    """After generation, before send. Returns False only when a requested post step failed hard."""
+    preq = music_post_request()
+    if not preq:
+        return True
+    if mrec is not None and not mrec.get("ok"):
+        return True
+    prec = music_post_step(py, out, T, preq)
+    steps.append(prec)
+    if prec.get("ok"):
+        fulfilled_now.setdefault("music_post", []).append(preq["id"])
+        return True
+    return False
+
+
 def music_send_request(root=ROOT):
     """One-shot send of a generated audio file (MP3/WAV) to the TG alert bot: ci/requests/music_send.json.
     Never generates. Fulfilled when some results/<base>/reports/music_send/<id>/summary.json exists."""
@@ -665,9 +712,10 @@ def main(argv=None):
             steps.append(mrec)
             if mrec.get("ok"):
                 fulfilled_now.setdefault("music", []).append(mreq["id"])
+        post_ok = run_music_post(py, out, T, steps, fulfilled_now, mrec)
         sreq = music_send_request()
         if sreq and have.get("TG_BOT_TOKEN", "absent") != "absent":
-            if mrec is None or mrec.get("ok"):
+            if (mrec is None or mrec.get("ok")) and post_ok:
                 srec = music_send_step(py, out, T, sreq)
                 steps.append(srec)
                 if srec.get("ok"):
@@ -825,9 +873,10 @@ def main(argv=None):
         if mrec.get("ok"):
             fulfilled_now.setdefault("music", []).append(mreq["id"])
 
+    post_ok = run_music_post(py, out, T, steps, fulfilled_now, mrec)
     sreq = music_send_request()
     if sreq and have.get("TG_BOT_TOKEN", "absent") != "absent":
-        if mrec is None or mrec.get("ok"):
+        if (mrec is None or mrec.get("ok")) and post_ok:
             srec = music_send_step(py, out, T, sreq)
             steps.append(srec)
             if srec.get("ok"):

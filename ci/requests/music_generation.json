@@ -1,8 +1,9 @@
 {
-  "id": "tot-kto-ostalsya-native-text2music-cover-inputs-127s-2026-12-24",
-  "why": "Check the cover mode as a cause of the bad full-suite cover: native ACE-Step 1.5 text2music (no source audio) in the same separate native venv, on the same acestep-v15-turbo model, with the same cover inputs (caption, 6/8, 248 BPM, seed, 8 steps, same post chain), 127 s. Leonid approved starting with the cover mode check",
-  "config": "music/tot_kto_ostalsya_native_t2m_cover_inputs.json",
-  "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya_native_t2m_cover_inputs",
+  "id": "tot-kto-ostalsya-part1-new-prompt-xl-diffusers-2026-12-24",
+  "why": "Leonid asked for another Part 1 (127 s) on the old diffusers script and the xl-turbo model that made the suite, with the new cover prompt, 6/8 and 248 BPM. Separate config and separate output dir. Old script, launcher, diffusers env and xl-turbo untouched. Dry post chain is a separate later step.",
+  "config": "music/tot_kto_ostalsya_part1_new_prompt.json",
+  "output_dir": "~/.a2179_monitor/music/tot_kto_ostalsya_part1_new_prompt",
+  "part": "01_devyat_vechera_Bb",
   "bitrate_kbps": 192,
   "time_budget_s": 10800
 }
