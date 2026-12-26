@@ -862,6 +862,27 @@ def main(argv=None):
         print(f"images-only mode: {len(steps)} step(s) -> {out / 'steps.json'}", flush=True)
         return 1 if any(not s.get("ok") for s in steps) else 0
 
+
+    # ESP32-only fast path: execute ONLY the esp32 QEMU check, no eval/report/tests.
+    if mode == "esp32":
+        out.mkdir(parents=True, exist_ok=True)
+        steps = []
+        ereq = esp32_request()
+        if ereq:
+            erec = esp32_step(py, out, T, ereq)
+            steps.append(erec)
+            if erec.get("ok"):
+                fulfilled_now.setdefault("esp32", []).append(ereq["id"])
+        summary = {"select": {"mode": mode, "tests": [], "steps": ["esp32"],
+                              "base": os.environ.get("A2179_CI_SELECT_BASE", ""),
+                              "why": os.environ.get("A2179_CI_SELECT_WHY", "")},
+                   "env": {}, "secrets": have,
+                   "dense": {"enabled": False, "reason": "skipped (esp32-only mode)", "mode": a.dense, "hf_offline": False},
+                   "report_requested": False, "fulfilled_now": fulfilled_now, "steps": steps}
+        (out / "steps.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"esp32-only mode: {len(steps)} step(s) -> {out / 'steps.json'}", flush=True)
+        return 1 if any(not s.get("ok") for s in steps) else 0
+
     (out / "eval").mkdir(parents=True, exist_ok=True)
     (out / "sweep").mkdir(parents=True, exist_ok=True)
     (out / "plots").mkdir(parents=True, exist_ok=True)

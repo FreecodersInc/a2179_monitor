@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = re.compile(r"^(docs/|experiments/|work/|reports/|results/)|\.md$")
 MUSIC = re.compile(r"^(music/|ci/requests/music_(generation|send|post)\.json$)")
 IMAGES = re.compile(r"^(images/|ci/requests/image_(generation|send)\.json$)")
+ESP32 = re.compile(r"^(esp32/|ci/requests/esp32_experiment\.json$)")
+ESP32_CI = re.compile(r"^ci/(select_steps\.py|run\.sh|run_experiments\.py)$")
 REPORT_REQ = re.compile(r"^ci/requests/report\.json$")
 SHARED = re.compile(r"^(a2179/|ci/(?!requests/)|monitor\.py$|requirements|targets/|tests/helpers\.py$|tests/__init__\.py$|"
                     r"tests/fixtures/|eval/(run_eval|sweep|plots)\.py$|eval/embedders\.json$|"
@@ -83,7 +85,14 @@ def tests_for(paths) -> list[str]:
     return sorted(mods)
 
 
-def decide(changed: list[str], forced: str = "") -> dict:
+def tip_changed() -> list[str]:
+    try:
+        return git("diff", "--name-only", "HEAD~1", "HEAD").splitlines()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return []
+
+
+def decide(changed: list[str], forced: str = "", tip: list[str] | None = None) -> dict:
     if forced == "full" or not changed:
         return {"mode": "full", "tests": [], "steps": [], "why": "forced" if forced else "no diff, run everything"}
     code = [p for p in changed if not DOCS.search(p)]
@@ -93,6 +102,12 @@ def decide(changed: list[str], forced: str = "") -> dict:
         return {"mode": "music", "tests": [], "steps": ["music"], "why": "music only: " + ", ".join(code[:5])}
     if all(IMAGES.search(p) for p in code):
         return {"mode": "images", "tests": [], "steps": ["images"], "why": "images only: " + ", ".join(code[:5])}
+    # The recorded test base can be far behind HEAD, so a later esp32-only tip would
+    # otherwise be classified as full because older shared CI files are still in that diff.
+    # Judge the tip commit itself: esp32 files, its request card, and the CI wiring for it.
+    tip_code = [p for p in (tip or []) if not DOCS.search(p)]
+    if tip_code and any(ESP32.search(p) for p in tip_code) and all(ESP32.search(p) or ESP32_CI.search(p) for p in tip_code):
+        return {"mode": "esp32", "tests": [], "steps": ["esp32"], "why": "esp32 tip: " + ", ".join(tip_code[:5])}
     if all(REPORT_REQ.search(p) for p in code):
         return {"mode": "report", "tests": [], "steps": ["report"], "why": "report request: " + ", ".join(code[:5])}
     shared = [p for p in code if SHARED.search(p)]
@@ -113,7 +128,7 @@ def main(argv=None):
         changed = git("diff", "--name-only", base, "HEAD").splitlines() if base else []
     except (subprocess.CalledProcessError, FileNotFoundError):
         changed = []
-    d = decide(changed, forced=forced)
+    d = decide(changed, forced=forced, tip=tip_changed())
     q = lambda s: "'" + str(s).replace("'", "'\"'\"'") + "'"
     print(f"export A2179_CI_SELECT_MODE={q(d['mode'])}")
     print(f"export A2179_CI_SELECT_TESTS={q(' '.join(d['tests']))}")

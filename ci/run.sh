@@ -81,7 +81,7 @@ unset A2179_CI_SECRETS
 "$SYS_PY" -c "import json,sys; sys.path.insert(0,'ci'); import redact; json.dump(redact.presence(), open(sys.argv[1],'w'))" "$OUT/secrets.json"
 
 # 1c. music-only / images-only fast path: run ONLY that step (+ optional music_send), no venv setup / eval / report.
-if [[ "${A2179_CI_SELECT_MODE:-full}" == "music" || "${A2179_CI_SELECT_MODE:-full}" == "images" ]]; then
+if [[ "${A2179_CI_SELECT_MODE:-full}" == "music" || "${A2179_CI_SELECT_MODE:-full}" == "images" || "${A2179_CI_SELECT_MODE:-full}" == "esp32" ]]; then
   exp_rc=0
   "$SYS_PY" ci/run_experiments.py --out "$OUT" || exp_rc=$?
   res_rc=0

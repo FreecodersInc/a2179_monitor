@@ -75,6 +75,12 @@ fi
 
 mkdir -p "$ROOT_ENV" "$IDF_TOOLS_PATH" "$OUTPUT_DIR"
 
+# ESP-IDF install.sh calls `python`, which is absent on the Intel Mac runner.
+mkdir -p "$ROOT_ENV/bin"
+ln -sf "$PY" "$ROOT_ENV/bin/python"
+ln -sf "$PY" "$ROOT_ENV/bin/python3"
+export PATH="$ROOT_ENV/bin:$PATH:/opt/local/bin:/usr/local/bin"
+
 need_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 find_uv() {
