@@ -1,0 +1,7 @@
+{
+  "id": "esp32-blink-hello-qemu-2026-12-26",
+  "why": "Leonid asked for the first ESP32 check: build an isolated ESP-IDF environment on the Air runner, start Espressif QEMU, run blink + hello world on classic ESP32, and verify the UART reply plus structured A2179TRACE lines. Wokwi files and the tracing-layer foundation live in esp32/. music/ and images/ untouched.",
+  "config": "esp32/blink_hello.json",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-blink-hello-qemu-2026-12-26",
+  "time_budget_s": 3600
+}

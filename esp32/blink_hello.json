@@ -1,0 +1,9 @@
+{
+  "id": "esp32-blink-hello-qemu-2026-12-26",
+  "target": "esp32",
+  "idf_version": "v5.5.7",
+  "emulator": "qemu",
+  "qemu_seconds": 25,
+  "min_blink_cycles": 2,
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-blink-hello-qemu-2026-12-26"
+}

@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# Isolated ESP-IDF + Espressif QEMU runner for esp32/ on the Air CI runner.
+# Toolchain, ESP-IDF and QEMU live under ~/.a2179_monitor/esp32, not in the repo
+# and not in the job-monitor, music or images venvs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+CONFIG="esp32/blink_hello.json"
+OUTPUT_DIR=""
+SUMMARY_JSON=""
+DRY_RUN=0
+BUILD_ONLY=0
+TIME_BUDGET_S=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --config) CONFIG="$2"; shift 2 ;;
+    --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
+    --summary-json) SUMMARY_JSON="$2"; shift 2 ;;
+    --time-budget-s) TIME_BUDGET_S="$2"; shift 2 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    --build-only) BUILD_ONLY=1; shift ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+
+expand_home() {
+  local p="$1"
+  if [[ "$p" == "~/"* ]]; then
+    printf '%s\n' "$HOME/${p:2}"
+  else
+    printf '%s\n' "$p"
+  fi
+}
+
+PY="${A2179_ESP32_PYTHON:-${A2179_CI_PYTHON:-}}"
+if [[ -z "$PY" || ! -x "$PY" ]]; then
+  if command -v python3.11 >/dev/null 2>&1; then PY="$(command -v python3.11)"
+  elif command -v uv >/dev/null 2>&1; then PY="$(uv python find 3.11 2>/dev/null || true)"
+  fi
+fi
+if [[ -z "${PY}" || ! -x "${PY}" ]]; then
+  PY="$(command -v python3)"
+fi
+
+eval "$("$PY" - "$CONFIG" <<'PY'
+import json, shlex, sys
+cfg = json.load(open(sys.argv[1], encoding="utf-8"))
+def emit(k, v):
+    print(f"{k}={shlex.quote(str(v))}")
+emit("CFG_ID", cfg.get("id", "esp32-blink-hello"))
+emit("CFG_IDF", cfg.get("idf_version", "v5.5.7"))
+emit("CFG_TARGET", cfg.get("target", "esp32"))
+emit("CFG_OUT", cfg.get("output_dir", "~/.a2179_monitor/esp32/runs/esp32-blink-hello"))
+emit("CFG_QEMU_SECONDS", cfg.get("qemu_seconds", 25))
+emit("CFG_MIN_BLINK", cfg.get("min_blink_cycles", 1))
+PY
+)"
+
+if [[ -z "$OUTPUT_DIR" ]]; then OUTPUT_DIR="$CFG_OUT"; fi
+OUTPUT_DIR="$(expand_home "$OUTPUT_DIR")"
+ROOT_ENV="${A2179_ESP32_HOME:-$HOME/.a2179_monitor/esp32}"
+IDF_DIR="$ROOT_ENV/esp-idf-${CFG_IDF}"
+export IDF_TOOLS_PATH="${IDF_TOOLS_PATH:-$ROOT_ENV/tools}"
+
+echo "[esp32-ci] python=$PY"
+echo "[esp32-ci] idf=$CFG_IDF target=$CFG_TARGET"
+echo "[esp32-ci] output=$OUTPUT_DIR"
+echo "[esp32-ci] env=$ROOT_ENV"
+
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  echo "[esp32-ci] dry run: would bootstrap ESP-IDF, build esp32/, run QEMU, collect traces"
+  exit 0
+fi
+
+mkdir -p "$ROOT_ENV" "$IDF_TOOLS_PATH" "$OUTPUT_DIR"
+
+need_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+if ! need_cmd cmake || ! need_cmd ninja; then
+  echo "[esp32-ci] installing cmake and ninja for this user"
+  "$PY" -m pip install --user cmake ninja
+  export PATH="$("$PY" -c 'import site, os; print(os.path.join(site.getuserbase(), "bin"))'):$PATH"
+fi
+if ! need_cmd cmake || ! need_cmd ninja; then
+  echo "[esp32-ci] cmake or ninja is still missing" >&2
+  exit 3
+fi
+
+if [[ ! -f "$IDF_DIR/tools/idf.py" ]]; then
+  echo "[esp32-ci] cloning ESP-IDF $CFG_IDF"
+  rm -rf "$IDF_DIR"
+  git clone --branch "$CFG_IDF" --depth 1 --recursive --shallow-submodules \
+    https://github.com/espressif/esp-idf.git "$IDF_DIR"
+fi
+
+if [[ ! -f "$ROOT_ENV/.installed-${CFG_IDF}" ]]; then
+  echo "[esp32-ci] installing ESP-IDF tools for $CFG_TARGET and qemu-xtensa"
+  (
+    cd "$IDF_DIR"
+    ./install.sh "$CFG_TARGET"
+    ./tools/idf_tools.py install qemu-xtensa
+  )
+  touch "$ROOT_ENV/.installed-${CFG_IDF}"
+fi
+
+# export.sh is not nounset-safe on every release
+set +u
+# shellcheck disable=SC1091
+. "$IDF_DIR/export.sh"
+set -u
+
+BUILD_DIR="$OUTPUT_DIR/build"
+mkdir -p "$BUILD_DIR"
+
+echo "[esp32-ci] building firmware"
+idf.py -C esp32 -B "$BUILD_DIR" -DIDF_TARGET="$CFG_TARGET" build
+
+if [[ "$BUILD_ONLY" -eq 1 ]]; then
+  echo "[esp32-ci] build only, skipping QEMU"
+  exit 0
+fi
+
+FLASH_IMAGE="$OUTPUT_DIR/flash_image.bin"
+echo "[esp32-ci] merging flash image"
+idf.py -C esp32 -B "$BUILD_DIR" merge-bin -o "$FLASH_IMAGE" --fill-flash-size 4MB
+
+QEMU_SECONDS="$CFG_QEMU_SECONDS"
+if [[ -n "$TIME_BUDGET_S" && "$TIME_BUDGET_S" -gt 0 && "$QEMU_SECONDS" -gt "$TIME_BUDGET_S" ]]; then
+  QEMU_SECONDS="$TIME_BUDGET_S"
+fi
+
+echo "[esp32-ci] starting QEMU for up to ${QEMU_SECONDS}s"
+"$PY" esp32/tools/run_qemu.py --flash-image "$FLASH_IMAGE" --out-dir "$OUTPUT_DIR" --seconds "$QEMU_SECONDS"
+
+echo "[esp32-ci] collecting traces"
+set +e
+COLLECT_ARGS=(--uart "$OUTPUT_DIR/uart.log" --out-dir "$OUTPUT_DIR" --min-blink-cycles "$CFG_MIN_BLINK")
+if [[ -n "$SUMMARY_JSON" ]]; then
+  COLLECT_ARGS+=(--summary-json "$SUMMARY_JSON")
+fi
+"$PY" esp32/tools/trace_collect.py "${COLLECT_ARGS[@]}"
+rc=$?
+set -e
+
+# Keep a copy of the firmware binaries where Wokwi expects them for a manual run.
+mkdir -p esp32/build
+if [[ -f "$BUILD_DIR/blink_hello.bin" ]]; then
+  cp "$BUILD_DIR/blink_hello.bin" esp32/build/blink_hello.bin || true
+fi
+if [[ -f "$BUILD_DIR/blink_hello.elf" ]]; then
+  cp "$BUILD_DIR/blink_hello.elf" esp32/build/blink_hello.elf || true
+fi
+
+exit "$rc"

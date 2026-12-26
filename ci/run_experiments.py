@@ -311,6 +311,43 @@ def kp_daily_step(py, out: Path, T, req):
 
 
 
+
+
+def esp32_request(root=ROOT):
+    """One-shot ESP32 QEMU blink/hello check: ci/requests/esp32_experiment.json.
+    Fulfilled when results/latest/fulfilled.json lists the id under esp32."""
+    p = Path(root) / "ci" / "requests" / "esp32_experiment.json"
+    if os.environ.get("A2179_CI_ESP32", "auto") in ("off", "0", "no") or not p.is_file():
+        return None
+    if "unittest" in sys.modules:
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    rid = str(req.get("id", "")).strip()
+    cfg = str(req.get("config", "")).strip()
+    if not rid or not cfg or is_fulfilled(root, "esp32", rid, f"*/reports/esp32/{rid}/summary.json"):
+        return None
+    return {**req, "id": rid, "config": cfg}
+
+
+def esp32_step(py, out: Path, T, req):
+    d = out / "reports" / "esp32" / req["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = ["bash", "esp32/run_ci_esp32.sh", "--config", req["config"],
+           "--summary-json", str(d / "summary.json")]
+    if req.get("output_dir"):
+        cmd += ["--output-dir", str(req["output_dir"])]
+    raw_budget = req.get("time_budget_s")
+    if raw_budget is not None and int(float(raw_budget)) > 0:
+        budget_s = int(float(raw_budget))
+        cmd += ["--time-budget-s", str(budget_s)]
+        timeout = max(T, budget_s + 900)
+    else:
+        timeout = None
+    rec = run(f"esp32[{req['id']}]", cmd, timeout,
+              env={"A2179_ESP32_PYTHON": os.environ.get("A2179_CI_PYTHON", py)})
+    return rec
+
+
 def music_request(root=ROOT):
     """One-shot ACE-Step music generation on the runner: ci/requests/music_generation.json.
     Fulfilled when some results/<base>/reports/music/<id>/summary.json exists."""
@@ -977,6 +1014,13 @@ def main(argv=None):
             if srec.get("ok"):
                 fulfilled_now.setdefault("image_send", []).append(sreq["id"])
 
+    ereq = esp32_request()
+    if ereq:
+        erec = esp32_step(py, out, T, ereq)
+        steps.append(erec)
+        if erec.get("ok"):
+            fulfilled_now.setdefault("esp32", []).append(ereq["id"])
+
     mreq = music_request()
     mrec = None
     if mreq:
@@ -1011,7 +1055,7 @@ def main(argv=None):
                "report_requested": bool(rep_req), "fulfilled_now": fulfilled_now, "steps": steps}
     (out / "steps.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"dense: {dense} ({reason}) -> {out / 'steps.json'}")
-    gating = [s for s in steps if s["name"] in ("lint", "tests", "tg_integration")]
+    gating = [s for s in steps if s["name"] in ("lint", "tests", "tg_integration") or str(s["name"]).startswith("esp32[")]
     return 1 if any(not s["ok"] for s in gating) else 0
 
 
