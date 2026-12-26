@@ -8,7 +8,8 @@
     "t038-company-base-2026-11-21-v2"
   ],
   "esp32": [
-    "esp32-blink-hello-qemu-2026-12-26"
+    "esp32-blink-hello-qemu-2026-12-26",
+    "esp32-handheld-os-qemu-2026-12-26"
   ],
   "fetch_listings": [
     "a2179-holdout-2026-11-21-wide"
