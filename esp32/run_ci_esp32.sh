@@ -143,7 +143,78 @@ install_intel_mac_qemu() {
   curl -fsSL "$url" -o "$dest/qemu.tar.xz"
   tar -xJf "$dest/qemu.tar.xz" -C "$dest"
   export PATH="$dest/qemu/bin:$PATH"
+  prepare_intel_mac_qemu_libs "$bin"
   [[ -x "$bin" ]]
+}
+
+prepare_intel_mac_qemu_libs() {
+  local bin="$1"
+  local libdir="$ROOT_ENV/qemu-libs"
+  mkdir -p "$libdir"
+  echo "[esp32-ci] qemu library probe"
+  ls -l /usr/local/opt/pixman/lib/libpixman-1.0.dylib /opt/local/lib/libpixman-1.0.dylib /usr/local/lib/libpixman-1.0.dylib 2>&1 || true
+  ls -l /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib /opt/local/lib/libgcrypt.20.dylib 2>&1 || true
+  ls -l /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib /opt/local/lib/libSDL2-2.0.0.dylib 2>&1 || true
+  command -v brew || true
+  command -v port || true
+  command -v cc || true
+  command -v clang || true
+  # If Homebrew Intel libs are absent, point the absolute load paths at copies we can provide.
+  local pix gcrypt sdl
+  pix="$(ls /usr/local/opt/pixman/lib/libpixman-1.0.dylib /opt/local/lib/libpixman-1.0.dylib /usr/local/lib/libpixman-1.0.dylib "$libdir/libpixman-1.0.dylib" 2>/dev/null | head -1 || true)"
+  gcrypt="$(ls /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib /opt/local/lib/libgcrypt.20.dylib "$libdir/libgcrypt.20.dylib" 2>/dev/null | head -1 || true)"
+  sdl="$(ls /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib /usr/local/opt/sdl2/lib/libSDL2-2.0.0.dylib /opt/local/lib/libSDL2-2.0.0.dylib "$libdir/libSDL2-2.0.0.dylib" 2>/dev/null | head -1 || true)"
+  if [[ -z "$pix" || -z "$gcrypt" || -z "$sdl" ]]; then
+    build_qemu_deps "$libdir" || true
+    pix="$(ls "$libdir"/libpixman-1.0.dylib "$libdir"/libpixman-1*.dylib 2>/dev/null | head -1 || true)"
+    gcrypt="$(ls "$libdir"/libgcrypt.20.dylib "$libdir"/libgcrypt*.dylib 2>/dev/null | head -1 || true)"
+    sdl="$(ls "$libdir"/libSDL2-2.0.0.dylib "$libdir"/libSDL2*.dylib 2>/dev/null | head -1 || true)"
+  fi
+  if command -v install_name_tool >/dev/null 2>&1; then
+    [[ -n "$pix" ]] && install_name_tool -change /usr/local/opt/pixman/lib/libpixman-1.0.dylib "$pix" "$bin" || true
+    [[ -n "$gcrypt" ]] && install_name_tool -change /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib "$gcrypt" "$bin" || true
+    [[ -n "$sdl" ]] && install_name_tool -change /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib "$sdl" "$bin" || true
+  fi
+  "$bin" --version || true
+}
+
+build_qemu_deps() {
+  local libdir="$1"
+  local src="$ROOT_ENV/qemu-deps-src"
+  mkdir -p "$src" "$libdir"
+  local cc="$(command -v clang || command -v cc || true)"
+  if [[ -z "$cc" ]]; then
+    echo "[esp32-ci] no C compiler to build QEMU libraries"
+    return 1
+  fi
+  if [[ ! -f "$libdir/libpixman-1.0.dylib" ]]; then
+    echo "[esp32-ci] building pixman for QEMU"
+    curl -fsSL -o "$src/pixman.tar.gz" https://cairographics.org/releases/pixman-0.42.2.tar.gz
+    tar -xzf "$src/pixman.tar.gz" -C "$src"
+    ( cd "$src/pixman-0.42.2" && ./configure --prefix="$libdir/prefix" --disable-static && make -j2 && make install )
+    cp "$libdir/prefix/lib/libpixman-1.0.dylib" "$libdir/" || cp "$libdir/prefix/lib/"libpixman*.dylib "$libdir/" || true
+  fi
+  if [[ ! -f "$libdir/libgcrypt.20.dylib" ]]; then
+    echo "[esp32-ci] building libgpg-error and libgcrypt for QEMU"
+    curl -fsSL -o "$src/libgpg-error.tar.bz2" https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.50.tar.bz2
+    tar -xjf "$src/libgpg-error.tar.bz2" -C "$src"
+    ( cd "$src/libgpg-error-1.50" && ./configure --prefix="$libdir/prefix" --disable-static && make -j2 && make install )
+    curl -fsSL -o "$src/libgcrypt.tar.bz2" https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.10.3.tar.bz2
+    tar -xjf "$src/libgcrypt.tar.bz2" -C "$src"
+    ( cd "$src/libgcrypt-1.10.3" && ./configure --prefix="$libdir/prefix" --disable-static --with-libgpg-error-prefix="$libdir/prefix" && make -j2 && make install )
+    cp "$libdir/prefix/lib/libgcrypt.20.dylib" "$libdir/" || true
+    cp "$libdir/prefix/lib/libgpg-error.0.dylib" "$libdir/" || true
+    if [[ -f "$libdir/libgcrypt.20.dylib" ]] && command -v install_name_tool >/dev/null 2>&1; then
+      install_name_tool -change "$libdir/prefix/lib/libgpg-error.0.dylib" "$libdir/libgpg-error.0.dylib" "$libdir/libgcrypt.20.dylib" || true
+    fi
+  fi
+  if [[ ! -f "$libdir/libSDL2-2.0.0.dylib" ]]; then
+    echo "[esp32-ci] building SDL2 for QEMU"
+    curl -fsSL -o "$src/sdl2.tar.gz" https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/SDL2-2.30.11.tar.gz
+    tar -xzf "$src/sdl2.tar.gz" -C "$src"
+    ( cd "$src/SDL2-2.30.11" && ./configure --prefix="$libdir/prefix" --disable-static && make -j2 && make install )
+    cp "$libdir/prefix/lib/libSDL2-2.0.0.dylib" "$libdir/" || true
+  fi
 }
 
 if [[ ! -f "$ROOT_ENV/.installed-${CFG_IDF}" ]]; then
