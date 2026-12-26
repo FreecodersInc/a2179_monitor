@@ -1,0 +1,263 @@
+{
+  "board": "a2179_esp32_handheld_rev1",
+  "mcu": "ESP32-WROVER-E (classic ESP32, 4MB Flash + 8MB integrated QSPI PSRAM)",
+  "notes": [
+    "User prompt mentioned 'nft' next to pressure/accelerometer/magnetometer sensors; interpreted as NFC (13.56 MHz, PN532 on I2C 0x24).",
+    "GPIO 6-11 are reserved for internal SPI Flash; GPIO 16-17 are reserved for integrated 8MB QSPI PSRAM on ESP32-WROVER-E.",
+    "GPIO 12 (MTDI) is intentionally left unused to avoid flash-voltage strapping hazards at boot.",
+    "Input-only GPIOs 34, 35, 36, 39 are used exclusively as inputs with external 10k pull-ups where required."
+  ],
+  "reserved_gpios": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    16,
+    17
+  ],
+  "input_only_gpios": [
+    34,
+    35,
+    36,
+    39
+  ],
+  "strapping_gpios": [
+    0,
+    2,
+    5,
+    12,
+    15
+  ],
+  "power_rails": {
+    "VBAT": {
+      "source": "LiPo 3.7V 2000mAh + MCP73831 USB-C charger",
+      "monitored_by": "INA219 (0.1 ohm shunt)"
+    },
+    "3V3_SYS": {
+      "source": "TPS63020 buck-boost 3.3V",
+      "gated": false,
+      "consumers": [
+        "ESP32-WROVER-E",
+        "W25Q128JV",
+        "INA219",
+        "Buttons/Encoder pull-ups"
+      ]
+    },
+    "3V3_SENS": {
+      "source": "AO3401A high-side FET from 3V3_SYS",
+      "gated": true,
+      "control_gpio": 26,
+      "active_high": true,
+      "consumers": [
+        "BMP280",
+        "LSM303AGR",
+        "PN532"
+      ]
+    },
+    "3V3_AUX": {
+      "source": "AO3401A high-side FET from 3V3_SYS",
+      "gated": true,
+      "control_gpio": 14,
+      "active_high": true,
+      "consumers": [
+        "NEO-M8N GPS",
+        "EPD 2.9in"
+      ]
+    }
+  },
+  "gpios": [
+    {
+      "gpio": 1,
+      "net": "UART0_TX",
+      "direction": "output",
+      "subsystem": "console",
+      "notes": "USB-UART console & A2179TRACE"
+    },
+    {
+      "gpio": 2,
+      "net": "LED_STATUS",
+      "direction": "output",
+      "subsystem": "status_led",
+      "notes": "Active-high LED via 220 ohm to GND (strapping LOW at boot)"
+    },
+    {
+      "gpio": 3,
+      "net": "UART0_RX",
+      "direction": "input",
+      "subsystem": "console",
+      "notes": "USB-UART console RX"
+    },
+    {
+      "gpio": 4,
+      "net": "EPD_DC",
+      "direction": "output",
+      "subsystem": "epd",
+      "notes": "E-ink Data/Command"
+    },
+    {
+      "gpio": 5,
+      "net": "EPD_CS",
+      "direction": "output",
+      "subsystem": "epd",
+      "notes": "E-ink SPI CS (active-low, 10k pull-up)"
+    },
+    {
+      "gpio": 13,
+      "net": "BTN_ACTION",
+      "direction": "input",
+      "subsystem": "buttons",
+      "notes": "Confirm/Action button (active-low, pull-up, RTC)"
+    },
+    {
+      "gpio": 14,
+      "net": "PWR_EN_GPS_EPD",
+      "direction": "output",
+      "subsystem": "power_gate",
+      "notes": "Enables 3V3_AUX rail (GPS + EPD)"
+    },
+    {
+      "gpio": 15,
+      "net": "EXT_FLASH_CS",
+      "direction": "output",
+      "subsystem": "ext_flash",
+      "notes": "W25Q128JV 16MB SPI Flash CS (active-low, 10k pull-up)"
+    },
+    {
+      "gpio": 18,
+      "net": "SPI_SCK",
+      "direction": "output",
+      "subsystem": "spi_bus",
+      "notes": "VSPI SCK (shared EPD + W25Q128JV)"
+    },
+    {
+      "gpio": 19,
+      "net": "SPI_MISO",
+      "direction": "input",
+      "subsystem": "spi_bus",
+      "notes": "VSPI MISO (W25Q128JV)"
+    },
+    {
+      "gpio": 21,
+      "net": "I2C_SDA",
+      "direction": "inout",
+      "subsystem": "i2c_bus",
+      "notes": "I2C0 SDA (4.7k pull-up)"
+    },
+    {
+      "gpio": 22,
+      "net": "I2C_SCL",
+      "direction": "inout",
+      "subsystem": "i2c_bus",
+      "notes": "I2C0 SCL (4.7k pull-up)"
+    },
+    {
+      "gpio": 23,
+      "net": "SPI_MOSI",
+      "direction": "output",
+      "subsystem": "spi_bus",
+      "notes": "VSPI MOSI (shared EPD + W25Q128JV)"
+    },
+    {
+      "gpio": 25,
+      "net": "GPS_TX",
+      "direction": "output",
+      "subsystem": "gps",
+      "notes": "UART2 TX -> NEO-M8N RX"
+    },
+    {
+      "gpio": 26,
+      "net": "PWR_EN_SENS_NFC",
+      "direction": "output",
+      "subsystem": "power_gate",
+      "notes": "Enables 3V3_SENS rail (BMP280 + LSM303AGR + PN532)"
+    },
+    {
+      "gpio": 27,
+      "net": "EPD_RST",
+      "direction": "output",
+      "subsystem": "epd",
+      "notes": "E-ink Reset (active-low)"
+    },
+    {
+      "gpio": 32,
+      "net": "ENC_SW",
+      "direction": "input",
+      "subsystem": "encoder",
+      "notes": "Rotary encoder push switch (active-low, RTC wakeup)"
+    },
+    {
+      "gpio": 33,
+      "net": "BTN_BACK",
+      "direction": "input",
+      "subsystem": "buttons",
+      "notes": "Back/Menu button (active-low, RTC wakeup)"
+    },
+    {
+      "gpio": 34,
+      "net": "GPS_RX",
+      "direction": "input",
+      "subsystem": "gps",
+      "notes": "UART2 RX <- NEO-M8N TX (input-only)"
+    },
+    {
+      "gpio": 35,
+      "net": "EPD_BUSY",
+      "direction": "input",
+      "subsystem": "epd",
+      "notes": "E-ink BUSY signal (input-only)"
+    },
+    {
+      "gpio": 36,
+      "net": "ENC_A",
+      "direction": "input",
+      "subsystem": "encoder",
+      "notes": "Rotary encoder phase A (input-only, ext 10k pull-up)"
+    },
+    {
+      "gpio": 39,
+      "net": "ENC_B",
+      "direction": "input",
+      "subsystem": "encoder",
+      "notes": "Rotary encoder phase B (input-only, ext 10k pull-up)"
+    }
+  ],
+  "i2c_devices": [
+    {
+      "name": "INA219",
+      "address": "0x40",
+      "subsystem": "power_monitor",
+      "rail": "3V3_SYS",
+      "notes": "Battery voltage & shunt current monitor (0.1 ohm)"
+    },
+    {
+      "name": "PN532",
+      "address": "0x24",
+      "subsystem": "nfc",
+      "rail": "3V3_SENS",
+      "notes": "NFC 13.56 MHz transceiver ('nft' in request -> NFC)"
+    },
+    {
+      "name": "LSM303AGR_ACC",
+      "address": "0x19",
+      "subsystem": "accelerometer",
+      "rail": "3V3_SENS",
+      "notes": "3-axis accelerometer"
+    },
+    {
+      "name": "LSM303AGR_MAG",
+      "address": "0x1E",
+      "subsystem": "magnetometer",
+      "rail": "3V3_SENS",
+      "notes": "3-axis magnetometer"
+    },
+    {
+      "name": "BMP280",
+      "address": "0x76",
+      "subsystem": "pressure",
+      "rail": "3V3_SENS",
+      "notes": "Barometric pressure & temperature sensor"
+    }
+  ]
+}

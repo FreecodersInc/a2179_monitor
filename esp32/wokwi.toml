@@ -1,4 +1,4 @@
 [wokwi]
 version = 1
-firmware = "build/blink_hello.bin"
-elf = "build/blink_hello.elf"
+firmware = "build/handheld_os.bin"
+elf = "build/handheld_os.elf"

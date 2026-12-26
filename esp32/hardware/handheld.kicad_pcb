@@ -1,0 +1,21 @@
+(kicad_pcb
+	(version 20240108)
+	(generator "pcbnew")
+	(generator_version "8.0")
+	(general (thickness 1.6))
+	(paper "A4")
+	(title_block
+		(title "A2179 Classic ESP32 Handheld Rev 1")
+		(date "2026-12-26")
+		(rev "1.0")
+		(comment 1 "Handheld PCB outline 95mm x 58mm, 4-layer stackup (SIG/GND/PWR/SIG).")
+	)
+	(layers
+		(0 "F.Cu" signal)
+		(1 "In1.Cu" power)
+		(2 "In2.Cu" power)
+		(31 "B.Cu" signal)
+		(44 "Edge.Cuts" user)
+	)
+	(gr_rect (start 100 60) (end 195 118) (stroke (width 0.15) (type solid)) (layer "Edge.Cuts") (uuid "a2179002-0001-4000-8000-000000000001"))
+)

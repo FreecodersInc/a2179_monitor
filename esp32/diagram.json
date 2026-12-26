@@ -3,16 +3,283 @@
   "author": "a2179_monitor",
   "editor": "wokwi",
   "parts": [
-    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "wokwi-led", "id": "led1", "top": 20, "left": 220, "attrs": { "color": "red" } },
-    { "type": "wokwi-resistor", "id": "r1", "top": 80, "left": 220, "attrs": { "value": "220" } }
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ssd1306",
+      "id": "oled_mirror",
+      "top": -110,
+      "left": 210,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-ky-040",
+      "id": "enc1",
+      "top": 10,
+      "left": 230,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_back",
+      "top": 120,
+      "left": 230,
+      "attrs": {
+        "color": "blue",
+        "label": "BACK"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_action",
+      "top": 120,
+      "left": 320,
+      "attrs": {
+        "color": "green",
+        "label": "ACTION"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu1",
+      "top": -110,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_status",
+      "top": 200,
+      "left": 230,
+      "attrs": {
+        "color": "red",
+        "label": "STATUS"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_status",
+      "top": 245,
+      "left": 230,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_rail_sens",
+      "top": 200,
+      "left": 290,
+      "attrs": {
+        "color": "yellow",
+        "label": "3V3_SENS"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_sens",
+      "top": 245,
+      "left": 290,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_rail_aux",
+      "top": 200,
+      "left": 350,
+      "attrs": {
+        "color": "cyan",
+        "label": "3V3_AUX"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_aux",
+      "top": 245,
+      "left": 350,
+      "attrs": {
+        "value": "220"
+      }
+    }
   ],
   "connections": [
-    [ "esp:TX", "$serialMonitor:RX", "", [] ],
-    [ "esp:RX", "$serialMonitor:TX", "", [] ],
-    [ "esp:GND.1", "led1:C", "black", [] ],
-    [ "esp:D2", "r1:1", "green", [] ],
-    [ "r1:2", "led1:A", "green", [] ]
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:3V3",
+      "oled_mirror:VCC",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "oled_mirror:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:D21",
+      "oled_mirror:SDA",
+      "blue",
+      []
+    ],
+    [
+      "esp:D22",
+      "oled_mirror:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:3V3",
+      "imu1:VCC",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "imu1:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:D21",
+      "imu1:SDA",
+      "blue",
+      []
+    ],
+    [
+      "esp:D22",
+      "imu1:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:3V3",
+      "enc1:VCC",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.2",
+      "enc1:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:VP",
+      "enc1:CLK",
+      "orange",
+      []
+    ],
+    [
+      "esp:VN",
+      "enc1:DT",
+      "yellow",
+      []
+    ],
+    [
+      "esp:D32",
+      "enc1:SW",
+      "green",
+      []
+    ],
+    [
+      "esp:D33",
+      "btn_back:1.l",
+      "blue",
+      []
+    ],
+    [
+      "esp:GND.2",
+      "btn_back:2.l",
+      "black",
+      []
+    ],
+    [
+      "esp:D13",
+      "btn_action:1.l",
+      "green",
+      []
+    ],
+    [
+      "esp:GND.2",
+      "btn_action:2.l",
+      "black",
+      []
+    ],
+    [
+      "esp:D2",
+      "r_status:1",
+      "red",
+      []
+    ],
+    [
+      "r_status:2",
+      "led_status:A",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "led_status:C",
+      "black",
+      []
+    ],
+    [
+      "esp:D26",
+      "r_sens:1",
+      "yellow",
+      []
+    ],
+    [
+      "r_sens:2",
+      "led_rail_sens:A",
+      "yellow",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "led_rail_sens:C",
+      "black",
+      []
+    ],
+    [
+      "esp:D14",
+      "r_aux:1",
+      "cyan",
+      []
+    ],
+    [
+      "r_aux:2",
+      "led_rail_aux:A",
+      "cyan",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "led_rail_aux:C",
+      "black",
+      []
+    ]
   ],
   "dependencies": {}
 }
