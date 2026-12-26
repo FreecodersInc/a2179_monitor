@@ -135,6 +135,7 @@ install_intel_mac_qemu() {
   local bin="$dest/qemu/bin/qemu-system-xtensa"
   if [[ -x "$bin" ]]; then
     export PATH="$dest/qemu/bin:$PATH"
+    prepare_intel_mac_qemu_libs "$bin"
     return 0
   fi
   local url="https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-apple-darwin.tar.xz"
@@ -174,6 +175,7 @@ prepare_intel_mac_qemu_libs() {
     [[ -n "$pix" ]] && install_name_tool -change /usr/local/opt/pixman/lib/libpixman-1.0.dylib "$pix" "$bin" || true
     [[ -n "$gcrypt" ]] && install_name_tool -change /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib "$gcrypt" "$bin" || true
     [[ -n "$sdl" ]] && install_name_tool -change /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib "$sdl" "$bin" || true
+    codesign -s - -f "$bin" || true
   fi
   "$bin" --version || true
 }
