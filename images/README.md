@@ -12,6 +12,8 @@ A push that changes only `images/` or `ci/requests/image_generation.json` select
 
 `~/.a2179_monitor/images/christmas_tree_pencil_sketch/christmas_tree_pencil_sketch.png` plus `metadata.json`, on the runner, next to `~/.a2179_monitor/music/`. The PNG is not committed.
 
+`ci/requests/image_send.json` sends that PNG to the Telegram alert bot (`TG_BOT_TOKEN` / `TG_CHAT_ID` from the GitHub environment `experiment`) through `images/send_tg_image.py`.
+
 ## Intel Mac, torch 2.2.2
 
 `diffusers==0.38.0` is the last release line that still allows torch 2.2.2 and already contains `Flux2KleinPipeline`. Importing it on torch 2.2.2 needs shims for `torch.xpu`, `torch.distributed.device_mesh`, the `enable_gqa` keyword of scaled dot product attention, and `torch.nn.RMSNorm` (added in torch 2.4). The script applies the same shims as `music/generate_ace_step.py`.
