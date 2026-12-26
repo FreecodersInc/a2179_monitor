@@ -1,0 +1,18 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "7c1e2a90-4b6d-4f11-9c3a-2d8e5f0a1b22")
+	(paper "A4")
+	(title_block
+		(title "ESP32 blink hello")
+		(comment 1 "Foundation schematic: classic ESP32, LED on GPIO 2 through 220 ohm.")
+		(comment 2 "Symbols and wires are added in the schematic step. Wokwi wiring is esp32/diagram.json.")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

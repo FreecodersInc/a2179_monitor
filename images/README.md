@@ -22,7 +22,28 @@ The diffusers weights are about 16 GB (transformer about 7.8 GB, Qwen3 text enco
 
 ## Local usage
 
+Run these from the repository root, by hand, without waiting for CI.
+
+The runner script creates `.venv-images` on first use and reuses it later. It does not use the job-monitor venv or the music venvs.
+
+1. Check the plan without importing torch or downloading weights:
+
 ```bash
 python3 images/generate_flux2_klein.py --config images/christmas_tree_pencil_sketch.json --dry-run
+```
+
+2. Generate the picture:
+
+```bash
 bash images/run_ci_images.sh --config images/christmas_tree_pencil_sketch.json
 ```
+
+3. Generate again even if the PNG is already there:
+
+```bash
+bash images/run_ci_images.sh --config images/christmas_tree_pencil_sketch.json --force
+```
+
+The PNG and `metadata.json` are written to `~/.a2179_monitor/images/christmas_tree_pencil_sketch/`. They are not committed.
+
+Sending that PNG to the Telegram alert bot is a separate step, `images/send_tg_image.py`, and needs `TG_BOT_TOKEN` and `TG_CHAT_ID`. A local generation does not send anything.

@@ -1,0 +1,19 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "rules": {}
+    }
+  },
+  "meta": {
+    "filename": "blink_hello.kicad_pro",
+    "version": 1
+  },
+  "sheets": [
+    [
+      "7c1e2a90-4b6d-4f11-9c3a-2d8e5f0a1b22",
+      "Root"
+    ]
+  ],
+  "text_variables": {}
+}

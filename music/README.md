@@ -25,8 +25,28 @@ At the end of each CI run, `ci/requests/music_send.json` triggers `music/send_tg
 
 ## Local Usage
 
+Run these from the repository root, by hand, without waiting for CI.
+
+The runner script creates the isolated music environment on first use and reuses it later. It does not use the job-monitor venv.
+
+1. Check the plan without loading the model:
+
 ```bash
 python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --part 01_devyat_vechera_Bb --dry-run
+```
+
+2. Generate one part. Replace the part id with another id from the spec when you want a different chapter:
+
+```bash
 bash music/run_ci_music.sh --config music/tot_kto_ostalsya.json --part 01_devyat_vechera_Bb
+```
+
+3. Assemble already generated part WAVs into the suite, without generating again:
+
+```bash
 python3 music/generate_ace_step.py --config music/tot_kto_ostalsya.json --assemble-only
 ```
+
+Output stays outside git, under `~/.a2179_monitor/music/tot_kto_ostalsya/`: per-part WAV and MP3 in `parts/`, and the assembled suite beside them.
+
+A different config is passed the same way, for example `music/tot_kto_ostalsya_part1_new_prompt.json`.

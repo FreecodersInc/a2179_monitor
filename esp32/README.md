@@ -16,6 +16,7 @@ Nothing here changes `music/`, `images/`, or `.github/workflows/`.
 | `esp32/main/` | C firmware: hello world, LED blink, trace hooks. |
 | `esp32/main/trace.c`, `esp32/main/include/trace.h` | Firmware side of the tracing layer. |
 | `esp32/wokwi.toml`, `esp32/diagram.json` | Wokwi project: classic ESP32 DevKit and an LED on GPIO 2. |
+| `esp32/hardware/` | KiCad project foundation: schematic and PCB for the same LED circuit. |
 | `esp32/blink_hello.json` | Experiment config used by the CI launcher. |
 | `esp32/tools/trace_collect.py` | Trace collector and parser. Turns a UART log into `trace.jsonl` and a verdict. |
 | `esp32/tools/run_qemu.py` | Starts `qemu-system-xtensa`, captures UART and the QEMU log, stops QEMU. |
@@ -254,7 +255,7 @@ The step summary is copied into the CI reports under `reports/esp32/<id>/summary
 
 ### Intel Mac runner
 
-- **`cmake` or `ninja` not found.** Install them into the user environment: `python3.11 -m pip install --user cmake ninja`. The launcher tries this itself when the commands are missing.
+- **`cmake` or `ninja` not found.** Install them into the user environment: `python3.11 -m pip install --user cmake ninja`. The launcher installs them itself with uv when uv is present, including on the runner venv that has no pip.
 - **`python3` is 3.9.** Do not use the macOS system Python. Use the uv Python 3.11 that `ci/run.sh` already uses, or `python3.11`.
 - **Toolchain download fails.** Check network access from the runner to GitHub and `dl.espressif.com`. Re-run `./install.sh esp32` inside the ESP-IDF checkout with `IDF_TOOLS_PATH=$HOME/.a2179_monitor/esp32/tools`.
 - **`qemu-system-xtensa` missing after install.** Run `./tools/idf_tools.py install qemu-xtensa` and source `export.sh` again. The macOS Intel archive is `qemu-xtensa-softmmu-*-x86_64-apple-darwin.tar.xz`.
@@ -273,6 +274,23 @@ The step summary is copied into the CI reports under `reports/esp32/<id>/summary
 - **No `A2179TRACE` lines.** The firmware did not reach `app_main`, or the UART log is from a different run. Check `uart.log` for a panic or a boot loop.
 - **Wokwi says firmware not found.** Build first. The paths in `wokwi.toml` are relative to `esp32/`.
 - **Wokwi CLI asks for a token.** Set `WOKWI_CLI_TOKEN`. The QEMU path does not need it.
+
+
+## Schematic and PCB foundation
+
+`esp32/hardware/` holds the KiCad project for the same blink circuit: classic ESP32, LED on GPIO 2, 220 ohm resistor.
+
+1. `blink_hello.kicad_pro` is the project to open.
+2. `blink_hello.kicad_sch` is the schematic foundation.
+3. `blink_hello.kicad_pcb` is the board foundation, where routing starts after the schematic has the parts.
+
+This is separate from the firmware trace lines. The trace lines record GPIO events on UART. The KiCad files are the schematic and the PCB.
+
+```bash
+kicad esp32/hardware/blink_hello.kicad_pro
+```
+
+See `esp32/hardware/README.md`.
 
 ## Local usage
 
