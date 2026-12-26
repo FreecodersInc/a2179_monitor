@@ -3,6 +3,9 @@
 # Toolchain, ESP-IDF and QEMU live under ~/.a2179_monitor/esp32, not in the repo
 # and not in the job-monitor, music or images venvs.
 set -euo pipefail
+# CI prints only the stderr tail of a failed step. Keep stdout and stderr together
+# so the real idf.py / QEMU error is visible instead of a later CMake warning.
+exec 2>&1
 cd "$(dirname "$0")/.."
 
 CONFIG="esp32/blink_hello.json"
