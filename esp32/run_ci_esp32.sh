@@ -187,6 +187,41 @@ prepare_intel_mac_qemu_libs() {
   copy_qemu_lib "$pix" libpixman-1.0.dylib
   copy_qemu_lib "$gcrypt" libgcrypt.20.dylib
   copy_qemu_lib "$sdl" libSDL2-2.0.0.dylib
+  # Prebuilt Intel macOS libraries from conda-forge tar.bz2 packages.
+  # The runner has no Homebrew libgcrypt, and the local source build has not
+  # produced libgcrypt.20.dylib. Python tarfile extracts bz2 without bzip2.
+  fetch_conda_dylib() {
+    local url="$1"
+    local member="$2"
+    local dest="$3"
+    local archive="$4"
+    if [[ -f "$dest" ]]; then
+      return 0
+    fi
+    echo "[esp32-ci] fetching $(basename "$dest")"
+    curl -fsSL "$url" -o "$archive"
+    "$PY" - "$archive" "$member" "$dest" <<'PY'
+import sys, tarfile
+arc, member, dest = sys.argv[1:]
+with tarfile.open(arc) as tf:
+    data = tf.extractfile(member).read()
+with open(dest, "wb") as fh:
+    fh.write(data)
+PY
+  }
+  mkdir -p "$libdir/conda"
+  fetch_conda_dylib \
+    "https://conda.anaconda.org/conda-forge/osx-64/libgcrypt-1.10.1-h5eb16cf_0.tar.bz2" \
+    "lib/libgcrypt.20.dylib" "$qlib/libgcrypt.20.dylib" "$libdir/conda/libgcrypt.tar.bz2" || true
+  fetch_conda_dylib \
+    "https://conda.anaconda.org/conda-forge/osx-64/libgpg-error-1.45-h8d84a1d_0.tar.bz2" \
+    "lib/libgpg-error.0.dylib" "$qlib/libgpg-error.0.dylib" "$libdir/conda/libgpg-error.tar.bz2" || true
+  fetch_conda_dylib \
+    "https://conda.anaconda.org/conda-forge/osx-64/gettext-0.19.8.1-haf92f58_1004.tar.bz2" \
+    "lib/libintl.8.dylib" "$qlib/libintl.8.dylib" "$libdir/conda/gettext.tar.bz2" || true
+  fetch_conda_dylib \
+    "https://conda.anaconda.org/conda-forge/osx-64/libiconv-1.17-hac89ed1_0.tar.bz2" \
+    "lib/libiconv.2.dylib" "$qlib/libiconv.2.dylib" "$libdir/conda/libiconv.tar.bz2" || true
   for dep in libgpg-error.0.dylib libintl.8.dylib libiconv.2.dylib; do
     if [[ -f "$libdir/$dep" ]]; then
       cp -f "$libdir/$dep" "$qlib/$dep"
@@ -200,6 +235,7 @@ prepare_intel_mac_qemu_libs() {
     fi
     if [[ -f "$qlib/libgcrypt.20.dylib" ]]; then
       install_name_tool -change /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib @executable_path/../lib/libgcrypt.20.dylib "$bin" || true
+      install_name_tool -change "$libdir/libgcrypt.20.dylib" @executable_path/../lib/libgcrypt.20.dylib "$bin" || true
     fi
     if [[ -f "$qlib/libSDL2-2.0.0.dylib" ]]; then
       install_name_tool -change /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib @executable_path/../lib/libSDL2-2.0.0.dylib "$bin" || true
@@ -245,10 +281,10 @@ build_qemu_deps() {
     echo "[esp32-ci] building libgpg-error and libgcrypt for QEMU"
     curl -fsSL -o "$src/libgpg-error.tar.gz" https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.50.tar.gz
     tar -xzf "$src/libgpg-error.tar.gz" -C "$src"
-    ( cd "$src/libgpg-error-1.50" && ./configure --prefix="$libdir/prefix" --disable-static && make -j2 && make install )
+    ( cd "$src/libgpg-error-1.50" && ./configure --prefix="$libdir/prefix" --disable-static && make -j2 && make install ) > "$libdir/libgpg-error-build.log" 2>&1 || { echo "[esp32-ci] libgpg-error build failed"; tail -40 "$libdir/libgpg-error-build.log"; }
     curl -fsSL -o "$src/libgcrypt.tar.gz" https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.10.3.tar.gz
     tar -xzf "$src/libgcrypt.tar.gz" -C "$src"
-    ( cd "$src/libgcrypt-1.10.3" && ./configure --prefix="$libdir/prefix" --disable-static --with-libgpg-error-prefix="$libdir/prefix" && make -j2 && make install )
+    ( cd "$src/libgcrypt-1.10.3" && ./configure --prefix="$libdir/prefix" --disable-static --with-libgpg-error-prefix="$libdir/prefix" && make -j2 && make install ) > "$libdir/libgcrypt-build.log" 2>&1 || { echo "[esp32-ci] libgcrypt build failed"; tail -60 "$libdir/libgcrypt-build.log"; }
     cp "$libdir/prefix/lib/libgcrypt.20.dylib" "$libdir/" || true
     cp "$libdir/prefix/lib/libgpg-error.0.dylib" "$libdir/" || true
     if [[ -f "$libdir/libgcrypt.20.dylib" ]] && command -v install_name_tool >/dev/null 2>&1; then
