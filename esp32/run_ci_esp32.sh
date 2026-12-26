@@ -120,14 +120,41 @@ if [[ ! -f "$IDF_DIR/tools/idf.py" ]]; then
     https://github.com/espressif/esp-idf.git "$IDF_DIR"
 fi
 
+install_intel_mac_qemu() {
+  # ESP-IDF v5.5.7 asks for qemu-xtensa esp_develop_9.2.2_20260417.
+  # That release asset named x86_64-apple-darwin is an arm64 binary, so the Intel Mac
+  # runner fails with "Bad CPU type in executable". The 20261109 x86_64 darwin build is real x86_64.
+  local dest="$ROOT_ENV/qemu-xtensa-x86_64"
+  local bin="$dest/qemu/bin/qemu-system-xtensa"
+  if [[ -x "$bin" ]]; then
+    export PATH="$dest/qemu/bin:$PATH"
+    return 0
+  fi
+  local url="https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-apple-darwin.tar.xz"
+  echo "[esp32-ci] installing Intel macOS qemu-xtensa from esp-develop-9.2.2-20261109"
+  mkdir -p "$dest"
+  curl -fsSL "$url" -o "$dest/qemu.tar.xz"
+  tar -xJf "$dest/qemu.tar.xz" -C "$dest"
+  export PATH="$dest/qemu/bin:$PATH"
+  [[ -x "$bin" ]]
+}
+
 if [[ ! -f "$ROOT_ENV/.installed-${CFG_IDF}" ]]; then
-  echo "[esp32-ci] installing ESP-IDF tools for $CFG_TARGET and qemu-xtensa"
+  echo "[esp32-ci] installing ESP-IDF tools for $CFG_TARGET"
   (
     cd "$IDF_DIR"
     ./install.sh "$CFG_TARGET"
-    ./tools/idf_tools.py install qemu-xtensa
   )
+  if [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "x86_64" ]]; then
+    install_intel_mac_qemu
+  else
+    ( cd "$IDF_DIR" && ./tools/idf_tools.py install qemu-xtensa )
+  fi
   touch "$ROOT_ENV/.installed-${CFG_IDF}"
+fi
+
+if [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "x86_64" ]]; then
+  install_intel_mac_qemu
 fi
 
 # export.sh is not nounset-safe on every release
