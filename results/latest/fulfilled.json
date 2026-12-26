@@ -1,7 +1,8 @@
 {
   "board_liveness": [
     "2026-12-23",
-    "2026-12-24"
+    "2026-12-24",
+    "2026-12-26"
   ],
   "company_base": [
     "t038-company-base-2026-11-21-v2"
@@ -9,9 +10,13 @@
   "fetch_listings": [
     "a2179-holdout-2026-11-21-wide"
   ],
+  "images": [
+    "christmas-tree-pencil-sketch-flux2-klein-4b-2026-12-26"
+  ],
   "kp_daily": [
     "2026-12-23",
-    "2026-12-24"
+    "2026-12-24",
+    "2026-12-26"
   ],
   "music": [
     "tot-kto-ostalsya-assemble-full-suite-2026-12-23",
@@ -53,6 +58,7 @@
   },
   "used_sources": [
     "2026-12-23",
-    "2026-12-24"
+    "2026-12-24",
+    "2026-12-26"
   ]
 }
