@@ -81,6 +81,14 @@ def main(argv: list[str] | None = None) -> int:
     if not uart.is_file():
         uart.write_text(extra, encoding="utf-8")
     print(f"qemu finished seen_expect={seen} uart={uart}")
+    if uart.is_file():
+        print("--- uart excerpt ---")
+        print(uart.read_text(encoding="utf-8", errors="replace")[-1200:])
+    if qlog.is_file():
+        print("--- qemu log excerpt ---")
+        print(qlog.read_text(encoding="utf-8", errors="replace")[-1200:])
+    if sys.platform == "darwin":
+        subprocess.run(["otool", "-L", qemu], check=False)
     return 0 if uart.is_file() and uart.stat().st_size > 0 else 1
 
 
