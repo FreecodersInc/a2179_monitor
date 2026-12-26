@@ -171,13 +171,58 @@ prepare_intel_mac_qemu_libs() {
     gcrypt="$(ls "$libdir"/libgcrypt.20.dylib "$libdir"/libgcrypt*.dylib 2>/dev/null | head -1 || true)"
     sdl="$(ls "$libdir"/libSDL2-2.0.0.dylib "$libdir"/libSDL2*.dylib 2>/dev/null | head -1 || true)"
   fi
+  # Absolute paths under ~/.a2179_monitor are longer than the Mach-O load-command
+  # slot, so install_name_tool cannot point QEMU at qemu-libs directly.
+  # Copy the dylibs beside the binary and use @executable_path, which fits.
+  local qlib
+  qlib="$(cd "$(dirname "$bin")/.." && pwd)/lib"
+  mkdir -p "$qlib"
+  copy_qemu_lib() {
+    local src="$1"
+    local name="$2"
+    if [[ -n "$src" && -e "$src" ]]; then
+      cp -f "$src" "$qlib/$name"
+    fi
+  }
+  copy_qemu_lib "$pix" libpixman-1.0.dylib
+  copy_qemu_lib "$gcrypt" libgcrypt.20.dylib
+  copy_qemu_lib "$sdl" libSDL2-2.0.0.dylib
+  for dep in libgpg-error.0.dylib libintl.8.dylib libiconv.2.dylib; do
+    if [[ -f "$libdir/$dep" ]]; then
+      cp -f "$libdir/$dep" "$qlib/$dep"
+    elif [[ -f "$libdir/prefix/lib/$dep" ]]; then
+      cp -f "$libdir/prefix/lib/$dep" "$qlib/$dep"
+    fi
+  done
   if command -v install_name_tool >/dev/null 2>&1; then
-    [[ -n "$pix" ]] && install_name_tool -change /usr/local/opt/pixman/lib/libpixman-1.0.dylib "$pix" "$bin" || true
-    [[ -n "$gcrypt" ]] && install_name_tool -change /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib "$gcrypt" "$bin" || true
-    [[ -n "$sdl" ]] && install_name_tool -change /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib "$sdl" "$bin" || true
+    if [[ -f "$qlib/libpixman-1.0.dylib" ]]; then
+      install_name_tool -change /usr/local/opt/pixman/lib/libpixman-1.0.dylib @executable_path/../lib/libpixman-1.0.dylib "$bin" || true
+    fi
+    if [[ -f "$qlib/libgcrypt.20.dylib" ]]; then
+      install_name_tool -change /usr/local/opt/libgcrypt/lib/libgcrypt.20.dylib @executable_path/../lib/libgcrypt.20.dylib "$bin" || true
+    fi
+    if [[ -f "$qlib/libSDL2-2.0.0.dylib" ]]; then
+      install_name_tool -change /usr/local/opt/sdl2-compat/lib/libSDL2-2.0.0.dylib @executable_path/../lib/libSDL2-2.0.0.dylib "$bin" || true
+    fi
+    if [[ -f "$qlib/libgcrypt.20.dylib" ]]; then
+      install_name_tool -change "$libdir/prefix/lib/libgpg-error.0.dylib" @loader_path/libgpg-error.0.dylib "$qlib/libgcrypt.20.dylib" || true
+      install_name_tool -change "$libdir/libgpg-error.0.dylib" @loader_path/libgpg-error.0.dylib "$qlib/libgcrypt.20.dylib" || true
+    fi
+    if [[ -f "$qlib/libgpg-error.0.dylib" ]]; then
+      install_name_tool -change "$libdir/prefix/lib/libintl.8.dylib" @loader_path/libintl.8.dylib "$qlib/libgpg-error.0.dylib" || true
+    fi
     codesign -s - -f "$bin" || true
+    codesign -s - -f "$qlib"/*.dylib || true
+  fi
+  echo "[esp32-ci] qemu libs in $qlib"
+  ls -l "$qlib" || true
+  if command -v otool >/dev/null 2>&1; then
+    otool -L "$bin" || true
   fi
   "$bin" --version || true
+  echo "[esp32-ci] qemu libs dir:"
+  ls -l "$libdir" || true
+  otool -L "$bin" || true
 }
 
 build_qemu_deps() {

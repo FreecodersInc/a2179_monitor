@@ -88,7 +88,12 @@ def main(argv: list[str] | None = None) -> int:
         print("--- qemu log excerpt ---")
         print(qlog.read_text(encoding="utf-8", errors="replace")[-1200:])
     if sys.platform == "darwin":
-        subprocess.run(["otool", "-L", qemu], check=False)
+        linked = subprocess.run(["otool", "-L", qemu], check=False, capture_output=True, text=True)
+        print("--- otool -L ---")
+        print(linked.stdout or linked.stderr)
+        with qlog.open("a", encoding="utf-8") as fh:
+            fh.write("\n--- otool -L ---\n")
+            fh.write(linked.stdout or linked.stderr or "")
     return 0 if uart.is_file() and uart.stat().st_size > 0 else 1
 
 
