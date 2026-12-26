@@ -104,6 +104,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     summary = verdict(events, plain, a.min_blink_cycles)
     summary["uart"] = str(uart)
+    summary["uart_excerpt"] = text[-1500:]
+    qlog = out / "qemu.log"
+    if qlog.is_file():
+        summary["qemu_log_excerpt"] = qlog.read_text(encoding="utf-8", errors="replace")[-1500:]
     summary["trace_jsonl"] = str(out / "trace.jsonl")
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     if a.summary_json:
