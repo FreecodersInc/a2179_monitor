@@ -77,10 +77,30 @@ mkdir -p "$ROOT_ENV" "$IDF_TOOLS_PATH" "$OUTPUT_DIR"
 
 need_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+find_uv() {
+  local c
+  if command -v uv >/dev/null 2>&1; then command -v uv; return 0; fi
+  for c in /opt/local/bin/uv "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv"; do
+    if [[ -x "$c" ]]; then printf '%s\n' "$c"; return 0; fi
+  done
+  return 1
+}
+
 if ! need_cmd cmake || ! need_cmd ninja; then
-  echo "[esp32-ci] installing cmake and ninja for this user"
-  "$PY" -m pip install --user cmake ninja
-  export PATH="$("$PY" -c 'import site, os; print(os.path.join(site.getuserbase(), "bin"))'):$PATH"
+  echo "[esp32-ci] installing cmake and ninja into the isolated esp32 tools dir"
+  PYTOOLS="$ROOT_ENV/pytools"
+  mkdir -p "$PYTOOLS"
+  UV_BIN="$(find_uv || true)"
+  if [[ -n "$UV_BIN" ]]; then
+    "$UV_BIN" pip install --python "$PY" --target "$PYTOOLS" cmake ninja
+  elif "$PY" -m pip --version >/dev/null 2>&1; then
+    "$PY" -m pip install --target "$PYTOOLS" cmake ninja
+  else
+    echo "[esp32-ci] neither uv nor pip is available to install cmake and ninja" >&2
+    exit 3
+  fi
+  export PATH="$PYTOOLS/bin:$PATH"
+  export PYTHONPATH="$PYTOOLS${PYTHONPATH:+:$PYTHONPATH}"
 fi
 if ! need_cmd cmake || ! need_cmd ninja; then
   echo "[esp32-ci] cmake or ninja is still missing" >&2
