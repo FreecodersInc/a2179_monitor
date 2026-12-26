@@ -1,0 +1,7 @@
+{
+  "id": "christmas-tree-pencil-sketch-flux2-klein-4b-2026-12-26",
+  "why": "Leonid asked for a Christmas tree with gifts as an ordinary pencil sketch, generated with FLUX.2 klein 4B (diffusers Flux2KleinPipeline) on the Air runner. Separate images/ folder, separate script and separate isolated venv (.venv-images). The venv is created by images/run_ci_images.sh from images/requirements.txt when this request runs, the same way music/run_ci_music.sh sets up .venv-music; there is no separate env card for music either. Output stays on the runner under ~/.a2179_monitor/images/, not in the repo. Music setup untouched.",
+  "config": "images/christmas_tree_pencil_sketch.json",
+  "output_dir": "~/.a2179_monitor/images/christmas_tree_pencil_sketch",
+  "time_budget_s": 21600
+}

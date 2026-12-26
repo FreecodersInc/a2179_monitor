@@ -358,6 +358,73 @@ def music_step(py, out: Path, T, req):
 
 
 
+
+
+def image_request(root=ROOT):
+    """One-shot FLUX.2 image generation on the runner: ci/requests/image_generation.json.
+    Fulfilled when results/latest/fulfilled.json lists the id under images."""
+    p = Path(root) / "ci" / "requests" / "image_generation.json"
+    if os.environ.get("A2179_CI_IMAGES", "auto") in ("off", "0", "no") or not p.is_file():
+        return None
+    # Unit tests call main() in-process. Never start a real image generation from a test run.
+    if "unittest" in sys.modules:
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    rid = str(req.get("id", "")).strip()
+    cfg = str(req.get("config", "")).strip()
+    if not rid or not cfg or is_fulfilled(root, "images", rid, f"*/reports/images/{rid}/summary.json"):
+        return None
+    return {**req, "id": rid, "config": cfg}
+
+
+def image_step(py, out: Path, T, req):
+    d = out / "reports" / "images" / req["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = ["bash", "images/run_ci_images.sh", "--config", req["config"],
+           "--summary-json", str(d / "summary.json")]
+    if req.get("output_dir"):
+        cmd += ["--output-dir", str(req["output_dir"])]
+    if req.get("force"):
+        cmd += ["--force"]
+    raw_budget = req.get("time_budget_s")
+    if raw_budget is not None and int(float(raw_budget)) > 0:
+        budget_s = int(float(raw_budget))
+        timeout = max(T, budget_s + 900)
+    else:
+        timeout = None
+    rec = run(f"images[{req['id']}]", cmd, timeout,
+              env={"HF_HUB_OFFLINE": "0", "TRANSFORMERS_OFFLINE": "0",
+                   "CUDA_VISIBLE_DEVICES": "", "A2179_IMAGES_PYTHON": os.environ.get("A2179_CI_PYTHON", py)})
+    rec["advisory"] = True
+    return rec
+
+def image_send_request(root=ROOT):
+    """One-shot send of a generated image to the TG alert bot: ci/requests/image_send.json.
+    Never generates. Fulfilled when results/latest/fulfilled.json lists the id under image_send."""
+    p = Path(root) / "ci" / "requests" / "image_send.json"
+    if os.environ.get("A2179_CI_IMAGES", "auto") in ("off", "0", "no") or not p.is_file():
+        return None
+    if "unittest" in sys.modules:
+        return None
+    req = json.loads(p.read_text(encoding="utf-8"))
+    rid = str(req.get("id", "")).strip()
+    image = str(req.get("image") or "").strip()
+    if not rid or not image or is_fulfilled(root, "image_send", rid, f"*/reports/image_send/{rid}/summary.json"):
+        return None
+    return {**req, "id": rid, "image": image}
+
+
+def image_send_step(py, out: Path, T, req):
+    d = out / "reports" / "image_send" / req["id"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = [py, str(ROOT / "images" / "send_tg_image.py"), "--image", req["image"],
+           "--caption", str(req.get("caption", "")),
+           "--summary-json", str(d / "summary.json")]
+    rec = run(f"image_send[{req['id']}]", cmd, 900, with_secrets=True)
+    rec["advisory"] = True
+    return rec
+
+
 def music_post_request(root=ROOT):
     """Optional separate post-processing step: ci/requests/music_post.json.
     Runs music/postprocess_audio.py on an existing audio file. Absent request: no change."""
@@ -730,6 +797,34 @@ def main(argv=None):
         print(f"music-only mode: {len(steps)} step(s) -> {out / 'steps.json'}", flush=True)
         return 1 if any(not s.get("ok") for s in steps) else 0
 
+    # Images-only fast path: execute ONLY the image step, no eval/report/tests.
+    if mode == "images":
+        out.mkdir(parents=True, exist_ok=True)
+        steps = []
+        ireq = image_request()
+        irec = None
+        if ireq:
+            irec = image_step(py, out, T, ireq)
+            steps.append(irec)
+            if irec.get("ok"):
+                fulfilled_now.setdefault("images", []).append(ireq["id"])
+        sreq = image_send_request()
+        if sreq and have.get("TG_BOT_TOKEN", "absent") != "absent":
+            if irec is None or irec.get("ok"):
+                srec = image_send_step(py, out, T, sreq)
+                steps.append(srec)
+                if srec.get("ok"):
+                    fulfilled_now.setdefault("image_send", []).append(sreq["id"])
+        summary = {"select": {"mode": mode, "tests": [], "steps": ["images"],
+                              "base": os.environ.get("A2179_CI_SELECT_BASE", ""),
+                              "why": os.environ.get("A2179_CI_SELECT_WHY", "")},
+                   "env": {}, "secrets": have,
+                   "dense": {"enabled": False, "reason": "skipped (images-only mode)", "mode": a.dense, "hf_offline": False},
+                   "report_requested": False, "fulfilled_now": fulfilled_now, "steps": steps}
+        (out / "steps.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"images-only mode: {len(steps)} step(s) -> {out / 'steps.json'}", flush=True)
+        return 1 if any(not s.get("ok") for s in steps) else 0
+
     (out / "eval").mkdir(parents=True, exist_ok=True)
     (out / "sweep").mkdir(parents=True, exist_ok=True)
     (out / "plots").mkdir(parents=True, exist_ok=True)
@@ -757,9 +852,10 @@ def main(argv=None):
     if not a.skip_tests and mode != "report":
         if mode == "targeted":
             if sel_tests:
-                steps.append(run("tests", [py, "-m", "unittest", *sel_tests], T))
+                steps.append(run("tests", [py, "-m", "unittest", *sel_tests], T, env={"A2179_CI_IMAGES": "off"}))
         else:
-            steps.append(run("tests", [py, "-m", "unittest", "discover", "-s", "tests", "-t", "."], T))
+            steps.append(run("tests", [py, "-m", "unittest", "discover", "-s", "tests", "-t", "."], T,
+                             env={"A2179_CI_IMAGES": "off"}))
     if mode == "targeted":
         print(f"targeted run ({os.environ.get('A2179_CI_SELECT_WHY', '')}): tests {sel_tests or 'none'}, "
               f"steps {sorted(sel_steps) or 'none'}", flush=True)
@@ -864,6 +960,22 @@ def main(argv=None):
         steps.append(rec)
         if rec.get("ok"):
             fulfilled_now.setdefault("board_liveness", []).append(lreq["date"])
+
+    ireq = image_request()
+    irec = None
+    if ireq:
+        irec = image_step(py, out, T, ireq)
+        steps.append(irec)
+        if irec.get("ok"):
+            fulfilled_now.setdefault("images", []).append(ireq["id"])
+
+    sreq = image_send_request()
+    if sreq and have.get("TG_BOT_TOKEN", "absent") != "absent":
+        if irec is None or irec.get("ok"):
+            srec = image_send_step(py, out, T, sreq)
+            steps.append(srec)
+            if srec.get("ok"):
+                fulfilled_now.setdefault("image_send", []).append(sreq["id"])
 
     mreq = music_request()
     mrec = None

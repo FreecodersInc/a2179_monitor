@@ -1,0 +1,16 @@
+{
+  "id": "christmas_tree_pencil_sketch",
+  "title": "Ёлка с подарками, обычный карандашный скетч",
+  "model_id": "black-forest-labs/FLUX.2-klein-4B",
+  "pipeline": "Flux2KleinPipeline",
+  "prompt": "A Christmas tree with gifts under it, drawn as an ordinary pencil sketch on white paper, graphite pencil lines, hand-drawn shading, monochrome",
+  "width": 1024,
+  "height": 1024,
+  "num_inference_steps": 4,
+  "guidance_scale": 1,
+  "seed": 0,
+  "dtype": "bfloat16",
+  "device": "auto",
+  "output_dir": "~/.a2179_monitor/images/christmas_tree_pencil_sketch",
+  "output_filename": "christmas_tree_pencil_sketch.png"
+}

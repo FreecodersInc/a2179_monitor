@@ -1,0 +1,16 @@
+# Isolated dependencies for images/ FLUX.2 [klein] 4B inference.
+# Pinned for Intel macOS x86_64 (MacBook Air A2179, Python 3.11, torch 2.2.2 CPU),
+# same pins as music/requirements.txt. Kept separate from the music venvs.
+# diffusers==0.38.0 includes Flux2KleinPipeline and still supports torch>=1.4
+# (diffusers>=0.39.0 requires torch>=2.6). images/generate_flux2_klein.py adds the
+# torch 2.2.2 shims (torch.xpu, device_mesh, SDPA enable_gqa).
+torch==2.2.2; sys_platform == "darwin" and platform_machine == "x86_64"
+torch>=2.2.2,<2.6; sys_platform != "darwin" or platform_machine != "x86_64"
+diffusers==0.38.0
+transformers==4.57.6
+huggingface-hub>=0.34.0,<1.0
+accelerate>=0.31.0,<1.12.0
+safetensors>=0.8.0
+numpy>=1.26.0,<2.0.0
+pillow>=10.0.0
+sentencepiece>=0.1.99
