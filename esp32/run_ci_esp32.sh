@@ -327,6 +327,29 @@ set -u
 BUILD_DIR="$OUTPUT_DIR/build"
 mkdir -p "$BUILD_DIR"
 
+echo "[esp32-ci] running Python hardware & tooling tests"
+"$PY" esp32/tests/test_hardware.py
+
+CC_BIN="$(command -v clang || command -v gcc || command -v cc || true)"
+if [[ -n "$CC_BIN" ]]; then
+  echo "[esp32-ci] running Handheld OS C unit tests with $CC_BIN"
+  "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
+    esp32/tests/test_handheld_os.c \
+    esp32/main/trace.c \
+    esp32/main/sha256_util.c \
+    esp32/main/periph_mgr.c \
+    esp32/main/power_mgr.c \
+    esp32/main/sensors.c \
+    esp32/main/epd_ui.c \
+    esp32/main/app_dl.c \
+    esp32/main/ota_mgr.c \
+    -lm -o "$OUTPUT_DIR/test_handheld_os"
+  "$OUTPUT_DIR/test_handheld_os" > "$OUTPUT_DIR/c_tests.log"
+  grep -v '^A2179TRACE ' "$OUTPUT_DIR/c_tests.log"
+else
+  echo "[esp32-ci] warning: no host C compiler found, skipping host C unit tests"
+fi
+
 echo "[esp32-ci] building firmware"
 idf.py -C esp32 -B "$BUILD_DIR" -DIDF_TARGET="$CFG_TARGET" build
 
@@ -357,13 +380,20 @@ fi
 rc=$?
 set -e
 
+# Export rendered E-Ink framebuffer frames (PBM) from UART trace if present.
+if [[ -f "$OUTPUT_DIR/uart.log" ]]; then
+  "$PY" esp32/tools/epd_viewer.py --log "$OUTPUT_DIR/uart.log" --save-pbm "$OUTPUT_DIR/epd_frames" || true
+fi
+
 # Keep a copy of the firmware binaries where Wokwi expects them for a manual run.
 mkdir -p esp32/build
-if [[ -f "$BUILD_DIR/blink_hello.bin" ]]; then
-  cp "$BUILD_DIR/blink_hello.bin" esp32/build/blink_hello.bin || true
-fi
-if [[ -f "$BUILD_DIR/blink_hello.elf" ]]; then
-  cp "$BUILD_DIR/blink_hello.elf" esp32/build/blink_hello.elf || true
-fi
+for stem in handheld_os blink_hello; do
+  if [[ -f "$BUILD_DIR/${stem}.bin" ]]; then
+    cp "$BUILD_DIR/${stem}.bin" "esp32/build/${stem}.bin" || true
+  fi
+  if [[ -f "$BUILD_DIR/${stem}.elf" ]]; then
+    cp "$BUILD_DIR/${stem}.elf" "esp32/build/${stem}.elf" || true
+  fi
+done
 
 exit "$rc"

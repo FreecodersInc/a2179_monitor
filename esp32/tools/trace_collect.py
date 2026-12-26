@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Collect A2179TRACE lines from an ESP32 UART log.
+"""Collect and validate A2179TRACE lines from an ESP32 Handheld OS UART log.
 
-Trace line format (version 1):
-  A2179TRACE {"v":1,"seq":1,"t_us":123,"src":"fw","event":"hello","msg":"hello world"}
-
-Writes trace.jsonl and summary.json. Exit 0 when hello world and a GPIO 2 blink
-(at least one level 1 and one level 0) are present.
+Writes trace.jsonl and summary.json. Exit 0 when hello world, GPIO 2 blink,
+and Handheld OS subsystem checks (peripherals, sensors, rotary encoder, e-ink
+frames, Wi-Fi/BLE app downloads, OTA self-update, power-saving transitions)
+all pass with zero parse errors.
 """
 from __future__ import annotations
 
@@ -43,7 +42,7 @@ def parse_lines(text: str, source_hint: str | None = None) -> tuple[list[dict], 
     return events, plain
 
 
-def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1) -> dict:
+def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1, require_os: bool = True) -> dict:
     good = [e for e in events if not e.get("parse_error")]
     hello = any(e.get("event") == "hello" for e in good) or any(
         "Hello world from a2179 esp32" in line for line in plain
@@ -58,7 +57,27 @@ def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1) -> 
     saw_off = 0 in levels or "0" in levels
     blink = saw_on and saw_off and blink_cycles >= min_blink_cycles
     parse_errors = sum(1 for e in events if e.get("parse_error"))
-    ok = bool(hello and blink and parse_errors == 0)
+
+    # Handheld OS subsystem checks
+    periph_init = any(e.get("event") == "periph_init" and int(e.get("count", 0)) >= 13 for e in good)
+    sensors_ok = any(
+        e.get("event") == "sensors_snapshot" and e.get("gps_fix") is True and e.get("nfc_tag") is True
+        for e in good
+    )
+    encoder_ok = any(e.get("event") == "input_encoder" for e in good)
+    epd_frames = sum(1 for e in good if e.get("event") == "epd_frame" and e.get("rle"))
+    dl_transports = {
+        e.get("transport") for e in good
+        if e.get("event") == "app_dl_complete" and e.get("verified") is True
+    }
+    app_dl_ok = {"wifi", "ble"}.issubset(dl_transports)
+    ota_ok = any(e.get("event") == "ota_confirm" and e.get("confirmed") is True for e in good)
+    power_modes = {e.get("mode") for e in good if e.get("event") == "power_mode"}
+    power_ok = {"LOW_POWER", "DEEP_SLEEP", "ACTIVE"}.issubset(power_modes)
+    os_ready = any(e.get("event") == "os_ready" for e in good)
+
+    os_ok = bool(periph_init and sensors_ok and encoder_ok and epd_frames >= 2 and app_dl_ok and ota_ok and power_ok and os_ready)
+    ok = bool(hello and blink and parse_errors == 0 and (os_ok if require_os else True))
     return {
         "ok": ok,
         "hello": bool(hello),
@@ -66,6 +85,15 @@ def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1) -> 
         "gpio_on": bool(saw_on),
         "gpio_off": bool(saw_off),
         "blink_cycles": blink_cycles,
+        "os_ok": os_ok,
+        "periph_init": periph_init,
+        "sensors_ok": sensors_ok,
+        "encoder_ok": encoder_ok,
+        "epd_frames": epd_frames,
+        "app_dl_transports": sorted(dl_transports),
+        "ota_ok": ota_ok,
+        "power_modes": sorted(power_modes),
+        "os_ready": os_ready,
         "trace_events": len(good),
         "parse_errors": parse_errors,
         "plain_lines": len(plain),
@@ -78,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--extra", action="append", default=[], help="Additional log with A2179TRACE lines")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--min-blink-cycles", type=int, default=1)
+    ap.add_argument("--no-require-os", action="store_true", help="Only require legacy blink+hello checks")
     ap.add_argument("--summary-json", default=None)
     a = ap.parse_args(argv)
 
@@ -102,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in events),
         encoding="utf-8",
     )
-    summary = verdict(events, plain, a.min_blink_cycles)
+    summary = verdict(events, plain, a.min_blink_cycles, require_os=not a.no_require_os)
     summary["uart"] = str(uart)
     summary["uart_excerpt"] = text[-1500:]
     qlog = out / "qemu.log"
