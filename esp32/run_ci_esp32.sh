@@ -243,11 +243,11 @@ build_qemu_deps() {
   fi
   if [[ ! -f "$libdir/libgcrypt.20.dylib" ]]; then
     echo "[esp32-ci] building libgpg-error and libgcrypt for QEMU"
-    curl -fsSL -o "$src/libgpg-error.tar.bz2" https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.50.tar.bz2
-    tar -xjf "$src/libgpg-error.tar.bz2" -C "$src"
+    curl -fsSL -o "$src/libgpg-error.tar.gz" https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.50.tar.gz
+    tar -xzf "$src/libgpg-error.tar.gz" -C "$src"
     ( cd "$src/libgpg-error-1.50" && ./configure --prefix="$libdir/prefix" --disable-static && make -j2 && make install )
-    curl -fsSL -o "$src/libgcrypt.tar.bz2" https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.10.3.tar.bz2
-    tar -xjf "$src/libgcrypt.tar.bz2" -C "$src"
+    curl -fsSL -o "$src/libgcrypt.tar.gz" https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.10.3.tar.gz
+    tar -xzf "$src/libgcrypt.tar.gz" -C "$src"
     ( cd "$src/libgcrypt-1.10.3" && ./configure --prefix="$libdir/prefix" --disable-static --with-libgpg-error-prefix="$libdir/prefix" && make -j2 && make install )
     cp "$libdir/prefix/lib/libgcrypt.20.dylib" "$libdir/" || true
     cp "$libdir/prefix/lib/libgpg-error.0.dylib" "$libdir/" || true
