@@ -92,15 +92,19 @@ find_uv() {
   return 1
 }
 
-if ! need_cmd cmake || ! need_cmd ninja; then
-  echo "[esp32-ci] installing cmake and ninja into the isolated esp32 tools dir"
+cmake_major=""
+if need_cmd cmake; then
+  cmake_major="$(cmake --version | head -1 | awk '{print $3}' | cut -d. -f1)"
+fi
+if ! need_cmd cmake || ! need_cmd ninja || [[ "$cmake_major" == "4" ]]; then
+  echo "[esp32-ci] installing cmake 3.x and ninja into the isolated esp32 tools dir"
   PYTOOLS="$ROOT_ENV/pytools"
   mkdir -p "$PYTOOLS"
   UV_BIN="$(find_uv || true)"
   if [[ -n "$UV_BIN" ]]; then
-    "$UV_BIN" pip install --python "$PY" --target "$PYTOOLS" cmake ninja
+    "$UV_BIN" pip install --python "$PY" --target "$PYTOOLS" "cmake>=3.16,<4" ninja
   elif "$PY" -m pip --version >/dev/null 2>&1; then
-    "$PY" -m pip install --target "$PYTOOLS" cmake ninja
+    "$PY" -m pip install --target "$PYTOOLS" "cmake>=3.16,<4" ninja
   else
     echo "[esp32-ci] neither uv nor pip is available to install cmake and ninja" >&2
     exit 3
