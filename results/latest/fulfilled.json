@@ -10,7 +10,8 @@
   "esp32": [
     "esp32-blink-hello-qemu-2026-12-26",
     "esp32-handheld-os-qemu-2026-12-26",
-    "esp32-handheld-periph-bus-qemu-2026-12-27"
+    "esp32-handheld-periph-bus-qemu-2026-12-27",
+    "esp32-handheld-session-and-periphs-2026-12-27"
   ],
   "fetch_listings": [
     "a2179-holdout-2026-11-21-wide"
