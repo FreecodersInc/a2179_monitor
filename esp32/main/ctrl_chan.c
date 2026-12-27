@@ -4,6 +4,7 @@
 #include "board_pins.h"
 #include "bus.h"
 #include "epd_ui.h"
+#include "ext_fs.h"
 #include "native_prog.h"
 #include "ota_mgr.h"
 #include "periph_drv.h"
@@ -1411,6 +1412,69 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
             return ok ? CTRL_OK : CTRL_ERR;
         }
         emit_err("native", "unknown_subcmd");
+        return CTRL_ERR;
+    }
+
+    if (ascii_ieq(verb, "fs")) {
+        if (nt < 2) { emit_err("fs", "missing_subcmd"); return CTRL_ERR; }
+        const char *sub = tok[1];
+        if (ascii_ieq(sub, "list")) {
+            char *extra = s_extra_buf;
+            size_t pos = (size_t)snprintf(extra, sizeof(s_extra_buf),
+                "\"subcmd\":\"list\",\"count\":%d,\"open_fds\":%d,\"files\":[",
+                ext_fs_file_count(), ext_fs_open_fd_count());
+            hos_fs_entry_t ent;
+            for (uint32_t i = 0; ext_fs_list(i, &ent) == 1; ++i) {
+                char esc[128];
+                json_escape_str(ent.name, esc, sizeof(esc));
+                pos += (size_t)snprintf(extra + pos, sizeof(s_extra_buf) - pos,
+                    "%s{\"name\":\"%s\",\"size\":%lu,\"crc32\":\"%08lx\"}",
+                    i == 0 ? "" : ",", esc, (unsigned long)ent.size, (unsigned long)ent.crc32);
+            }
+            snprintf(extra + pos, sizeof(s_extra_buf) - pos, "]");
+            emit_ack("fs", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "read")) {
+            if (nt < 3) { emit_err("fs", "need_path"); return CTRL_ERR; }
+            int fd = ext_fs_open(tok[2], HOS_O_RDONLY);
+            if (fd < 0) { emit_err("fs", ext_fs_last_error()); return CTRL_ERR; }
+            int got = ext_fs_read(fd, s_io_buf, sizeof(s_io_buf) - 1);
+            ext_fs_close(fd);
+            if (got < 0) { emit_err("fs", ext_fs_last_error()); return CTRL_ERR; }
+            s_io_buf[got] = 0;
+            base64_encode(s_io_buf, (size_t)got, s_b64_buf, sizeof(s_b64_buf));
+            char esc[256];
+            size_t plen = (size_t)got < 180 ? (size_t)got : 180;
+            char preview[184];
+            memcpy(preview, s_io_buf, plen);
+            preview[plen] = '\0';
+            json_escape_str(preview, esc, sizeof(esc));
+            char *extra = s_extra_buf;
+            snprintf(extra, sizeof(s_extra_buf),
+                     "\"subcmd\":\"read\",\"name\":\"%.63s\",\"size\":%d,\"text\":\"%.180s\",\"data_b64\":\"%.2000s\"",
+                     tok[2], got, esc, s_b64_buf);
+            emit_ack("fs", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "delete") || ascii_ieq(sub, "rm")) {
+            if (nt < 3) { emit_err("fs", "need_path"); return CTRL_ERR; }
+            bool ok = (ext_fs_delete(tok[2]) == 0);
+            char extra[128];
+            if (ok) {
+                snprintf(extra, sizeof(extra), "\"subcmd\":\"delete\",\"deleted\":true,\"count\":%d", ext_fs_file_count());
+            } else {
+                snprintf(extra, sizeof(extra), "\"subcmd\":\"delete\",\"deleted\":false,\"error\":\"%s\"", ext_fs_last_error());
+            }
+            emit_ack("fs", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "format")) {
+            bool ok = ext_fs_format();
+            emit_ack("fs", ok, "\"subcmd\":\"format\"");
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        emit_err("fs", "unknown_subcmd");
         return CTRL_ERR;
     }
 

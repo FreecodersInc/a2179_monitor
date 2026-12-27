@@ -407,7 +407,9 @@ static uint32_t s_stdout_len = 0;
 static uint8_t s_stdin_buf[HOS_PIPE_BUF_SIZE];
 static uint32_t s_stdin_len = 0;
 static uint32_t s_stdin_pos = 0;
-static bool s_pipe_active = false;
+static volatile bool s_pipe_active = false;
+static volatile bool s_pipe_launch_pending = false;
+static bool s_launching_pipe_stage = false;
 static char s_pipe_next[24];
 static uint32_t s_pipe_timeout = 0;
 
@@ -746,12 +748,9 @@ static const char *load_image(const uint8_t *img, const hosx_header_t *h)
     return NULL;
 }
 
-static void pipe_after_finish(native_state_t st);
-
 static void finish_run(native_state_t st, int code, const char *reason)
 {
     release_program_resources();
-    s_status.state = st;
     s_status.exit_code = code;
     s_status.reason = reason;
     s_status.elapsed_ms = now_ms() - s_started_ms;
@@ -759,7 +758,24 @@ static void finish_run(native_state_t st, int code, const char *reason)
     snprintf(buf, sizeof(buf), "\"id\":\"%s\",\"state\":\"%s\",\"exit_code\":%d,\"reason\":\"%s\",\"elapsed_ms\":%lu",
              s_status.id, native_state_name(st), code, reason, (unsigned long)s_status.elapsed_ms);
     trace_event("native_finished", buf);
-    pipe_after_finish(st);
+    if (s_pipe_active) {
+        if (st == NATIVE_EXITED && code == 0) {
+            uint32_t n = s_stdout_len;
+            if (n > HOS_PIPE_BUF_SIZE) n = HOS_PIPE_BUF_SIZE;
+            if (n > 0) memcpy(s_stdin_buf, s_stdout_buf, n);
+            s_stdin_len = n;
+            s_stdin_pos = 0;
+            s_pipe_launch_pending = true;
+            /* Keep state RUNNING until native_poll() launches the next stage cleanly
+             * outside this task so stage 1 never races with stage 2. */
+            s_status.state = NATIVE_RUNNING;
+            return;
+        }
+        s_pipe_active = false;
+        s_pipe_launch_pending = false;
+        s_pipe_next[0] = '\0';
+    }
+    s_status.state = st;
 }
 
 #ifdef ESP_PLATFORM
@@ -846,6 +862,10 @@ bool native_start(const char *id, uint32_t timeout_ms)
     s_status.output[0] = '\0';
     s_status.output_len = 0;
     s_stdout_len = 0;
+    if (!s_launching_pipe_stage) {
+        s_stdin_len = 0;
+        s_stdin_pos = 0;
+    }
     release_program_resources();
     s_status.exit_code = 0;
     s_status.reason = "none";
@@ -886,6 +906,9 @@ bool native_start(const char *id, uint32_t timeout_ms)
 #else
     /* Host harness: the loader path is exercised, Xtensa code is not executed. */
     finish_run(NATIVE_EXITED, 0, "host_loaded");
+    if (s_pipe_launch_pending) {
+        native_poll();
+    }
 #endif
     return true;
 }
@@ -912,6 +935,21 @@ static void abort_running(const char *reason)
 
 void native_poll(void)
 {
+    if (s_pipe_launch_pending && !s_task_alive) {
+        char next[24];
+        snprintf(next, sizeof(next), "%s", s_pipe_next);
+        s_pipe_launch_pending = false;
+        s_pipe_active = false;
+        s_pipe_next[0] = '\0';
+        s_status.state = NATIVE_IDLE;
+        s_launching_pipe_stage = true;
+        bool ok = native_start(next, s_pipe_timeout);
+        s_launching_pipe_stage = false;
+        if (!ok) {
+            finish_run(NATIVE_FAULTED, -1, native_last_error());
+        }
+        return;
+    }
     if (s_status.state != NATIVE_RUNNING) return;
     uint32_t t = now_ms();
     s_status.elapsed_ms = t - s_started_ms;
@@ -961,25 +999,7 @@ const native_status_t *native_status(void)
 }
 
 
-static void pipe_after_finish(native_state_t st)
-{
-    if (!s_pipe_active) return;
-    if (st != NATIVE_EXITED) {
-        s_pipe_active = false;
-        s_pipe_next[0] = '\0';
-        return;
-    }
-    char next[24];
-    snprintf(next, sizeof(next), "%s", s_pipe_next);
-    uint32_t n = s_stdout_len;
-    if (n > HOS_PIPE_BUF_SIZE) n = HOS_PIPE_BUF_SIZE;
-    memcpy(s_stdin_buf, s_stdout_buf, n);
-    s_stdin_len = n;
-    s_stdin_pos = 0;
-    native_start(next, s_pipe_timeout);
-    s_pipe_active = false;
-    s_pipe_next[0] = '\0';
-}
+
 
 bool native_pipe(const char *first, const char *second, uint32_t timeout_ms)
 {
@@ -1001,6 +1021,7 @@ bool native_pipe(const char *first, const char *second, uint32_t timeout_ms)
     s_stdout_len = 0;
     snprintf(s_pipe_next, sizeof(s_pipe_next), "%s", second);
     s_pipe_timeout = timeout_ms;
+    s_pipe_launch_pending = false;
     s_pipe_active = true;
     if (!native_start(first, timeout_ms)) {
         s_pipe_active = false;

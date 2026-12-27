@@ -200,6 +200,10 @@ static void test_foundation_services(void)
     assert(api->fs_open("../x", HOS_O_RDONLY) < 0);
 
     assert(api->stdout_write("hello-pipe", 10) == 10);
+    assert(ctrl_chan_handle_line("fs list") == CTRL_OK);
+    assert(ctrl_chan_handle_line("fs read note.txt") == CTRL_OK);
+    assert(ctrl_chan_handle_line("fs delete note.txt") == CTRL_OK);
+    assert(api->fs_stat("note.txt", &ent) < 0);
     s_pass++;
     printf("[PASS] native_memory_files_and_streams\n");
 }

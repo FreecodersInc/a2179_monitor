@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-os-foundation-2026-12-27-b",
+  "id": "esp32-handheld-os-foundation-2026-12-27-c",
   "why": "Verify native Xtensa machine-code programs (HOSX): host build with xtensa-esp32-elf-gcc, storage in external W25Q128 flash, load into internal IRAM with relocation, OS call table, clean exit, hang recovery by button and watchdog, web monitor load/start/debug/stop, host C and Python tests, program memory, files on external flash, stdout-to-stdin pipes, syscall-only HOSX v2, and the QEMU scenario.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-os-foundation-2026-12-27-b",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-os-foundation-2026-12-27-c",
   "time_budget_s": 3600
 }

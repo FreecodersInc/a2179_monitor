@@ -423,6 +423,8 @@ def default_scenario() -> list[dict]:
         {"name": "native_7_os_alive_after_watchdog", "cmd": "state", "expect": {"ok": True}},
         {"name": "native_9_memory", "native": {"action": "run", "program": "09_mem"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "mem_ok=1"}},
         {"name": "native_10_files", "native": {"action": "run", "program": "10_files"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "fs: foundation-file"}},
+        {"name": "native_10_fs_list", "cmd": "fs list", "expect": {"ok": True, "count": 1, "open_fds": 0}},
+        {"name": "native_10_fs_read", "cmd": "fs read note.txt", "expect": {"ok": True, "size": 15, "text": "foundation-file"}},
         {"name": "native_11_pipe", "native": {"action": "pipe", "first": "11_pipe_src", "second": "12_pipe_dst"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "hello-pipe"}},
         {"name": "native_8_web_monitor_load_start_debug", "native": {"action": "web", "program": "08_web_hello"}, "expect": {"ok": True, "web_loaded_ok": True, "web_started_ok": True, "web_listed": True, "native_state": "exited", "native_exit": 8, "executed_in_browser": False, "web_errors": ""}, "contains": {"native_output": "web_hello: native Xtensa program running on device"}},
         {"name": "native_release_screen_end", "cmd": "native release", "expect": {"ok": True}},

@@ -75,6 +75,58 @@ class HosxPackagerTest(unittest.TestCase):
         with self.assertRaises(hosx_pack.ElfError):
             hosx_pack.pack(b"\x7fELF" + b"\0" * 60, "x")
 
+    def test_syscall_only_flag_set(self):
+        for p in self.built:
+            h = parse(p.read_bytes())
+            self.assertTrue(h["flags"] & 0x0002, f"{p.name} missing HOSX_FLAG_SYSCALL_ONLY")
+
+    def test_rejects_direct_mmio_access(self):
+        import subprocess, tempfile
+        gcc = build_apps.find_tool("xtensa-esp32-elf-gcc")
+        ld = build_apps.find_tool("xtensa-esp32-elf-ld")
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "bad_mmio.c"
+            obj = Path(td) / "bad_mmio.o"
+            elf = Path(td) / "bad_mmio.elf"
+            src.write_text(
+                '#include "hos_abi.h"\n'
+                'int entry(const hos_api_t *api, void *ctx) {\n'
+                '  (void)api; (void)ctx;\n'
+                '  volatile uint32_t *gpio = (volatile uint32_t *)0x3FF44004u;\n'
+                '  *gpio = 1u;\n'
+                '  return 0;\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            subprocess.run([gcc, *build_apps.CFLAGS, "-c", str(src), "-o", str(obj)], check=True)
+            subprocess.run([ld, "-T", str(ESP32 / "apps" / "hosx.ld"), "--emit-relocs", "-e", "entry",
+                            "-o", str(elf), str(obj)], check=True, stderr=subprocess.DEVNULL)
+            with self.assertRaises(hosx_pack.ElfError):
+                hosx_pack.pack(elf.read_bytes(), "bad_mmio")
+
+    def test_rejects_external_symbol_import(self):
+        import subprocess, tempfile
+        gcc = build_apps.find_tool("xtensa-esp32-elf-gcc")
+        ld = build_apps.find_tool("xtensa-esp32-elf-ld")
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "bad_ext.c"
+            obj = Path(td) / "bad_ext.o"
+            elf = Path(td) / "bad_ext.elf"
+            src.write_text(
+                '#include "hos_abi.h"\n'
+                'extern void gpio_set_level(int pin, int lvl);\n'
+                'int entry(const hos_api_t *api, void *ctx) {\n'
+                '  (void)api; (void)ctx;\n'
+                '  gpio_set_level(2, 1);\n'
+                '  return 0;\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            subprocess.run([gcc, *build_apps.CFLAGS, "-c", str(src), "-o", str(obj)], check=True)
+            res = subprocess.run([ld, "-T", str(ESP32 / "apps" / "hosx.ld"), "--emit-relocs", "-e", "entry",
+                                  "-o", str(elf), str(obj)], capture_output=True)
+            self.assertNotEqual(res.returncode, 0, "linker must reject unresolved external symbols")
+
 
 class FakeSession:
     def __init__(self):

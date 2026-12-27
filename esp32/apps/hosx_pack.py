@@ -161,7 +161,7 @@ def pack(elf: bytes, name: str) -> bytes:
     for off, ps, _ts in relocs:
         if ps in seg_base:
             patch_abs.add(seg_base[ps] + off)
-    literals_end = _symbols(elf, secs).get("_hos_literals_end", 0)
+    literals_end = max(_symbols(elf, secs).get("_hos_literals_end", 0), entry_addr)
     if literals_end > len(iram):
         literals_end = len(iram)
     scan_ranges = [(0, literals_end), (len(iram), len(body))]
