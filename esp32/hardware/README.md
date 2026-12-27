@@ -65,3 +65,19 @@ USB-C 5V -> MCP73831 Charger -> LiPo 3.7V (BT1)
 | `0x68` | DS3231 | RTC + CR1220 backup battery | `3V3_SYS` |
 | `0x6A` | LSM6DSO | 3-axis gyroscope | `3V3_SENS` |
 | `0x76` | BMP280 | Pressure & temp | `3V3_SENS` |
+
+## Rev 1.1 Deliverables (PCB, Manufacturing, Enclosure, Render)
+
+- **Schematic (`handheld.kicad_sch`)**: Complete 87-component KiCad 8/9 schematic (ERC: **0 errors**) with ESP32-WROVER-E, 2.9" EPD, W25Q128JV, INA219 + 0.1 Ω shunt, BMP280, LSM303AGR, PN532, NEO-M8N, LSM6DSO (`0x6A`), DS3231 (`0x68`) + CR1220, SHT40 (`0x44`), DRV2605L (`0x5A`) + motor, USB-C with 5.1 kΩ CC1/CC2 pull-downs, CP2102N with dual-NPN auto-reset on EN/GPIO0, MCP73831 (500 mA PROG), TPS63020 buck-boost (1.5 µH + bulk caps), AO3401A/2N7002 `3V3_SENS` & `3V3_AUX` power gates with gate pull-ups, 100 nF decoupling per IC, I2C 4.7 kΩ pull-ups on `3V3_SENS`, EN RC circuit, CS/button/encoder pull-ups, and status LED resistor.
+- **4-Layer PCB (`handheld.kicad_pcb`)**: 95 × 58 mm, 4-layer stackup (`F.Cu`, `In1.Cu` GND plane, `In2.Cu` `3V3_SYS` plane, `B.Cu`), ESP32-WROVER-E antenna at left edge with 4-layer copper keepout zone, USB-C at bottom edge, 960 routed segments, 224 vias (KiCad 9 DRC: **0 errors, 0 unconnected pads**).
+- **Manufacturing Package (`fab/`)**:
+  - `fab/gerbers/` — 11-layer Gerber X2 set (`F_Cu`, `In1_Cu`, `In2_Cu`, `B_Cu`, masks, paste, silkscreen, `Edge_Cuts`, `.gbrjob`) + Excellon drill (`handheld.drl` + map)
+  - `fab/BOM.csv` — Grouped Bill of Materials (44 unique lines, 87 total parts with MPN & LCSC)
+  - `fab/CPL.csv` — Component placement / pick-and-place CSV (top & bottom)
+- **3D-Printable Enclosure (`enclosure/`)**:
+  - `enclosure/enclosure.scad` — Parametric OpenSCAD source matching exact 95 × 58 mm PCB & mounting holes
+  - `enclosure/top_shell.stl` — Front shell (101 × 64 × 7.5 mm, watertight) with 2.9" display window, 2 button holes, EC11 encoder cutout, LED pinhole, and M2.5 bosses
+  - `enclosure/bottom_shell.stl` — Rear shell (101 × 64 × 14.9 mm, watertight) with 4× M2.5 standoffs, 54 × 38 mm LiPo battery pocket, and USB-C cutout
+  - `enclosure/encoder_knob.stl` — Knurled 6 mm D-shaft rotary encoder knob (watertight)
+- **Prototype Render (`render/handheld_prototype.png`)**: Assembled 3D handheld, exploded assembly, and actual 4-layer routed PCB showcase.
+- **Reproducible Generators (`scripts/`)**: `gen_schematic.py`, `gen_pcb.py`, `gen_render.py`.
