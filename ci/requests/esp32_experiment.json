@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-real-ota-flash-reboot-2026-12-27",
-  "why": "Verify real ESP32 A/B OTA flash-slot writes (esp_ota_begin/write/end/set_boot_partition into ota_1), real esp_restart() reboot into the new slot in ESP_OTA_IMG_PENDING_VERIFY, automatic ESP-IDF bootloader rollback on unconfirmed reboot, explicit rollback (esp_ota_mark_app_invalid_rollback), and permanent confirmation (esp_ota_mark_app_valid_cancel_rollback) persisted across reboots.",
+  "id": "esp32-handheld-browser-second-screen-2026-12-27",
+  "why": "Verify browser second screen (virtual web screen IDE, program manager, interactive games) served by esp32/tools/web_screen.py over the QEMU host bridge, with strict dual-screen independence keeping the mini 2.9-inch e-ink screen untouched on its active program and modes, plus full 63-step live QEMU scenario and real A/B OTA.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-real-ota-flash-reboot-2026-12-27",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-browser-second-screen-2026-12-27",
   "time_budget_s": 3600
 }
