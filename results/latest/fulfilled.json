@@ -13,6 +13,7 @@
     "esp32-handheld-live-ota-self-update-2026-12-27",
     "esp32-handheld-os-qemu-2026-12-26",
     "esp32-handheld-periph-bus-qemu-2026-12-27",
+    "esp32-handheld-real-ota-flash-reboot-2026-12-27",
     "esp32-handheld-session-and-periphs-2026-12-27"
   ],
   "fetch_listings": [
