@@ -808,7 +808,7 @@ def build_pcb() -> None:
 
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 nx, ny = x + dx, y + dy
-                if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2) or (l == 2 and ny < 36 and nx < 68):
+                if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2):
                     continue
                 if not cell_free(l, nx, ny, net):
                     if not (nx == gx and ny == gy):
@@ -853,7 +853,7 @@ def build_pcb() -> None:
                 continue
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 nx, ny = x + dx, y + dy
-                if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2) or (l == 2 and ny < 36 and nx < 68):
+                if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2):
                     continue
                 if not cell_free(l, nx, ny, net):
                     continue
@@ -943,7 +943,7 @@ def build_pcb() -> None:
 
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 nx, ny = x + dx, y + dy
-                if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2) or (l == 2 and ny < 36 and nx < 68):
+                if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2):
                     continue
                 if not cell_free(l, nx, ny, net) and (l, nx, ny) not in targets:
                     continue
@@ -965,7 +965,7 @@ def build_pcb() -> None:
 
             if via_free(x, y, net):
                 for nl in ((0, 1, 2) if allow_in2 else (0, 1)):
-                    if nl == l or (nl == 2 and y < 36 and x < 68):
+                    if nl == l:
                         continue
                     vcost = (55 if cheap_in2 else 140) if nl == 2 else 75
                     nc = cost + vcost
@@ -1044,7 +1044,7 @@ def build_pcb() -> None:
             ("GND", "C5", "2"), ("GND", "C22", "2"), ("GND", "C23", "2"), ("3V3_SYS", "C3", "1"), ("GND", "C3", "2"),
             ("3V3_SYS", "Q1", "2"), ("3V3_SYS", "R17", "1"), ("3V3_SYS", "U4", "4"),
             ("GND", "C21", "2"), ("GND", "Q3", "2"), ("GND", "R14", "2"), ("GND", "U4", "3"), ("GND", "U7", "2"), ("GND", "U9", "2"),
-            ("3V3_SYS", "R18", "1"), ("GND", "U14", "14"), ("GND", "U15", "3"), ("GND", "U3", "4"), ("3V3_SYS", "U3", "8"), ("3V3_SYS", "U3", "7"), ("3V3_SYS", "C1", "1"), ("3V3_SYS", "U15", "6"), ("3V3_SYS", "U15", "7"), ("GND", "U5", "5"), ("3V3_SYS", "R7", "1"), ("GND", "C2", "2"), ("GND", "R16", "2"), ("GND", "U12", "4"), ("GND", "U1", "1"), ("3V3_SYS", "R1", "1"), ("3V3_SYS", "R2", "1"), ("3V3_SYS", "U14", "7"), ("3V3_SYS", "U16", "9"), ("GND", "C1", "2"), ("GND", "U16", "10"), ("GND", "U14", "3"), ("3V3_SYS", "U16", "18"), ("3V3_SYS", "R22", "1"), ("3V3_SYS", "R26", "1"), ("3V3_SYS", "C11", "1"), ("3V3_SYS", "U11", "2"), ("3V3_SYS", "C30", "1"), ("GND", "C30", "2"), ("GND", "C28", "2"), ("GND", "C10", "2"), ("GND", "U5", "1"), ("GND", "U5", "7"), ("GND", "C13", "2"), ("GND", "C31", "2"), ("GND", "Q4", "2"), ("GND", "U17", "4"), ("GND", "U17", "18"), ("3V3_SYS", "U17", "2"), ("3V3_SYS", "U17", "3"), ("3V3_SYS", "U17", "16"), ("3V3_SYS", "U17", "17"), ("GND", "C19", "2"), ("GND", "C20", "2"), ("GND", "U17", "22"),
+            ("3V3_SYS", "R18", "1"), ("GND", "U14", "14"), ("GND", "U15", "3"), ("GND", "U3", "4"), ("3V3_SYS", "U3", "8"), ("3V3_SYS", "U3", "7"), ("3V3_SYS", "C1", "1"), ("3V3_SYS", "U15", "6"), ("3V3_SYS", "U15", "7"), ("GND", "U5", "5"), ("3V3_SYS", "R7", "1"), ("GND", "C2", "2"), ("GND", "R16", "2"), ("GND", "U12", "4"), ("GND", "U1", "1"), ("3V3_SYS", "R1", "1"), ("3V3_SYS", "R2", "1"), ("3V3_SYS", "U14", "7"), ("3V3_SYS", "U16", "9"), ("GND", "C1", "2"), ("GND", "U16", "10"), ("GND", "U14", "3"), ("3V3_SYS", "U16", "18"), ("3V3_SYS", "R22", "1"), ("3V3_SYS", "R26", "1"), ("3V3_SYS", "C11", "1"), ("3V3_SYS", "U11", "2"), ("3V3_SYS", "C30", "1"), ("GND", "C30", "2"), ("GND", "C28", "2"), ("GND", "C10", "2"), ("GND", "U5", "1"), ("GND", "U5", "7"), ("GND", "C13", "2"), ("GND", "C31", "2"), ("GND", "Q4", "2"), ("GND", "U17", "4"), ("GND", "U17", "18"), ("3V3_SYS", "U17", "2"), ("3V3_SYS", "U17", "3"), ("3V3_SYS", "U17", "16"), ("3V3_SYS", "U17", "17"), ("GND", "C19", "2"), ("GND", "C20", "2"), ("GND", "U17", "22"), ("GND", "U1", "38"),
         }
         early_plane_done: Set[Tuple[str, str, str]] = set()
         plane_connected_by_net: Dict[str, Set[Tuple[int, int, int]]] = {"GND": set(), "3V3_SYS": set()}
@@ -1076,7 +1076,7 @@ def build_pcb() -> None:
                     if cost > dist_p.get((l, x, y), 10**9): continue
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         nx, ny = x + dx, y + dy
-                        if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2) or (l == 2 and ny < 36 and nx < 68): continue
+                        if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2): continue
                         if not cell_free(l, nx, ny, plane_net) and (l, nx, ny) not in pcc: continue
                         nc = cost + 10
                         if nc < dist_p.get((l, nx, ny), 10**9):
@@ -1176,7 +1176,7 @@ def build_pcb() -> None:
                         break
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         nx, ny = x + dx, y + dy
-                        if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2) or (l == 2 and ny < 36 and nx < 68):
+                        if not (2 <= nx < NX - 2 and 2 <= ny < NY - 2):
                             continue
                         if not cell_free(l, nx, ny, plane_net) and (l, nx, ny) not in plane_connected_cells:
                             continue
@@ -1270,7 +1270,7 @@ def build_pcb() -> None:
                     if cost > dist_p.get((l, x, y), 10**9) or cost > 1200: continue
                     for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)):
                         nx, ny = x+dx, y+dy
-                        if not (2 <= nx < NX-2 and 2 <= ny < NY-2) or (l == 2 and ny < 36 and nx < 68): continue
+                        if not (2 <= nx < NX-2 and 2 <= ny < NY-2): continue
                         if not cell_free(l, nx, ny, plane_net) and (l, nx, ny) not in pcc: continue
                         nc = cost + 10
                         if nc < dist_p.get((l, nx, ny), 10**9):
@@ -1380,7 +1380,7 @@ def build_pcb() -> None:
                         if cost > dist_s.get((l, x, y), 10**9): continue
                         for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)):
                             nx, ny = x+dx, y+dy
-                            if not (2 <= nx < NX-2 and 2 <= ny < NY-2) or (l == 2 and ny < 36 and nx < 68): continue
+                            if not (2 <= nx < NX-2 and 2 <= ny < NY-2): continue
                             fo = fixed_obs.get((l, nx, ny))
                             if fo and fo != {rnet} and (l, nx, ny) not in routed_cells:
                                 continue
@@ -1388,8 +1388,6 @@ def build_pcb() -> None:
                             step += rrr_hist.get((l, nx, ny), 0)
                             oo = obs.get((l, nx, ny))
                             if oo and oo != {rnet} and (l, nx, ny) not in routed_cells:
-                                if any(len(pads_by_net.get(on, ())) >= 6 for on in oo):
-                                    continue
                                 step += 500 * max(len(pads_by_net.get(on, (1,))) for on in oo)
                             nc = cost + step
                             st = (l, nx, ny)
@@ -1421,9 +1419,8 @@ def build_pcb() -> None:
                                 for vl in (0, 1, 2):
                                     oo = obs.get((vl, x+vdx, y+vdy))
                                     if oo and oo != {rnet}: vpen = 600
-                            if not vok: continue
                             for nl in ((0, 1, 2) if allow_in2 else (0, 1)):
-                                if nl == l or (nl == 2 and y < 36 and x < 68): continue
+                                if nl == l: continue
                                 nc = cost + ((55 if cheap_in2 else 140) if nl == 2 else 75) + vpen
                                 st = (nl, x, y)
                                 if nc < dist_s.get(st, 10**9):
@@ -1486,11 +1483,11 @@ def build_pcb() -> None:
         best_rrr_pending = list(pending_nets)
         rrr_hist: Dict[Tuple[int, int, int], int] = {}
         for rrr_round in range(50):
-            if not pending_nets or (_time.monotonic() - _t0) > 30.0:
+            if not pending_nets or (_time.monotonic() - _t0) > 28.0:
                 break
             next_pending: List[str] = []
             for rnet in list(pending_nets):
-                if (_time.monotonic() - _t0) > 30.0:
+                if (_time.monotonic() - _t0) > 28.0:
                     next_pending.append(rnet)
                     continue
                 if rnet in net_paths:
@@ -1563,11 +1560,11 @@ def build_pcb() -> None:
         rrr_hist.clear()
         _t1 = _time.monotonic()
         for _rel in range(30):
-            if not pending_nets or (_time.monotonic() - _t1) > 55.0:
+            if not pending_nets or (_time.monotonic() - _t1) > 72.0:
                 break
             next_p: List[str] = []
             for rnet in list(pending_nets):
-                if (_time.monotonic() - _t1) > 55.0: next_p.append(rnet); continue
+                if (_time.monotonic() - _t1) > 72.0: next_p.append(rnet); continue
                 if rnet in net_paths: continue
                 res_s = route_single_net(rnet, soft=False, allow_in2=True, cheap_in2=True)
                 if res_s is not None:
@@ -1628,7 +1625,7 @@ def build_pcb() -> None:
                     if cost > dist_p.get((l, x, y), 10**9) or cost > 1200: continue
                     for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)):
                         nx, ny = x+dx, y+dy
-                        if not (2 <= nx < NX-2 and 2 <= ny < NY-2) or (l == 2 and ny < 36 and nx < 68): continue
+                        if not (2 <= nx < NX-2 and 2 <= ny < NY-2): continue
                         if not cell_free(l, nx, ny, plane_net) and (l, nx, ny) not in pcc: continue
                         nc = cost + 10
                         if nc < dist_p.get((l, nx, ny), 10**9):
@@ -1648,9 +1645,101 @@ def build_pcb() -> None:
                     _, vxg, vyg = found
                     add_via(vxg, vyg, nid, plane_net)
                     pcc.add((0, vxg, vyg)); pcc.add((1, vxg, vyg))
+        
+        # Bridge any In2.Cu 3V3_SYS zone islands via F.Cu/B.Cu tracks!
+        _v3_pts = []
+        for _p in all_pads:
+            if _p["net"] == "3V3_SYS":
+                _e = pad_escape[(_p["ref"], _p["pnum"])]
+                _v3_pts.append((_e[0], _e[1], _e[2], _p["ref"] + "." + _p["pnum"]))
+        # Find connected components of 3V3_SYS on In2.Cu (avoiding In2.Cu signal obs & non-3V3_SYS vias)
+        _in2_blk = set()
+        for (_ol, _ox, _oy), _onets in obs.items():
+            if _ol == 2 and _onets != {"3V3_SYS"}:
+                for _ddx in (-1, 0, 1):
+                    for _ddy in (-1, 0, 1):
+                        _in2_blk.add((_ox + _ddx, _oy + _ddy))
+        for (_vx, _vy), _vn in via_cell.items():
+            if _vn != "3V3_SYS":
+                for _ddx in (-1, 0, 1):
+                    for _ddy in (-1, 0, 1):
+                        _in2_blk.add((_vx + _ddx, _vy + _ddy))
+        _v3_comp = {}
+        _cid = 0
+        for _sx in range(3, NX - 3):
+            for _sy in range(3, NY - 3):
+                if (_sx, _sy) in _in2_blk or (_sx, _sy) in _v3_comp:
+                    continue
+                _cid += 1
+                _q = [(_sx, _sy)]
+                _v3_comp[(_sx, _sy)] = _cid
+                _qi = 0
+                while _qi < len(_q):
+                    _cx, _cy = _q[_qi]; _qi += 1
+                    for _ddx, _ddy in ((1,0),(-1,0),(0,1),(0,-1)):
+                        _nx, _ny = _cx + _ddx, _cy + _ddy
+                        if 3 <= _nx < NX - 3 and 3 <= _ny < NY - 3 and (_nx, _ny) not in _in2_blk and (_nx, _ny) not in _v3_comp:
+                            _v3_comp[(_nx, _ny)] = _cid
+                            _q.append((_nx, _ny))
+        # Group plane_conn_r["3V3_SYS"] cells by their In2.Cu component
+        _comp_cells = {}
+        for (_pl, _px, _py) in plane_conn_r["3V3_SYS"]:
+            _c = _v3_comp.get((_px, _py))
+            if _c is None:
+                for _ddx in (-2, -1, 0, 1, 2):
+                    for _ddy in (-2, -1, 0, 1, 2):
+                        _c = _v3_comp.get((_px + _ddx, _py + _ddy))
+                        if _c is not None: break
+                    if _c is not None: break
+            if _c is not None:
+                _comp_cells.setdefault(_c, set()).add((_pl, _px, _py))
+        if len(_comp_cells) > 1:
+            _comps_sorted = sorted(_comp_cells.keys(), key=lambda c: -len(_comp_cells[c]))
+            _main_cells = set(_comp_cells[_comps_sorted[0]])
+            _nid3 = net_id["3V3_SYS"]
+            # Also collect via_free cells inside each In2.Cu component so we can drop a stitching via anywhere in an island!
+            _comp_free_vias = {}
+            for (_gx, _gy), _cc in _v3_comp.items():
+                if _cc in _comp_cells and via_free(_gx, _gy, "3V3_SYS"):
+                    _comp_free_vias.setdefault(_cc, []).append((_gx, _gy))
+            # Add main component's free vias as targets too!
+            for (_gx, _gy) in _comp_free_vias.get(_comps_sorted[0], [])[::4]:
+                _main_cells.add((0, _gx, _gy))
+                _main_cells.add((1, _gx, _gy))
+            _unbridged = list(_comps_sorted[1:])
+            for _bpass in range(2):
+                _still = []
+                for _oc in _unbridged:
+                    _bridged = False
+                    # 1. Try existing 3V3_SYS cells in this island
+                    _cands = [(c, False) for c in list(_comp_cells[_oc])]
+                    # 2. Fallback: try up to 20 via_free cells inside this island (drop a stitching via!)
+                    for (_gx, _gy) in _comp_free_vias.get(_oc, [])[:20]:
+                        _cands.append(((0, _gx, _gy), True))
+                        _cands.append(((1, _gx, _gy), True))
+                    for _src_cell, _need_via in _cands:
+                        _bpath = route_to_targets(_src_cell, _main_cells, "3V3_SYS", allow_in2=False)
+                        if _bpath is not None:
+                            if _need_via:
+                                add_via(_src_cell[1], _src_cell[2], _nid3, "3V3_SYS")
+                            # If target end of _bpath is a free-via cell in main, drop a via there too!
+                            _end = _bpath[-1]
+                            if _end not in plane_conn_r["3V3_SYS"] and via_free(_end[1], _end[2], "3V3_SYS"):
+                                add_via(_end[1], _end[2], _nid3, "3V3_SYS")
+                            emit_path(_bpath, 0.20, _nid3, "3V3_SYS", _main_cells)
+                            _main_cells.update(_comp_cells[_oc])
+                            _bridged = True
+                            print(f"  [3V3_SYS bridge] stitched island {_oc} ({len(_comp_cells[_oc])} cells, via={_need_via})!", flush=True)
+                            break
+                    if not _bridged:
+                        _still.append(_oc)
+                _unbridged = _still
+                if not _unbridged:
+                    break
+            for _oc in _unbridged:
+                print(f"  [3V3_SYS bridge] WARN could not stitch island {_oc}", flush=True)
         print(f"  [RRR final] unrouted={len(unrouted_r)} segs={len(tracks_sexpr)} vias={len(vias_sexpr)}", flush=True)
-        if len(unrouted_r) <= len(unrouted):
-            unrouted = unrouted_r
+        unrouted = unrouted_r
     print(f"Routed {len(ordered_nets)} signal/power nets + 2 power planes; unrouted={len(unrouted)}")
     if unrouted:
         print("UNROUTED:", unrouted)
@@ -1781,6 +1870,8 @@ def build_pcb() -> None:
 
     import pcbnew
     board = pcbnew.LoadBoard(str(PCB_PATH))
+    for _z in board.Zones():
+        _z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     pcbnew.SaveBoard(str(PCB_PATH), board)

@@ -47,6 +47,8 @@ btn3_x = 83.5;   btn3_y = 22.0;  // SW3 Action (KiCad y=36.0)
 btn2_x = 83.5;   btn2_y = 11.0;  // SW2 Back (KiCad y=47.0)
 led_x  = 75.5;   led_y  = 4.5;   // D1 Status LED (KiCad y=53.5)
 usbc_x = 47.5;                   // J1 USB-C at bottom edge (y=0)
+jack_out_y = 26.5;               // J2 3.5mm TRS TAPE_OUT on B.Cu right edge (KiCad y=31.5)
+jack_in_y  = 15.5;               // J4 3.5mm TRS TAPE_IN on B.Cu right edge (KiCad y=42.5)
 
 // Helper: rounded rectangle extruded in Z, centered around PCB origin (0..pcb_w, 0..pcb_h)
 module rbox(w, h, z, r) {
@@ -89,6 +91,14 @@ module bottom_shell() {
                     translate([-3.0, 0, 0]) cylinder(r = 2.0, h = wall + 3.0);
                     translate([ 3.0, 0, 0]) cylinder(r = 2.0, h = wall + 3.0);
                 }
+
+        // Dual 3.5mm TRS audio jack cutouts on right wall (J2 TAPE_OUT & J4 TAPE_IN, B.Cu)
+        jack_z = bot_t + standoff_h - 2.5;
+        for (jy = [jack_out_y, jack_in_y]) {
+            translate([pcb_w - 0.5, jy, jack_z])
+                rotate([0, 90, 0])
+                    cylinder(d = 6.6, h = clr + wall + 2.0);
+        }
     }
 
     // 4x Internal M2.5 PCB standoffs with alignment pins/through-holes
