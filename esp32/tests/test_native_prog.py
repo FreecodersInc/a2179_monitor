@@ -34,9 +34,10 @@ class HosxPackagerTest(unittest.TestCase):
 
     def test_eight_programs_built(self):
         names = sorted(p.stem for p in self.built)
-        self.assertEqual(len(names), 8, names)
+        self.assertEqual(len(names), 12, names)
         for expected in ["01_draw_screen", "02_buttons_encoder", "03_sensors", "04_haptic",
-                         "05_asm_compute", "06_self_exit", "07_hang", "08_web_hello"]:
+                         "05_asm_compute", "06_self_exit", "07_hang", "08_web_hello",
+                         "09_mem", "10_files", "11_pipe_src", "12_pipe_dst"]:
             self.assertIn(expected, names)
 
     def test_header_crc_and_relocations(self):
