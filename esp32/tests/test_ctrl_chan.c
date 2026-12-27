@@ -164,6 +164,24 @@ int main(void)
     assert(ota_mgr_status()->active_slot == 1);
     assert(ota_mgr_status()->update_count == 1);
 
+
+    /* Streaming OTA begin/write/end over base64 chunks */
+    /* "HELLO_OTA!" -> base64 "SEVMTE9fT1RBIQ==" (10 bytes) */
+    assert(ctrl_chan_handle_line("ota begin wifi 1.3.0 10") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_RECEIVING);
+    assert(ctrl_chan_handle_line("ota write !!!bad!!!") == CTRL_ERR);
+    assert(ctrl_chan_handle_line("ota write SEVMTE9fT1RBIQ==") == CTRL_OK);
+    assert(ota_mgr_status()->received_bytes == 10);
+    assert(ctrl_chan_handle_line("ota end") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_STAGED);
+    assert(ota_mgr_status()->staged_bytes == 10);
+    assert(ctrl_chan_handle_line("ota reboot") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_PENDING_VERIFY);
+    assert(strcmp(ota_mgr_status()->running_version, "1.3.0") == 0);
+    assert(ctrl_chan_handle_line("ota confirm") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_CONFIRMED);
+    assert(ctrl_chan_handle_line("reboot") == CTRL_OK);
+
     /* State & error handling */
     assert(ctrl_chan_handle_line("state") == CTRL_OK);
     assert(ctrl_chan_handle_line("unknown_xyz") == CTRL_ERR);

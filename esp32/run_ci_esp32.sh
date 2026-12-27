@@ -392,6 +392,7 @@ else
 fi
 
 echo "[esp32-ci] building firmware"
+rm -f esp32/sdkconfig
 idf.py -C esp32 -B "$BUILD_DIR" -DIDF_TARGET="$CFG_TARGET" build
 
 if [[ "$BUILD_ONLY" -eq 1 ]]; then

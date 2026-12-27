@@ -21,6 +21,41 @@ static rotary_encoder_t s_enc;
 static int32_t s_last_temp_centi_c = 2508;
 static int32_t s_last_sht_temp_cc = 2250;
 
+static int b64_val(int c)
+{
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+
+static int base64_decode(const char *in, uint8_t *out, size_t max_out)
+{
+    size_t len = strlen(in);
+    if (len == 0 || (len % 4) != 0) return -1;
+    size_t o = 0;
+    for (size_t i = 0; i < len; i += 4) {
+        int a = b64_val((unsigned char)in[i]);
+        int b = b64_val((unsigned char)in[i + 1]);
+        int c = (in[i + 2] == '=') ? -2 : b64_val((unsigned char)in[i + 2]);
+        int d = (in[i + 3] == '=') ? -2 : b64_val((unsigned char)in[i + 3]);
+        if (a < 0 || b < 0 || c == -1 || d == -1) return -1;
+        if (o >= max_out) return -1;
+        out[o++] = (uint8_t)((a << 2) | (b >> 4));
+        if (c != -2) {
+            if (o >= max_out) return -1;
+            out[o++] = (uint8_t)(((b & 0x0F) << 4) | (c >> 2));
+            if (d != -2) {
+                if (o >= max_out) return -1;
+                out[o++] = (uint8_t)(((c & 0x03) << 6) | d);
+            }
+        }
+    }
+    return (int)o;
+}
+
 static bool ascii_ieq(const char *a, const char *b)
 {
     if (!a || !b) return false;
@@ -98,15 +133,22 @@ static ctrl_result_t handle_button(button_id_t btn, const char *name)
         (void)button_feed_sample(btn, inputs_read_button((int)btn) != 0);
     }
 
-    refresh_display();
+    bool rebooting = ota_take_reboot_pending();
+    if (!rebooting) {
+        refresh_display();
+    }
     const ota_status_t *ost = ota_mgr_status();
-    char extra[240];
+    char extra[280];
     snprintf(extra, sizeof(extra),
              "\"button\":\"%s\",\"presses\":%lu,\"running\":%d,\"apps\":%d,"
-             "\"ota_version\":\"%s\",\"ota_slot\":%u,\"ota_state\":\"%s\"",
+             "\"ota_version\":\"%s\",\"ota_slot\":%u,\"ota_state\":\"%s\",\"rebooting\":%s",
              name, (unsigned long)button_press_count(btn), app_dl_running(), app_dl_count(),
-             ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state));
+             ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state),
+             rebooting ? "true" : "false");
     emit_ack("btn", true, extra);
+    if (rebooting) {
+        ota_trigger_hardware_reboot();
+    }
     return CTRL_OK;
 }
 
@@ -255,7 +297,7 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
     while (*line && isspace((unsigned char)*line)) line++;
     if (*line == '\0' || *line == '#') return CTRL_OK;
 
-    char copy[220];
+    static char copy[2400];
     snprintf(copy, sizeof(copy), "%s", line);
     size_t clen = strlen(copy);
     while (clen > 0 && isspace((unsigned char)copy[clen - 1])) {
@@ -283,6 +325,17 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
     if (ascii_ieq(verb, "quit") || ascii_ieq(verb, "shutdown")) {
         emit_ack("quit", true, NULL);
         return CTRL_QUIT;
+    }
+    if (ascii_ieq(verb, "reboot")) {
+        const ota_status_t *ost = ota_mgr_status();
+        char extra[160];
+        snprintf(extra, sizeof(extra),
+                 "\"rebooting\":true,\"real_flash\":%s,\"active_slot\":%u,\"running_version\":\"%s\"",
+                 ost->real_flash ? "true" : "false",
+                 (unsigned)ost->active_slot, ost->running_version);
+        emit_ack("reboot", true, extra);
+        ota_trigger_hardware_reboot();
+        return CTRL_OK;
     }
     if (ascii_ieq(verb, "back")) return handle_button(BTN_ID_BACK, "back");
     if (ascii_ieq(verb, "action")) return handle_button(BTN_ID_ACTION, "action");
@@ -581,18 +634,112 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
         const char *sub = tok[1];
         if (ascii_ieq(sub, "status")) {
             const ota_status_t *st = ota_mgr_status();
-            char extra[280];
+            char extra[360];
             snprintf(extra, sizeof(extra),
                      "\"subcmd\":\"status\",\"running_version\":\"%s\",\"active_slot\":%u,"
                      "\"staged_version\":\"%s\",\"staged_slot\":%u,\"state\":\"%s\","
-                     "\"rollbacks\":%lu,\"updates\":%lu,\"staged_bytes\":%lu",
+                     "\"rollbacks\":%lu,\"updates\":%lu,\"staged_bytes\":%lu,"
+                     "\"received_bytes\":%lu,\"expected_bytes\":%lu,"
+                     "\"real_flash\":%s,\"flash_boot_pending\":%s",
                      st->running_version, (unsigned)st->active_slot,
                      st->staged_version, (unsigned)st->staged_slot,
                      ota_state_name(st->state),
                      (unsigned long)st->rollback_count, (unsigned long)st->update_count,
-                     (unsigned long)st->staged_bytes);
+                     (unsigned long)st->staged_bytes,
+                     (unsigned long)st->received_bytes, (unsigned long)st->expected_bytes,
+                     st->real_flash ? "true" : "false",
+                     st->flash_boot_pending ? "true" : "false");
             emit_ack("ota", true, extra);
             return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "begin")) {
+            bool has_radio = false;
+            periph_id_t radio = PERIPH_WIFI;
+            int arg_idx = 2;
+            if (nt >= 5 && (ascii_ieq(tok[2], "wifi") || ascii_ieq(tok[2], "ble"))) {
+                has_radio = true;
+                radio = ascii_ieq(tok[2], "wifi") ? PERIPH_WIFI : PERIPH_BLE;
+                arg_idx = 3;
+            }
+            if (nt < arg_idx + 2) {
+                emit_err("ota", "need_version_size");
+                return CTRL_ERR;
+            }
+            const char *ver = tok[arg_idx];
+            uint32_t total_bytes = (uint32_t)strtoul(tok[arg_idx + 1], NULL, 10);
+            const char *sha = (nt >= arg_idx + 3) ? tok[arg_idx + 2] : NULL;
+            bool ok = ota_stream_begin(radio, has_radio, ver, total_bytes, sha);
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[300];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"begin\",\"running_version\":\"%s\",\"staged_version\":\"%s\","
+                         "\"active_slot\":%u,\"staged_slot\":%u,\"state\":\"%s\","
+                         "\"expected_bytes\":%lu,\"real_flash\":%s",
+                         st->running_version, st->staged_version,
+                         (unsigned)st->active_slot, (unsigned)st->staged_slot,
+                         ota_state_name(st->state),
+                         (unsigned long)st->expected_bytes,
+                         st->real_flash ? "true" : "false");
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"begin\",\"error\":\"%s\",\"running_version\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), st->running_version, ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "write")) {
+            if (nt < 3) { emit_err("ota", "need_b64_chunk"); return CTRL_ERR; }
+            static uint8_t chunk[1800];
+            int decoded = base64_decode(tok[2], chunk, sizeof(chunk));
+            if (decoded <= 0) {
+                emit_err("ota", "bad_base64");
+                return CTRL_ERR;
+            }
+            bool ok = ota_stream_write(chunk, (size_t)decoded);
+            const ota_status_t *st = ota_mgr_status();
+            char extra[200];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"write\",\"chunk\":%d,\"received\":%lu,\"expected\":%lu,\"state\":\"%s\"",
+                         decoded, (unsigned long)st->received_bytes,
+                         (unsigned long)st->expected_bytes, ota_state_name(st->state));
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"write\",\"error\":\"%s\",\"received\":%lu,\"state\":\"%s\"",
+                         ota_mgr_last_error(), (unsigned long)st->received_bytes, ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "end")) {
+            const char *sha = (nt >= 3) ? tok[2] : NULL;
+            bool ok = ota_stream_end(sha);
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[340];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"end\",\"running_version\":\"%s\",\"staged_version\":\"%s\","
+                         "\"active_slot\":%u,\"staged_slot\":%u,\"state\":\"%s\","
+                         "\"bytes\":%lu,\"verified\":true,\"real_flash\":%s,\"flash_boot_pending\":%s,"
+                         "\"sha256\":\"%s\"",
+                         st->running_version, st->staged_version,
+                         (unsigned)st->active_slot, (unsigned)st->staged_slot,
+                         ota_state_name(st->state),
+                         (unsigned long)st->staged_bytes,
+                         st->real_flash ? "true" : "false",
+                         st->flash_boot_pending ? "true" : "false",
+                         st->staged_sha256);
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"end\",\"error\":\"%s\",\"running_version\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), st->running_version, ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
         }
         if (ascii_ieq(sub, "stage")) {
             bool has_radio = false;
@@ -643,33 +790,46 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
         }
         if (ascii_ieq(sub, "reboot") || ascii_ieq(sub, "apply")) {
             bool ok = ota_simulate_reboot_to_staged();
-            refresh_display();
+            bool rebooting = ota_take_reboot_pending();
+            if (!rebooting) {
+                refresh_display();
+            }
             const ota_status_t *st = ota_mgr_status();
-            char extra[220];
+            char extra[280];
             if (ok) {
                 snprintf(extra, sizeof(extra),
-                         "\"subcmd\":\"reboot\",\"running_version\":\"%s\",\"active_slot\":%u,\"state\":\"%s\"",
-                         st->running_version, (unsigned)st->active_slot, ota_state_name(st->state));
+                         "\"subcmd\":\"reboot\",\"running_version\":\"%s\",\"active_slot\":%u,"
+                         "\"staged_version\":\"%s\",\"staged_slot\":%u,\"state\":\"%s\","
+                         "\"rebooting\":%s,\"real_flash\":%s",
+                         st->running_version, (unsigned)st->active_slot,
+                         st->staged_version, (unsigned)st->staged_slot,
+                         ota_state_name(st->state),
+                         rebooting ? "true" : "false",
+                         st->real_flash ? "true" : "false");
             } else {
                 snprintf(extra, sizeof(extra),
                          "\"subcmd\":\"reboot\",\"error\":\"%s\",\"state\":\"%s\"",
                          ota_mgr_last_error(), ota_state_name(st->state));
             }
             emit_ack("ota", ok, extra);
+            if (ok && rebooting) {
+                ota_trigger_hardware_reboot();
+            }
             return ok ? CTRL_OK : CTRL_ERR;
         }
         if (ascii_ieq(sub, "confirm")) {
             bool ok = ota_confirm_boot(true);
             refresh_display();
             const ota_status_t *st = ota_mgr_status();
-            char extra[240];
+            char extra[260];
             if (ok) {
                 snprintf(extra, sizeof(extra),
                          "\"subcmd\":\"confirm\",\"running_version\":\"%s\",\"active_slot\":%u,"
-                         "\"state\":\"%s\",\"updates\":%lu,\"rollbacks\":%lu",
+                         "\"state\":\"%s\",\"updates\":%lu,\"rollbacks\":%lu,\"real_flash\":%s",
                          st->running_version, (unsigned)st->active_slot,
                          ota_state_name(st->state),
-                         (unsigned long)st->update_count, (unsigned long)st->rollback_count);
+                         (unsigned long)st->update_count, (unsigned long)st->rollback_count,
+                         st->real_flash ? "true" : "false");
             } else {
                 snprintf(extra, sizeof(extra),
                          "\"subcmd\":\"confirm\",\"error\":\"%s\",\"state\":\"%s\"",
@@ -680,22 +840,31 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
         }
         if (ascii_ieq(sub, "rollback")) {
             bool ok = ota_confirm_boot(false);
-            refresh_display();
+            bool rebooting = ota_take_reboot_pending();
+            if (!rebooting) {
+                refresh_display();
+            }
             const ota_status_t *st = ota_mgr_status();
-            char extra[240];
+            char extra[280];
             if (ok) {
                 snprintf(extra, sizeof(extra),
                          "\"subcmd\":\"rollback\",\"running_version\":\"%s\",\"active_slot\":%u,"
-                         "\"state\":\"%s\",\"updates\":%lu,\"rollbacks\":%lu",
+                         "\"state\":\"%s\",\"updates\":%lu,\"rollbacks\":%lu,"
+                         "\"rebooting\":%s,\"real_flash\":%s",
                          st->running_version, (unsigned)st->active_slot,
                          ota_state_name(st->state),
-                         (unsigned long)st->update_count, (unsigned long)st->rollback_count);
+                         (unsigned long)st->update_count, (unsigned long)st->rollback_count,
+                         rebooting ? "true" : "false",
+                         st->real_flash ? "true" : "false");
             } else {
                 snprintf(extra, sizeof(extra),
                          "\"subcmd\":\"rollback\",\"error\":\"%s\",\"state\":\"%s\"",
                          ota_mgr_last_error(), ota_state_name(st->state));
             }
             emit_ack("ota", ok, extra);
+            if (ok && rebooting) {
+                ota_trigger_hardware_reboot();
+            }
             return ok ? CTRL_OK : CTRL_ERR;
         }
         if (ascii_ieq(sub, "cancel") || ascii_ieq(sub, "abort")) {

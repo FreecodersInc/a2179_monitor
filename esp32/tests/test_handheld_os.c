@@ -314,6 +314,65 @@ static void test_ota_self_update_and_rollback(void)
     printf("[PASS] test_ota_self_update_and_rollback\n");
 }
 
+
+static void test_ota_stream_flash_slot(void)
+{
+    periph_mgr_init();
+    ota_mgr_init("1.0.0");
+
+    const uint8_t img[] = "A2179_STREAMING_FLASH_SLOT_IMAGE_V1_3_0_PAYLOAD_DATA";
+    const size_t total = sizeof(img) - 1;
+    char sha[65];
+    sha256_hex(img, total, sha);
+
+    /* Refused when Wi-Fi is off */
+    periph_set_enabled(PERIPH_WIFI, false);
+    assert(!ota_stream_begin(PERIPH_WIFI, true, "1.3.0", (uint32_t)total, sha));
+    assert(strcmp(ota_mgr_last_error(), "radio_disabled") == 0);
+
+    periph_set_enabled(PERIPH_WIFI, true);
+    /* Refused on downgrade */
+    assert(!ota_stream_begin(PERIPH_WIFI, true, "1.0.0", (uint32_t)total, sha));
+    assert(strcmp(ota_mgr_last_error(), "version_not_newer") == 0);
+
+    /* Size mismatch aborts cleanly */
+    assert(ota_stream_begin(PERIPH_WIFI, true, "1.3.0", (uint32_t)total, sha));
+    assert(ota_mgr_status()->state == OTA_STATE_RECEIVING);
+    assert(ota_stream_write(img, 10));
+    assert(!ota_stream_end(NULL));
+    assert(strcmp(ota_mgr_last_error(), "size_mismatch") == 0);
+    assert(ota_mgr_status()->state == OTA_STATE_IDLE);
+
+    /* Bad SHA-256 aborts cleanly */
+    assert(ota_stream_begin(PERIPH_WIFI, true, "1.3.0", (uint32_t)total,
+                            "0000000000000000000000000000000000000000000000000000000000000000"));
+    assert(ota_stream_write(img, total));
+    assert(!ota_stream_end(NULL));
+    assert(strcmp(ota_mgr_last_error(), "sha256_mismatch") == 0);
+    assert(ota_mgr_status()->state == OTA_STATE_IDLE);
+
+    /* Explicit abort during transfer returns to IDLE */
+    assert(ota_stream_begin(PERIPH_WIFI, true, "1.3.0", (uint32_t)total, sha));
+    assert(ota_stream_write(img, 8));
+    assert(ota_stream_abort());
+    assert(ota_mgr_status()->state == OTA_STATE_IDLE);
+
+    /* Full multi-chunk stream -> staged -> reboot -> confirm */
+    assert(ota_stream_begin(PERIPH_WIFI, true, "1.3.0", (uint32_t)total, sha));
+    assert(ota_stream_write(img, 16));
+    assert(ota_stream_write(img + 16, total - 16));
+    assert(ota_mgr_status()->received_bytes == total);
+    assert(ota_stream_end(NULL));
+    assert(ota_mgr_status()->state == OTA_STATE_STAGED);
+    assert(strcmp(ota_mgr_status()->staged_sha256, sha) == 0);
+    assert(ota_simulate_reboot_to_staged());
+    assert(ota_mgr_status()->state == OTA_STATE_PENDING_VERIFY);
+    assert(ota_confirm_boot(true));
+    assert(ota_mgr_status()->state == OTA_STATE_CONFIRMED);
+    assert(strcmp(ota_mgr_status()->running_version, "1.3.0") == 0);
+    printf("[PASS] test_ota_stream_flash_slot\n");
+}
+
 int main(void)
 {
     test_sha256_vectors();
@@ -323,6 +382,7 @@ int main(void)
     test_epd_ui_and_navigation();
     test_app_download_wifi_ble();
     test_ota_self_update_and_rollback();
-    printf("ALL HANDHELD OS C TESTS PASSED (7/7)\n");
+    test_ota_stream_flash_slot();
+    printf("ALL HANDHELD OS C TESTS PASSED (8/8)\n");
     return 0;
 }

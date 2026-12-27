@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-live-ota-self-update-2026-12-27",
-  "why": "Verify live-session OS self-update (A/B OTA staging over Wi-Fi and BLE with SHA-256 & semver checks, radio-off refusal, apply/reboot, rollback, and boot confirmation via UART0 control channel and interactive OTA screen) alongside polished 5-screen e-ink UI and all 17 peripherals.",
+  "id": "esp32-handheld-real-ota-flash-reboot-2026-12-27",
+  "why": "Verify real ESP32 A/B OTA flash-slot writes (esp_ota_begin/write/end/set_boot_partition into ota_1), real esp_restart() reboot into the new slot in ESP_OTA_IMG_PENDING_VERIFY, automatic ESP-IDF bootloader rollback on unconfirmed reboot, explicit rollback (esp_ota_mark_app_invalid_rollback), and permanent confirmation (esp_ota_mark_app_valid_cancel_rollback) persisted across reboots.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-live-ota-self-update-2026-12-27",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-real-ota-flash-reboot-2026-12-27",
   "time_budget_s": 3600
 }

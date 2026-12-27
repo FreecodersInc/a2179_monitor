@@ -270,7 +270,7 @@ void epd_ui_on_button(button_id_t btn)
             }
         } else if (s_screen == UI_SCREEN_OTA) {
             const ota_status_t *st = ota_mgr_status();
-            if (st->state == OTA_STATE_STAGED) {
+                if (st->state == OTA_STATE_STAGED) {
                 if (s_cursor == 0) {
                     (void)ota_simulate_reboot_to_staged();
                 } else {
@@ -331,6 +331,7 @@ static const char *ota_badge_name(ota_state_t st)
         case OTA_STATE_PENDING_VERIFY: return "VERIFY";
         case OTA_STATE_CONFIRMED:      return "OK";
         case OTA_STATE_ROLLED_BACK:    return "ROLLBACK";
+        case OTA_STATE_RECEIVING:      return "RX";
         default:                       return "?";
     }
 }
@@ -362,7 +363,7 @@ uint32_t epd_ui_render(void)
         snprintf(badges[0], sizeof(badges[0]), "LIVE");
         snprintf(badges[1], sizeof(badges[1]), "%d/%d ON", on_cnt, (int)PERIPH_COUNT);
         snprintf(badges[2], sizeof(badges[2]), "%d APPS", app_dl_count());
-        snprintf(badges[3], sizeof(badges[3]), "v%s", ota->running_version);
+        snprintf(badges[3], sizeof(badges[3]), "v%.15s", ota->running_version);
         snprintf(badges[4], sizeof(badges[4]), "%s",
                  power_mgr_get_mode() == PWR_MODE_ACTIVE ? "ACTIVE" :
                  (power_mgr_get_mode() == PWR_MODE_LOW_POWER ? "LOW PWR" : "SLEEP"));
@@ -538,7 +539,12 @@ uint32_t epd_ui_render(void)
         snprintf(badge, sizeof(badge), "[%s]", ota_badge_name(st->state));
         fb_draw_text_right(EPD_WIDTH - 6, 18, badge, true);
 
-        if (st->state == OTA_STATE_STAGED) {
+        if (st->state == OTA_STATE_RECEIVING) {
+            snprintf(line, sizeof(line), "RX: v%s -> OTA_%u", st->staged_version, (unsigned)st->staged_slot);
+            fb_draw_text(6, 31, line, true);
+            snprintf(line, sizeof(line), "FLASH: %lu / %lu B", (unsigned long)st->received_bytes, (unsigned long)st->expected_bytes);
+            fb_draw_text(6, 43, line, true);
+        } else if (st->state == OTA_STATE_STAGED) {
             snprintf(line, sizeof(line), "NEW: v%s -> OTA_%u (%luB)",
                      st->staged_version, (unsigned)st->staged_slot,
                      (unsigned long)st->staged_bytes);
@@ -567,8 +573,8 @@ uint32_t epd_ui_render(void)
         fb_draw_hline(4, 54, EPD_WIDTH - 8, true);
 
         if (st->state == OTA_STATE_STAGED) {
-            char opt0[48];
-            snprintf(opt0, sizeof(opt0), "1. APPLY & REBOOT TO v%s", st->staged_version);
+            char opt0[64];
+            snprintf(opt0, sizeof(opt0), "1. APPLY & REBOOT TO v%.15s", st->staged_version);
             const char *opts[2] = { opt0, "2. CANCEL STAGED UPDATE" };
             for (int i = 0; i < 2; ++i) {
                 int y = 63 + i * 20;
@@ -579,8 +585,8 @@ uint32_t epd_ui_render(void)
             }
             draw_footer("ENC:CHOOSE  ACT:EXEC", "BACK:HOME");
         } else if (st->state == OTA_STATE_PENDING_VERIFY) {
-            char opt1[48];
-            snprintf(opt1, sizeof(opt1), "2. ROLLBACK TO v%s", st->prev_version);
+            char opt1[64];
+            snprintf(opt1, sizeof(opt1), "2. ROLLBACK TO v%.15s", st->prev_version);
             const char *opts[2] = { "1. CONFIRM BOOT (HEALTH OK)", opt1 };
             for (int i = 0; i < 2; ++i) {
                 int y = 63 + i * 20;

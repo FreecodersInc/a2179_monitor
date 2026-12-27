@@ -30,7 +30,7 @@ static void run_handheld_self_check(void)
     sensors_init();
     epd_ui_init();
     app_dl_init();
-    ota_mgr_init("1.0.0");
+    ota_mgr_init(NULL);
 
     /* 2. Read all sensors & storage */
     power_telemetry_t pwr;
@@ -104,13 +104,14 @@ static void run_handheld_self_check(void)
     sha256_hex(ble_app, sizeof(ble_app), m_ble.sha256_hex);
     app_dl_install(&m_ble, ble_app, sizeof(ble_app));
 
-    /* 5. OS Self-Update (OTA A/B staging + verification + confirmation) */
-    const uint8_t ota_img[] = "A2179_HANDHELD_OS_1.1.0_SIGNED_IMAGE";
-    char ota_sha[65];
-    sha256_hex(ota_img, sizeof(ota_img), ota_sha);
-    if (ota_stage_update("1.1.0", ota_img, sizeof(ota_img), ota_sha)) {
-        ota_simulate_reboot_to_staged();
-        ota_confirm_boot(true);
+    /* 5. OS Self-Update (real A/B flash-slot partition status) */
+    const ota_status_t *ost = ota_mgr_status();
+    if (ost->state != OTA_STATE_PENDING_VERIFY) {
+        snprintf(buf, sizeof(buf),
+                 "\"active_slot\":\"ota_%u\",\"version\":\"%s\",\"confirmed\":true,\"real_flash\":%s",
+                 (unsigned)ost->active_slot, ost->running_version,
+                 ost->real_flash ? "true" : "false");
+        trace_event("ota_confirm", buf);
     }
 
     /* 6. Runtime peripheral disable + power-saving modes + wake back to ACTIVE */
@@ -123,7 +124,10 @@ static void run_handheld_self_check(void)
     epd_ui_render();
     epd_ui_emit_trace_frame();
 
-    trace_event("os_ready", "\"version\":\"1.1.0\",\"peripherals\":17,\"apps\":2");
+    snprintf(buf, sizeof(buf),
+             "\"version\":\"%s\",\"active_slot\":%u,\"ota_state\":\"%s\",\"peripherals\":17,\"apps\":2",
+             ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state));
+    trace_event("os_ready", buf);
 
     /* 7. Peripheral bus communication verification (all 17 peripherals) */
     periph_check_run();
@@ -135,12 +139,17 @@ static void run_handheld_self_check(void)
 static void run_control_loop(void)
 {
     ctrl_chan_init();
-    (void)uart_driver_install(UART_NUM_0, 1024, 0, 0, NULL, 0);
+    (void)uart_driver_install(UART_NUM_0, 8192, 0, 0, NULL, 0);
 
-    trace_event("session_ready", "\"protocol\":\"v1\",\"channel\":\"uart0\"");
+    const ota_status_t *ost = ota_mgr_status();
+    char ready_buf[180];
+    snprintf(ready_buf, sizeof(ready_buf),
+             "\"protocol\":\"v1\",\"channel\":\"uart0\",\"version\":\"%s\",\"active_slot\":%u,\"ota_state\":\"%s\"",
+             ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state));
+    trace_event("session_ready", ready_buf);
     fflush(stdout);
 
-    char line[220];
+    static char line[2400];
     size_t len = 0;
     uint8_t rx[64];
 

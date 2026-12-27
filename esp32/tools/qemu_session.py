@@ -111,6 +111,20 @@ class _BaseSession:
     def wait_ready(self, timeout: float = 45.0) -> bool:
         return self._ready_ev.wait(timeout=timeout)
 
+    def prepare_reboot(self) -> None:
+        self._ready_ev.clear()
+
+    def wait_reboot(self, timeout: float = 45.0) -> bool:
+        return self._ready_ev.wait(timeout=timeout)
+
+    def send_and_wait_reboot(self, cmd: str, ack_timeout: float = 10.0, boot_timeout: float = 45.0) -> dict:
+        self.prepare_reboot()
+        res = self.send(cmd, timeout=ack_timeout)
+        if not self.wait_reboot(timeout=boot_timeout):
+            raise TimeoutError(f"QEMU did not emit session_ready after reboot from {cmd!r} within {boot_timeout}s")
+        res["rebooted"] = True
+        return res
+
     def _write_line(self, cmd: str) -> None:
         raise NotImplementedError
 
@@ -160,8 +174,10 @@ class QemuSession(_BaseSession):
         flash_image: str | Path,
         out_dir: str | Path | None = None,
         qemu_bin: str | None = None,
+        allow_reboot: bool = True,
     ) -> None:
         super().__init__()
+        self.allow_reboot = allow_reboot
         self.flash_image = Path(flash_image).expanduser()
         if not self.flash_image.is_file():
             raise FileNotFoundError(f"Flash image missing: {self.flash_image}")
@@ -186,8 +202,9 @@ class QemuSession(_BaseSession):
             "-drive", f"file={self.flash_image},if=mtd,format=raw",
             "-serial", "stdio",
             "-monitor", "none",
-            "-no-reboot",
         ]
+        if not self.allow_reboot:
+            cmd.append("-no-reboot")
         if self.qemu_log:
             cmd.extend(["-d", "guest_errors", "-D", str(self.qemu_log)])
         if self.out_dir:

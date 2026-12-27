@@ -2,14 +2,20 @@
 """Scripted check runner for the long-lived ESP32 Handheld OS QEMU session.
 
 Feeds external events (buttons, encoder, pressure, accel, mag, gyro, DS3231 RTC,
-SHT40 humidity, DRV2605L vibration, battery, GPS, NFC) into the unified control
-channel, reads UART trace acks and rendered 296x128 EPD frames, compares expected
-state transitions & frame changes, and writes session_summary.json.
+SHT40 humidity, DRV2605L vibration, battery, GPS, NFC, live app downloads, and
+real flash-slot A/B OTA writes + hardware reboots + bootloader rollback/confirm)
+into the unified control channel, reads UART trace acks and rendered 296x128 EPD
+frames, compares expected state transitions & frame changes, and writes
+session_summary.json.
 """
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
+import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -19,6 +25,87 @@ if str(TOOLS_DIR) not in sys.path:
 
 import epd_viewer    # noqa: E402
 import qemu_session  # noqa: E402
+
+OTA0_OFFSET = 0x20000
+ESP_IMAGE_MAGIC = 0xE9
+ESP_APP_DESC_MAGIC = 0xABCD5432
+
+
+def extract_app_bin_from_flash(flash_path: Path, offset: int = OTA0_OFFSET) -> bytes:
+    """Extract the exact ESP-IDF app .bin image stored at ota_0 in flash_image.bin."""
+    raw = flash_path.read_bytes()
+    if len(raw) <= offset + 32 or raw[offset] != ESP_IMAGE_MAGIC:
+        raise ValueError(f"No valid ESP32 app image at offset 0x{offset:x} in {flash_path}")
+    seg_cnt = raw[offset + 1]
+    hash_appended = raw[offset + 23]
+    pos = offset + 24
+    for _ in range(seg_cnt):
+        _load_addr, seg_len = struct.unpack_from("<II", raw, pos)
+        pos += 8 + seg_len
+    pad = 15 - ((pos - offset) % 16)
+    chk_off = pos + pad
+    end = chk_off + 1 + (32 if hash_appended else 0)
+    return raw[offset:end]
+
+
+def patch_app_bin_version(app_bin: bytes, new_version: str) -> bytes:
+    """Return a valid ESP32 app .bin with esp_app_desc_t.version set to new_version.
+
+    Recomputes the ESP32 image XOR checksum and trailing SHA-256 digest so
+    esp_ota_end() and the ESP-IDF second-stage bootloader verify and boot it.
+    """
+    buf = bytearray(app_bin)
+    if len(buf) < 96 or buf[0] != ESP_IMAGE_MAGIC:
+        raise ValueError("Invalid ESP32 app image header")
+    app_magic = struct.unpack_from("<I", buf, 32)[0]
+    if app_magic != ESP_APP_DESC_MAGIC:
+        raise ValueError(f"Unexpected esp_app_desc_t magic: 0x{app_magic:08x}")
+
+    ver_bytes = new_version.encode("utf-8")[:31]
+    buf[32 + 16 : 32 + 48] = ver_bytes + b"\x00" * (32 - len(ver_bytes))
+
+    seg_cnt = buf[1]
+    hash_appended = buf[23]
+    off = 24
+    xor = 0xEF
+    for _ in range(seg_cnt):
+        _load_addr, seg_len = struct.unpack_from("<II", buf, off)
+        off += 8
+        for b in buf[off : off + seg_len]:
+            xor ^= b
+        off += seg_len
+    pad = 15 - (off % 16)
+    chk_off = off + pad
+    buf[chk_off] = xor
+    if hash_appended:
+        sha_off = chk_off + 1
+        buf[sha_off : sha_off + 32] = hashlib.sha256(bytes(buf[:sha_off])).digest()
+    return bytes(buf)
+
+
+def stream_ota_image(
+    sess,
+    transport: str,
+    version: str,
+    image_bytes: bytes,
+    *,
+    bad_sha: bool = False,
+    chunk_size: int = 1536,
+) -> dict:
+    """Stream a real firmware .bin into the inactive ESP32 OTA flash slot over UART0."""
+    sha = ("0" * 64) if bad_sha else hashlib.sha256(image_bytes).hexdigest()
+    begin_res = sess.send(f"ota begin {transport} {version} {len(image_bytes)} {sha}", timeout=30.0)
+    if not begin_res["ack"].get("ok"):
+        return begin_res
+
+    for i in range(0, len(image_bytes), chunk_size):
+        chunk = image_bytes[i : i + chunk_size]
+        b64 = base64.b64encode(chunk).decode("ascii")
+        w_res = sess.send(f"ota write {b64}", timeout=15.0)
+        if not w_res["ack"].get("ok"):
+            return w_res
+
+    return sess.send("ota end", timeout=30.0)
 
 
 def default_scenario() -> list[dict]:
@@ -59,20 +146,41 @@ def default_scenario() -> list[dict]:
         {"name": "back_home_3", "cmd": "btn back", "expect": {"ok": True, "screen": "HOME", "cursor": 0}, "expect_frame_change": True},
         {"name": "enc_to_ota_menu", "cmd": "enc 3", "expect": {"ok": True, "screen": "HOME", "cursor": 3}, "expect_frame_change": True},
         {"name": "open_ota", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA"}, "expect_frame_change": True},
-        {"name": "ota_status_initial", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.1.0", "active_slot": 1, "state": "CONFIRMED", "updates": 1, "rollbacks": 0}},
+
+        # --- Real flash-slot OTA (ota_0 -> ota_1), real esp_restart(), bootloader rollback & confirm ---
+        {"name": "ota_status_initial", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.0.0", "active_slot": 0, "state": "CONFIRMED", "real_flash": True}},
         {"name": "ota_wifi_off", "cmd": "periph wifi off", "expect": {"ok": True, "enabled": False}},
-        {"name": "ota_stage_wifi_refused", "cmd": "ota stage wifi 1.2.0 LIVE_OS_120_BIN", "expect": {"ok": False, "error": "radio_disabled"}},
+        {"name": "ota_begin_wifi_refused", "cmd": "ota begin wifi 1.2.0 4096", "expect": {"ok": False, "error": "radio_disabled"}},
         {"name": "ota_wifi_on", "cmd": "periph wifi on", "expect": {"ok": True, "enabled": True}},
-        {"name": "ota_downgrade_refused", "cmd": "ota stage wifi 1.1.0 LIVE_OS_110_BIN", "expect": {"ok": False, "error": "version_not_newer"}},
-        {"name": "ota_bad_sha_refused", "cmd": "ota stage wifi 1.2.0 LIVE_OS_120_BIN 0000000000000000000000000000000000000000000000000000000000000000", "expect": {"ok": False, "error": "sha256_mismatch"}},
-        {"name": "ota_stage_120_wifi", "cmd": "ota stage wifi 1.2.0 LIVE_OS_120_SIGNED_IMAGE", "expect": {"ok": True, "staged_version": "1.2.0", "staged_slot": 0, "state": "STAGED", "verified": True}, "expect_frame_change": True},
-        {"name": "ota_apply_via_ui", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA", "ota_version": "1.2.0", "ota_slot": 0, "ota_state": "PENDING_VERIFY"}, "expect_frame_change": True},
-        {"name": "ota_select_rollback", "cmd": "enc 1", "expect": {"ok": True, "screen": "OTA", "cursor": 1}, "expect_frame_change": True},
-        {"name": "ota_rollback_via_ui", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA", "ota_version": "1.1.0", "ota_slot": 1, "ota_state": "ROLLED_BACK"}, "expect_frame_change": True},
-        {"name": "ota_stage_121_ble", "cmd": "ota stage ble 1.2.1 LIVE_OS_121_SIGNED_IMAGE", "expect": {"ok": True, "staged_version": "1.2.1", "staged_slot": 0, "state": "STAGED", "verified": True}, "expect_frame_change": True},
-        {"name": "ota_reboot_121", "cmd": "ota reboot", "expect": {"ok": True, "running_version": "1.2.1", "active_slot": 0, "state": "PENDING_VERIFY"}, "expect_frame_change": True},
-        {"name": "ota_confirm_via_ui", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA", "ota_version": "1.2.1", "ota_slot": 0, "ota_state": "CONFIRMED"}, "expect_frame_change": True},
-        {"name": "ota_status_final", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.2.1", "active_slot": 0, "state": "CONFIRMED", "updates": 2, "rollbacks": 1}},
+        {"name": "ota_downgrade_refused", "cmd": "ota begin wifi 1.0.0 4096", "expect": {"ok": False, "error": "version_not_newer"}},
+        {"name": "ota_bad_magic_flash_refused", "ota_flash": {"transport": "wifi", "version": "1.2.0", "bad_magic": True}, "expect": {"ok": False, "error": "ota_write_failed"}},
+        {"name": "ota_bad_sha_flash_refused", "ota_flash": {"transport": "wifi", "version": "1.2.0", "bad_sha": True, "small_test": True}, "expect": {"ok": False, "error": "sha256_mismatch"}},
+
+        # 1. Stream real v1.2.0 firmware .bin into ota_1 and real-reboot via UI -> PENDING_VERIFY
+        {"name": "ota_flash_120_wifi", "ota_flash": {"transport": "wifi", "version": "1.2.0"}, "expect": {"ok": True, "staged_version": "1.2.0", "staged_slot": 1, "state": "STAGED", "verified": True, "real_flash": True, "flash_boot_pending": True}, "expect_frame_change": True},
+        {"name": "ota_apply_real_reboot_120", "cmd": "btn action", "wait_reboot": True, "expect": {"ok": True, "rebooting": True}},
+        {"name": "ota_status_pending_120", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.2.0", "active_slot": 1, "state": "PENDING_VERIFY", "real_flash": True}},
+
+        # 2. Automatic ESP-IDF bootloader rollback: reboot WITHOUT confirming -> boots back into ota_0 v1.0.0!
+        {"name": "ota_unconfirmed_reboot", "cmd": "reboot", "wait_reboot": True, "expect": {"ok": True, "rebooting": True, "real_flash": True}},
+        {"name": "ota_status_auto_rolled_back", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.0.0", "active_slot": 0, "state": "ROLLED_BACK", "real_flash": True}},
+
+        # 3. Explicit rollback (esp_ota_mark_app_invalid_rollback + esp_restart): flash v1.2.0 -> reboot -> ota rollback -> back to ota_0 v1.0.0
+        {"name": "ota_flash_120_again", "ota_flash": {"transport": "wifi", "version": "1.2.0"}, "expect": {"ok": True, "staged_version": "1.2.0", "staged_slot": 1, "state": "STAGED", "real_flash": True, "flash_boot_pending": True}},
+        {"name": "ota_reboot_to_120_explicit", "cmd": "ota reboot", "wait_reboot": True, "expect": {"ok": True, "rebooting": True, "real_flash": True}},
+        {"name": "ota_status_pending_120_explicit", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.2.0", "active_slot": 1, "state": "PENDING_VERIFY", "real_flash": True}},
+        {"name": "ota_explicit_rollback", "cmd": "ota rollback", "wait_reboot": True, "expect": {"ok": True, "rebooting": True, "real_flash": True}},
+        {"name": "ota_status_explicit_rolled_back", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.0.0", "active_slot": 0, "state": "ROLLED_BACK", "real_flash": True}},
+
+        # 4. Permanent confirmed upgrade: flash v1.2.1 over BLE -> reboot -> ota confirm -> reboot again -> STILL on ota_1 v1.2.1!
+        {"name": "ota_flash_121_ble", "ota_flash": {"transport": "ble", "version": "1.2.1"}, "expect": {"ok": True, "staged_version": "1.2.1", "staged_slot": 1, "state": "STAGED", "real_flash": True, "flash_boot_pending": True}},
+        {"name": "ota_reboot_to_121", "cmd": "ota reboot", "wait_reboot": True, "expect": {"ok": True, "rebooting": True, "real_flash": True}},
+        {"name": "ota_status_pending_121", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.2.1", "active_slot": 1, "state": "PENDING_VERIFY", "real_flash": True}},
+        {"name": "ota_confirm_121", "cmd": "ota confirm", "expect": {"ok": True, "running_version": "1.2.1", "active_slot": 1, "state": "CONFIRMED", "real_flash": True}},
+        {"name": "ota_reboot_after_confirm", "cmd": "reboot", "wait_reboot": True, "expect": {"ok": True, "rebooting": True, "real_flash": True}},
+        {"name": "ota_status_persisted_121", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.2.1", "active_slot": 1, "state": "CONFIRMED", "real_flash": True}},
+        {"name": "open_ota_final", "cmd": "enc 3", "expect": {"ok": True, "screen": "HOME", "cursor": 3}},
+        {"name": "enter_ota_final", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA"}},
         {"name": "final_snapshot", "cmd": "state", "expect": {"ok": True, "screen": "OTA"}},
     ]
 
@@ -102,19 +210,53 @@ def check_step_result(step: dict, res: dict, prev_hash: str | None) -> tuple[boo
     return (len(errors) == 0), errors, cur_hash
 
 
-def run_scenario(sess, steps: list[dict], save_pbm_dir: Path | None = None) -> dict:
+def run_scenario(
+    sess,
+    steps: list[dict],
+    save_pbm_dir: Path | None = None,
+    base_app_bin: bytes | None = None,
+) -> dict:
     results = []
     prev_hash = sess.latest_frame["sha256"] if sess.latest_frame else None
     all_ok = True
+    patched_cache: dict[str, bytes] = {}
+
     for idx, step in enumerate(steps, 1):
-        res = sess.send(step["cmd"], timeout=float(step.get("timeout", 10.0)))
+        if "ota_flash" in step:
+            spec = step["ota_flash"]
+            ver = str(spec["version"])
+            transport = str(spec.get("transport", "wifi"))
+            bad_sha = bool(spec.get("bad_sha", False))
+            if spec.get("bad_magic"):
+                img = b"A2179_INVALID_MAGIC_PAYLOAD___" * 64
+            elif spec.get("small_test"):
+                img = b"\xe9" + (b"A2179_INVALID_SHA_TEST_PAYLOAD" * 64)
+            else:
+                if base_app_bin is None:
+                    raise RuntimeError("ota_flash step requires base_app_bin")
+                if ver not in patched_cache:
+                    patched_cache[ver] = patch_app_bin_version(base_app_bin, ver)
+                img = patched_cache[ver]
+            res = stream_ota_image(sess, transport, ver, img, bad_sha=bad_sha)
+            cmd_label = f"ota_flash({transport}, v{ver}, {len(img)}B)"
+        elif step.get("wait_reboot"):
+            res = sess.send_and_wait_reboot(
+                step["cmd"],
+                ack_timeout=float(step.get("timeout", 15.0)),
+                boot_timeout=float(step.get("boot_timeout", 60.0)),
+            )
+            cmd_label = step["cmd"]
+        else:
+            res = sess.send(step["cmd"], timeout=float(step.get("timeout", 10.0)))
+            cmd_label = step["cmd"]
+
         ok, errs, cur_hash = check_step_result(step, res, prev_hash)
         if not ok:
             all_ok = False
         results.append({
             "step": idx,
-            "name": step.get("name", step["cmd"]),
-            "cmd": step["cmd"],
+            "name": step.get("name", cmd_label),
+            "cmd": cmd_label,
             "ok": ok,
             "errors": errs,
             "frame_sha256": cur_hash,
@@ -145,6 +287,7 @@ def run_scenario(sess, steps: list[dict], save_pbm_dir: Path | None = None) -> d
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--flash-image", help="Path to merged 4MB flash_image.bin")
+    ap.add_argument("--ota-bin", help="Optional base ESP32 app .bin for OTA streaming (default: extracted from ota_0)")
     ap.add_argument("--connect", help="Attach to running qemu_session.py TCP host:port instead of spawning QEMU")
     ap.add_argument("--scenario", help="Optional JSON file with custom scenario step list")
     ap.add_argument("--out-dir", required=True)
@@ -159,14 +302,24 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     steps = json.loads(Path(a.scenario).read_text(encoding="utf-8")) if a.scenario else default_scenario()
 
+    base_app_bin: bytes | None = None
+    if a.ota_bin:
+        base_app_bin = Path(a.ota_bin).expanduser().read_bytes()
+    elif a.flash_image:
+        base_app_bin = extract_app_bin_from_flash(Path(a.flash_image).expanduser())
+
     if a.connect:
         host, port_s = a.connect.rsplit(":", 1)
         ctx = qemu_session.RemoteSession(host, int(port_s)).start()
     else:
-        ctx = qemu_session.QemuSession(a.flash_image, out_dir=out).start()
+        # Work on a mutable copy of flash_image so real OTA flash writes & reboots
+        # never mutate the pristine build artifact.
+        work_flash = out / "session_flash.bin"
+        shutil.copy2(Path(a.flash_image).expanduser(), work_flash)
+        ctx = qemu_session.QemuSession(work_flash, out_dir=out, allow_reboot=True).start()
 
     with ctx as sess:
-        summary = run_scenario(sess, steps, save_pbm_dir=out / "session_epd_frames")
+        summary = run_scenario(sess, steps, save_pbm_dir=out / "session_epd_frames", base_app_bin=base_app_bin)
 
     (out / "session_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if a.summary_json:
