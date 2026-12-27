@@ -91,40 +91,6 @@ static void parse_header(const uint8_t *img, hosx_header_t *h)
 }
 
 
-static bool is_reloc_patch(const uint8_t *img, const hosx_header_t *h, uint32_t file_off)
-{
-    for (uint32_t i = 0; i < h->reloc_count; ++i) {
-        const uint8_t *r = img + h->reloc_offset + i * HOSX_RELOC_SIZE;
-        uint32_t off = rd32(r);
-        uint8_t patch = r[4];
-        uint32_t base = HOSX_HEADER_SIZE;
-        if (patch == HOSX_SEG_RODATA) base += h->iram_size;
-        else if (patch == HOSX_SEG_DATA) base += h->iram_size + h->rodata_size;
-        else if (patch == HOSX_SEG_BSS) continue;
-        if (base + off == file_off) return true;
-    }
-    return false;
-}
-
-static bool mmio_addr(uint32_t v)
-{
-    if (v >= 0x3FF00000u && v < 0x40000000u) return true;
-    if (v >= 0x60000000u && v < 0x60040000u) return true;
-    return false;
-}
-
-static const char *scan_direct_mmio(const uint8_t *img, const hosx_header_t *h)
-{
-    uint32_t body = h->iram_size + h->rodata_size + h->data_size;
-    for (uint32_t off = 0; off + 4u <= body; off += 4u) {
-        uint32_t file_off = HOSX_HEADER_SIZE + off;
-        if (is_reloc_patch(img, h, file_off)) continue;
-        uint32_t v = rd32(img + file_off);
-        if (mmio_addr(v)) return "direct_mmio";
-    }
-    return NULL;
-}
-
 const char *native_validate(const uint8_t *img, size_t len, hosx_header_t *out_hdr)
 {
     if (!img || len < HOSX_HEADER_SIZE) return "too_short";
@@ -166,10 +132,10 @@ const char *native_validate(const uint8_t *img, size_t len, hosx_header_t *out_h
         if (patch > HOSX_SEG_DATA || target > HOSX_SEG_BSS) return "bad_reloc_segment";
         if ((off & 3u) || off + 4u > seg_sizes[patch]) return "bad_reloc_offset";
     }
-    if (h.abi_version == HOSX_ABI_VERSION) {
-        const char *mmio = scan_direct_mmio(img, &h);
-        if (mmio) return mmio;
-    }
+    /* Direct MMIO literals are rejected by hosx_pack.py, which can see the
+     * literal pool separately from instruction bytes. The image itself does
+     * not record the literal-pool end, so the loader enforces the syscall-only
+     * flag instead of rescanning instruction words. */
     return NULL;
 }
 

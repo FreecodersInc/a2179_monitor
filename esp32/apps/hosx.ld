@@ -4,7 +4,7 @@
 ENTRY(entry)
 SECTIONS {
   . = 0;
-  .iram : { *(.literal .literal.*) *(.text .text.*) }
+  .iram : { *(.literal .literal.*) _hos_literals_end = .; *(.text .text.*) }
   . = ALIGN(4);
   .dram_ro : { *(.rodata .rodata.* .srodata .srodata.*) }
   . = ALIGN(4);

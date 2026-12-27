@@ -161,12 +161,17 @@ def pack(elf: bytes, name: str) -> bytes:
     for off, ps, _ts in relocs:
         if ps in seg_base:
             patch_abs.add(seg_base[ps] + off)
-    for off in range(0, len(body) - 3, 4):
-        if off in patch_abs:
-            continue
-        value = struct.unpack_from("<I", body, off)[0]
-        if _mmio(value):
-            raise ElfError(f"direct hardware address 0x{value:08x} is not allowed; use hos_api calls")
+    literals_end = _symbols(elf, secs).get("_hos_literals_end", 0)
+    if literals_end > len(iram):
+        literals_end = len(iram)
+    scan_ranges = [(0, literals_end), (len(iram), len(body))]
+    for start, end in scan_ranges:
+        for off in range(start, end - 3, 4):
+            if off in patch_abs:
+                continue
+            value = struct.unpack_from("<I", body, off)[0]
+            if _mmio(value):
+                raise ElfError(f"direct hardware address 0x{value:08x} is not allowed; use hos_api calls")
     reloc_offset = HEADER_SIZE + len(body)
     reloc_blob = b"".join(struct.pack("<IBBBB", off, ps, ts, 1, 0) for off, ps, ts in relocs)
     image_size = reloc_offset + len(reloc_blob)
