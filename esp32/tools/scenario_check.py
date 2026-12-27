@@ -41,7 +41,22 @@ def default_scenario() -> list[dict]:
         {"name": "enc_scroll_1", "cmd": "enc 1", "expect": {"ok": True, "screen": "HOME", "cursor": 1, "delta": 1}, "expect_frame_change": True},
         {"name": "open_periph", "cmd": "btn action", "expect": {"ok": True, "screen": "PERIPHERALS"}, "expect_frame_change": True},
         {"name": "back_home_2", "cmd": "btn back", "expect": {"ok": True, "screen": "HOME"}, "expect_frame_change": True},
-        {"name": "final_snapshot", "cmd": "state", "expect": {"ok": True, "screen": "HOME"}},
+        {"name": "enc_to_apps_menu", "cmd": "enc 1", "expect": {"ok": True, "screen": "HOME", "cursor": 1}},
+        {"name": "enc_to_apps_item", "cmd": "enc 1", "expect": {"ok": True, "screen": "HOME", "cursor": 2}, "expect_frame_change": True},
+        {"name": "open_apps", "cmd": "btn action", "expect": {"ok": True, "screen": "APPS", "apps": 2}, "expect_frame_change": True},
+        {"name": "live_dl_wifi", "cmd": "appdl wifi live_note 1.0.0 LIVE_NOTE_PAYLOAD", "expect": {"ok": True, "app_id": "live_note", "transport": "wifi", "apps": 3, "verified": True}, "expect_frame_change": True},
+        {"name": "live_dl_ble", "cmd": "appdl ble live_ble 1.0.0 BLE_NOTE_PAYLOAD", "expect": {"ok": True, "app_id": "live_ble", "transport": "ble", "apps": 4, "verified": True}, "expect_frame_change": True},
+        {"name": "wifi_off", "cmd": "periph wifi off", "expect": {"ok": True, "enabled": False}},
+        {"name": "live_dl_wifi_refused", "cmd": "appdl wifi blocked 1.0.0 BLOCKED_PAYLOAD", "expect": {"ok": False, "error": "radio_disabled", "apps": 4}},
+        {"name": "wifi_on", "cmd": "periph wifi on", "expect": {"ok": True, "enabled": True}},
+        {"name": "flash_off", "cmd": "periph ext_flash off", "expect": {"ok": True, "enabled": False}},
+        {"name": "live_dl_flash_refused", "cmd": "appdl ble blocked2 1.0.0 BLOCKED_PAYLOAD", "expect": {"ok": False, "error": "ext_flash_disabled", "apps": 4}},
+        {"name": "flash_on", "cmd": "periph ext_flash on", "expect": {"ok": True, "enabled": True}},
+        {"name": "bad_sha_refused", "cmd": "appdl wifi badsha 1.0.0 BADSHA_PAYLOAD 0000000000000000000000000000000000000000000000000000000000000000", "expect": {"ok": False, "error": "sha256_mismatch", "apps": 4}},
+        {"name": "select_live_note", "cmd": "enc 2", "expect": {"ok": True, "screen": "APPS", "cursor": 2}, "expect_frame_change": True},
+        {"name": "launch_selected_app", "cmd": "btn action", "expect": {"ok": True, "screen": "APPS", "running": 2, "apps": 4}, "expect_frame_change": True},
+        {"name": "launch_by_index", "cmd": "applaunch 3", "expect": {"ok": True, "index": 3, "app_id": "live_ble", "running": 3, "verified": True}, "expect_frame_change": True},
+        {"name": "final_snapshot", "cmd": "state", "expect": {"ok": True, "screen": "APPS"}},
     ]
 
 

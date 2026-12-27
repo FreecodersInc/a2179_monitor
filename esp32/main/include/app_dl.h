@@ -34,3 +34,6 @@ bool app_dl_install(const app_manifest_t *manifest, const uint8_t *payload, size
 int app_dl_count(void);
 const installed_app_t *app_dl_get(int idx);
 bool app_dl_verify_stored(int idx);
+bool app_dl_launch(int idx);
+int app_dl_running(void);
+const char *app_dl_last_error(void);

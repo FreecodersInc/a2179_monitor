@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-session-and-periphs-2026-12-27",
-  "why": "Verify long-lived ESP32 Handheld OS QEMU session, unified external control channel, scripted scenario check, and all 17 peripherals (original 13 plus LSM6DSO gyroscope 0x6A, DS3231 RTC with backup battery 0x68, SHT40 humidity sensor 0x44, and DRV2605L I2C haptic vibration driver 0x5A keeping GPIO 12 untouched), while keeping short one-shot CI checks green.",
+  "id": "esp32-handheld-live-app-dl-launch-2026-12-27",
+  "why": "Verify live-session program download over Wi-Fi and BLE into external flash with SHA-256 check, refusal when the radio or flash is off, and launch of the selected app from the APPS screen, while keeping the long-lived session and all 17 peripherals green.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-session-and-periphs-2026-12-27",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-live-app-dl-launch-2026-12-27",
   "time_budget_s": 3600
 }

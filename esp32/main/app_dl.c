@@ -9,11 +9,20 @@
 
 static installed_app_t s_apps[MAX_INSTALLED_APPS];
 static int s_app_count = 0;
+static int s_running = -1;
+static const char *s_last_error = "";
+
+static void set_error(const char *reason)
+{
+    s_last_error = reason ? reason : "";
+}
 
 void app_dl_init(void)
 {
     memset(s_apps, 0, sizeof(s_apps));
     s_app_count = 0;
+    s_running = -1;
+    s_last_error = "";
 }
 
 static const char *transport_name(app_transport_t t)
@@ -24,10 +33,12 @@ static const char *transport_name(app_transport_t t)
 bool app_dl_install(const app_manifest_t *manifest, const uint8_t *payload, size_t payload_len)
 {
     if (!manifest || !payload || payload_len == 0 || payload_len != manifest->size) {
+        set_error("invalid_args");
         trace_event("app_dl_error", "\"reason\":\"invalid_args\"");
         return false;
     }
     if (s_app_count >= MAX_INSTALLED_APPS) {
+        set_error("slots_full");
         trace_event("app_dl_error", "\"reason\":\"slots_full\"");
         return false;
     }
@@ -36,10 +47,12 @@ bool app_dl_install(const app_manifest_t *manifest, const uint8_t *payload, size
         char buf[96];
         snprintf(buf, sizeof(buf), "\"reason\":\"radio_disabled\",\"transport\":\"%s\"",
                  transport_name(manifest->transport));
+        set_error("radio_disabled");
         trace_event("app_dl_error", buf);
         return false;
     }
     if (!periph_is_enabled(PERIPH_EXT_FLASH)) {
+        set_error("ext_flash_disabled");
         trace_event("app_dl_error", "\"reason\":\"ext_flash_disabled\"");
         return false;
     }
@@ -49,6 +62,7 @@ bool app_dl_install(const app_manifest_t *manifest, const uint8_t *payload, size
     if (strcmp(computed, manifest->sha256_hex) != 0) {
         char buf[128];
         snprintf(buf, sizeof(buf), "\"reason\":\"sha256_mismatch\",\"app_id\":\"%s\"", manifest->app_id);
+        set_error("sha256_mismatch");
         trace_event("app_dl_error", buf);
         return false;
     }
@@ -56,15 +70,18 @@ bool app_dl_install(const app_manifest_t *manifest, const uint8_t *payload, size
     /* Each app occupies 1 sector (4KB) in simulated external flash */
     uint32_t sector = (uint32_t)s_app_count;
     if (payload_len > EXT_FLASH_SECTOR_SIZE) {
+        set_error("too_large");
         trace_event("app_dl_error", "\"reason\":\"too_large\"");
         return false;
     }
     if (!ext_flash_erase_sector(sector)) {
+        set_error("erase_failed");
         trace_event("app_dl_error", "\"reason\":\"erase_failed\"");
         return false;
     }
     uint32_t addr = sector * EXT_FLASH_SECTOR_SIZE;
     if (!ext_flash_write(addr, payload, payload_len)) {
+        set_error("write_failed");
         trace_event("app_dl_error", "\"reason\":\"write_failed\"");
         return false;
     }
@@ -82,6 +99,7 @@ bool app_dl_install(const app_manifest_t *manifest, const uint8_t *payload, size
     snprintf(buf, sizeof(buf),
              "\"app_id\":\"%s\",\"version\":\"%s\",\"transport\":\"%s\",\"bytes\":%lu,\"verified\":true",
              slot->app_id, slot->version, transport_name(slot->transport), (unsigned long)slot->size);
+    set_error("");
     trace_event("app_dl_complete", buf);
     return true;
 }
@@ -106,4 +124,42 @@ bool app_dl_verify_stored(int idx)
     char digest[65];
     sha256_hex(buf, slot->size, digest);
     return strcmp(digest, slot->sha256_hex) == 0;
+}
+
+int app_dl_running(void)
+{
+    return s_running;
+}
+
+const char *app_dl_last_error(void)
+{
+    return s_last_error;
+}
+
+bool app_dl_launch(int idx)
+{
+    const installed_app_t *slot = app_dl_get(idx);
+    if (!slot || !slot->valid) {
+        set_error("bad_index");
+        trace_event("app_launch_error", "\"reason\":\"bad_index\"");
+        return false;
+    }
+    if (!periph_is_enabled(PERIPH_EXT_FLASH)) {
+        set_error("ext_flash_disabled");
+        trace_event("app_launch_error", "\"reason\":\"ext_flash_disabled\"");
+        return false;
+    }
+    if (!app_dl_verify_stored(idx)) {
+        set_error("sha256_mismatch");
+        trace_event("app_launch_error", "\"reason\":\"sha256_mismatch\"");
+        return false;
+    }
+    s_running = idx;
+    set_error("");
+    char buf[160];
+    snprintf(buf, sizeof(buf),
+             "\"app_id\":\"%s\",\"version\":\"%s\",\"index\":%d,\"verified\":true",
+             slot->app_id, slot->version, idx);
+    trace_event("app_launch", buf);
+    return true;
 }

@@ -1,4 +1,6 @@
 #include "ctrl_chan.h"
+#include "app_dl.h"
+#include "sha256_util.h"
 #include "board_pins.h"
 #include "bus.h"
 #include "epd_ui.h"
@@ -96,9 +98,9 @@ static ctrl_result_t handle_button(button_id_t btn, const char *name)
     }
 
     refresh_display();
-    char extra[96];
-    snprintf(extra, sizeof(extra), "\"button\":\"%s\",\"presses\":%lu",
-             name, (unsigned long)button_press_count(btn));
+    char extra[140];
+    snprintf(extra, sizeof(extra), "\"button\":\"%s\",\"presses\":%lu,\"running\":%d,\"apps\":%d",
+             name, (unsigned long)button_press_count(btn), app_dl_running(), app_dl_count());
     emit_ack("btn", true, extra);
     return CTRL_OK;
 }
@@ -511,6 +513,59 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
         emit_ack("power", ok, extra);
         return ok ? CTRL_OK : CTRL_ERR;
     }
+    if (ascii_ieq(verb, "appdl")) {
+        if (nt < 5) { emit_err("appdl", "need_transport_id_version_payload"); return CTRL_ERR; }
+        app_transport_t tr;
+        if (ascii_ieq(tok[1], "wifi")) tr = APP_TRANSPORT_WIFI;
+        else if (ascii_ieq(tok[1], "ble")) tr = APP_TRANSPORT_BLE;
+        else { emit_err("appdl", "bad_transport"); return CTRL_ERR; }
+        const uint8_t *payload = (const uint8_t *)tok[4];
+        size_t payload_len = strlen(tok[4]);
+        app_manifest_t m;
+        memset(&m, 0, sizeof(m));
+        snprintf(m.app_id, sizeof(m.app_id), "%s", tok[2]);
+        snprintf(m.version, sizeof(m.version), "%s", tok[3]);
+        m.size = (uint32_t)payload_len;
+        m.transport = tr;
+        if (nt >= 6) {
+            snprintf(m.sha256_hex, sizeof(m.sha256_hex), "%s", tok[5]);
+        } else {
+            sha256_hex(payload, payload_len, m.sha256_hex);
+        }
+        bool ok = app_dl_install(&m, payload, payload_len);
+        refresh_display();
+        char extra[220];
+        if (ok) {
+            snprintf(extra, sizeof(extra),
+                     "\"app_id\":\"%s\",\"version\":\"%s\",\"transport\":\"%s\",\"apps\":%d,\"verified\":true,\"sha256\":\"%s\"",
+                     m.app_id, m.version, (tr == APP_TRANSPORT_WIFI) ? "wifi" : "ble",
+                     app_dl_count(), m.sha256_hex);
+        } else {
+            snprintf(extra, sizeof(extra), "\"error\":\"%s\",\"apps\":%d",
+                     app_dl_last_error(), app_dl_count());
+        }
+        emit_ack("appdl", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "applaunch")) {
+        if (nt < 2) { emit_err("applaunch", "need_index"); return CTRL_ERR; }
+        int idx = atoi(tok[1]);
+        bool ok = app_dl_launch(idx);
+        refresh_display();
+        char extra[180];
+        if (ok) {
+            const installed_app_t *a = app_dl_get(idx);
+            snprintf(extra, sizeof(extra),
+                     "\"index\":%d,\"app_id\":\"%s\",\"running\":%d,\"verified\":true",
+                     idx, a ? a->app_id : "", app_dl_running());
+        } else {
+            snprintf(extra, sizeof(extra), "\"error\":\"%s\",\"index\":%d",
+                     app_dl_last_error(), idx);
+        }
+        emit_ack("applaunch", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+
     if (ascii_ieq(verb, "state") || ascii_ieq(verb, "snapshot")) {
         emit_snapshot();
         refresh_display();

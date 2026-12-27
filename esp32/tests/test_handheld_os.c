@@ -235,6 +235,19 @@ static void test_app_download_wifi_ble(void)
     assert(app_dl_install(&m2, bin2, sizeof(bin2)));
     assert(app_dl_count() == 2);
     assert(app_dl_verify_stored(1));
+
+    /* Launch verifies the stored image and remembers the running app */
+    assert(app_dl_running() == -1);
+    assert(app_dl_launch(1));
+    assert(app_dl_running() == 1);
+    assert(!app_dl_launch(7));
+    assert(strcmp(app_dl_last_error(), "bad_index") == 0);
+    periph_set_enabled(PERIPH_EXT_FLASH, false);
+    assert(!app_dl_launch(0));
+    assert(strcmp(app_dl_last_error(), "ext_flash_disabled") == 0);
+    periph_set_enabled(PERIPH_EXT_FLASH, true);
+    assert(app_dl_launch(0));
+    assert(app_dl_running() == 0);
     printf("[PASS] test_app_download_wifi_ble\n");
 }
 

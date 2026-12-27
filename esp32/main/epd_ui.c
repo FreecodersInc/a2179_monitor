@@ -181,6 +181,10 @@ static int menu_item_count(ui_screen_t scr)
     switch (scr) {
         case UI_SCREEN_HOME:        return 5;
         case UI_SCREEN_PERIPHERALS: return PERIPH_COUNT;
+        case UI_SCREEN_APPS: {
+            int n = app_dl_count();
+            return n > 0 ? n : 1;
+        }
         default:                    return 1;
     }
 }
@@ -216,6 +220,10 @@ void epd_ui_on_button(button_id_t btn)
             if (s_cursor >= 0 && s_cursor < PERIPH_COUNT) {
                 periph_id_t pid = (periph_id_t)s_cursor;
                 periph_set_enabled(pid, !periph_is_enabled(pid));
+            }
+        } else if (s_screen == UI_SCREEN_APPS) {
+            if (s_cursor >= 0 && s_cursor < app_dl_count()) {
+                (void)app_dl_launch(s_cursor);
             }
         }
     }
@@ -354,17 +362,31 @@ uint32_t epd_ui_render(void)
         fb_draw_text(6, 114, "ACT/SW:TOGGLE  BACK:HOME", true);
     } else if (s_screen == UI_SCREEN_APPS) {
         char line[96];
+        int running = app_dl_running();
         snprintf(line, sizeof(line), "INSTALLED APPS: %d", app_dl_count());
-        fb_draw_text(6, 22, line, true);
-        for (int i = 0; i < app_dl_count() && i < 4; ++i) {
+        fb_draw_text(6, 18, line, true);
+        int start = 0;
+        if (s_cursor >= 4) start = s_cursor - 3;
+        for (int row = 0; row < 4 && (start + row) < app_dl_count(); ++row) {
+            int i = start + row;
             const installed_app_t *a = app_dl_get(i);
-            snprintf(line, sizeof(line), "%d. %s v%s (%s) %luB",
+            int y = 34 + row * 16;
+            bool sel = (i == s_cursor);
+            if (sel) fb_fill_rect(4, y - 2, EPD_WIDTH - 8, 13, true);
+            snprintf(line, sizeof(line), "%d. %s v%s (%s)%s",
                      i + 1, a->app_id, a->version,
                      a->transport == APP_TRANSPORT_WIFI ? "WIFI" : "BLE",
-                     (unsigned long)a->size);
-            fb_draw_text(6, 40 + i * 16, line, true);
+                     (i == running) ? " RUN" : "");
+            fb_draw_text(10, y, line, !sel);
         }
-        fb_draw_text(6, 114, "EXT FLASH W25Q128JV  BACK:HOME", true);
+        if (running >= 0) {
+            const installed_app_t *a = app_dl_get(running);
+            if (a) {
+                snprintf(line, sizeof(line), "RUNNING: %s", a->app_id);
+                fb_draw_text(6, 100, line, true);
+            }
+        }
+        fb_draw_text(6, 114, "ACT/SW:RUN  BACK:HOME", true);
     } else if (s_screen == UI_SCREEN_OTA) {
         const ota_status_t *st = ota_mgr_status();
         char line[96];
