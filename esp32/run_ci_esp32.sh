@@ -57,6 +57,7 @@ emit("CFG_TARGET", cfg.get("target", "esp32"))
 emit("CFG_OUT", cfg.get("output_dir", "~/.a2179_monitor/esp32/runs/esp32-blink-hello"))
 emit("CFG_QEMU_SECONDS", cfg.get("qemu_seconds", 25))
 emit("CFG_MIN_BLINK", cfg.get("min_blink_cycles", 1))
+emit("CFG_REQUIRE_PERIPH", 1 if cfg.get("require_periph_check", False) else 0)
 PY
 )"
 
@@ -336,6 +337,9 @@ if [[ -n "$CC_BIN" ]]; then
   "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
     esp32/tests/test_handheld_os.c \
     esp32/main/trace.c \
+    esp32/main/bus.c \
+    esp32/main/periph_drv.c \
+    esp32/main/periph_check.c \
     esp32/main/sha256_util.c \
     esp32/main/periph_mgr.c \
     esp32/main/power_mgr.c \
@@ -346,6 +350,23 @@ if [[ -n "$CC_BIN" ]]; then
     -lm -o "$OUTPUT_DIR/test_handheld_os"
   "$OUTPUT_DIR/test_handheld_os" > "$OUTPUT_DIR/c_tests.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/c_tests.log"
+  echo "[esp32-ci] running peripheral bus communication check (host harness)"
+  "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
+    esp32/tests/test_periph_bus.c \
+    esp32/main/trace.c \
+    esp32/main/bus.c \
+    esp32/main/periph_drv.c \
+    esp32/main/periph_check.c \
+    esp32/main/sha256_util.c \
+    esp32/main/periph_mgr.c \
+    esp32/main/power_mgr.c \
+    esp32/main/sensors.c \
+    esp32/main/epd_ui.c \
+    esp32/main/app_dl.c \
+    esp32/main/ota_mgr.c \
+    -lm -o "$OUTPUT_DIR/test_periph_bus"
+  "$OUTPUT_DIR/test_periph_bus" > "$OUTPUT_DIR/periph_bus_host.log"
+  grep -v '^A2179TRACE ' "$OUTPUT_DIR/periph_bus_host.log"
 else
   echo "[esp32-ci] warning: no host C compiler found, skipping host C unit tests"
 fi
@@ -373,6 +394,9 @@ echo "[esp32-ci] starting QEMU for up to ${QEMU_SECONDS}s"
 echo "[esp32-ci] collecting traces"
 set +e
 COLLECT_ARGS=(--uart "$OUTPUT_DIR/uart.log" --out-dir "$OUTPUT_DIR" --min-blink-cycles "$CFG_MIN_BLINK")
+if [[ "${CFG_REQUIRE_PERIPH:-0}" == "1" ]]; then
+  COLLECT_ARGS+=(--require-periph-check)
+fi
 if [[ -n "$SUMMARY_JSON" ]]; then
   COLLECT_ARGS+=(--summary-json "$SUMMARY_JSON")
 fi

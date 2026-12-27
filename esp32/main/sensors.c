@@ -1,4 +1,5 @@
 #include "sensors.h"
+#include "periph_drv.h"
 #include "periph_mgr.h"
 #include "trace.h"
 
@@ -9,10 +10,12 @@
 #include <string.h>
 
 #ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#if CONFIG_SPIRAM
 #include "esp_psram.h"
 #endif
+#endif
 
-static uint8_t s_ext_flash[EXT_FLASH_SECTOR_SIZE * EXT_FLASH_SIM_SECTORS];
 static gps_data_t s_last_gps;
 
 static uint8_t s_btn_debounce[BTN_ID_COUNT];
@@ -21,7 +24,8 @@ static uint32_t s_btn_presses[BTN_ID_COUNT];
 
 void sensors_init(void)
 {
-    memset(s_ext_flash, 0xFF, sizeof(s_ext_flash));
+    bus_init(-1);
+    gps_uart_start();
     memset(&s_last_gps, 0, sizeof(s_last_gps));
     /* Default deterministic GPS fix (Luxembourg City) for QEMU emulation */
     gps_parse_nmea_gga(
@@ -33,27 +37,25 @@ void sensors_init(void)
 bool sensor_read_pressure(pressure_data_t *out)
 {
     if (!out || !periph_is_enabled(PERIPH_PRESSURE)) return false;
-    out->pressure_pa = 101325;
-    out->temp_centi_c = 2240;
-    out->altitude_dm = 3045;
-    return true;
+    uint8_t id = 0;
+    if (bmp280_init(&id) != BUS_OK) return false;
+    return bmp280_read(&out->pressure_pa, &out->temp_centi_c) == BUS_OK;
 }
 
 bool sensor_read_accel(accel_data_t *out)
 {
     if (!out || !periph_is_enabled(PERIPH_ACCEL)) return false;
-    out->ax_mg = 12;
-    out->ay_mg = -8;
-    out->az_mg = 998;
-    return true;
+    uint8_t who = 0;
+    if (lsm303_accel_init(&who) != BUS_OK) return false;
+    return lsm303_accel_read(&out->ax_mg, &out->ay_mg, &out->az_mg) == BUS_OK;
 }
 
 bool sensor_read_mag(mag_data_t *out)
 {
     if (!out || !periph_is_enabled(PERIPH_MAG)) return false;
-    out->mx_mgauss = 210;
-    out->my_mgauss = 120;
-    out->mz_mgauss = -420;
+    uint8_t who = 0;
+    if (lsm303_mag_init(&who) != BUS_OK) return false;
+    if (lsm303_mag_read(&out->mx_mgauss, &out->my_mgauss, &out->mz_mgauss) != BUS_OK) return false;
     double rad = atan2((double)out->my_mgauss, (double)out->mx_mgauss);
     double deg = rad * (180.0 / 3.14159265358979323846);
     if (deg < 0.0) deg += 360.0;
@@ -64,10 +66,11 @@ bool sensor_read_mag(mag_data_t *out)
 bool sensor_read_nfc(nfc_data_t *out)
 {
     if (!out || !periph_is_enabled(PERIPH_NFC)) return false;
-    static const uint8_t uid[4] = { 0x04, 0xA2, 0x17, 0x9F };
-    out->tag_present = true;
-    out->uid_len = 4;
-    memcpy(out->uid, uid, 4);
+    memset(out, 0, sizeof(*out));
+    if (pn532_get_firmware(NULL, NULL) != BUS_OK) return false;
+    if (pn532_sam_config() != BUS_OK) return false;
+    if (pn532_list_passive_target(out->uid, &out->uid_len) != BUS_OK) return false;
+    out->tag_present = out->uid_len > 0;
     snprintf(out->ndef_text, sizeof(out->ndef_text), "a2179:handheld-tag");
     return true;
 }
@@ -137,32 +140,34 @@ bool gps_parse_nmea_gga(const char *sentence, gps_data_t *out)
 bool sensor_read_gps(gps_data_t *out)
 {
     if (!out || !periph_is_enabled(PERIPH_GPS)) return false;
+    gps_data_t g;
+    if (gps_uart_poll(&g, NULL, NULL)) s_last_gps = g;
     *out = s_last_gps;
     return true;
 }
+
+/* External flash goes through the W25Q128JV SPI driver (JEDEC, WREN, erase, program, read). */
+#define EXT_FLASH_WINDOW (EXT_FLASH_SECTOR_SIZE * EXT_FLASH_SIM_SECTORS)
 
 bool ext_flash_erase_sector(uint32_t sector_idx)
 {
     if (!periph_is_enabled(PERIPH_EXT_FLASH)) return false;
     if (sector_idx >= EXT_FLASH_SIM_SECTORS) return false;
-    memset(&s_ext_flash[sector_idx * EXT_FLASH_SECTOR_SIZE], 0xFF, EXT_FLASH_SECTOR_SIZE);
-    return true;
+    return w25q_erase_sector(sector_idx * EXT_FLASH_SECTOR_SIZE) == BUS_OK;
 }
 
 bool ext_flash_write(uint32_t addr, const uint8_t *data, size_t len)
 {
     if (!periph_is_enabled(PERIPH_EXT_FLASH) || !data) return false;
-    if (addr + len > sizeof(s_ext_flash)) return false;
-    memcpy(&s_ext_flash[addr], data, len);
-    return true;
+    if (addr + len > EXT_FLASH_WINDOW) return false;
+    return w25q_program(addr, data, len) == BUS_OK;
 }
 
 bool ext_flash_read(uint32_t addr, uint8_t *out, size_t len)
 {
     if (!periph_is_enabled(PERIPH_EXT_FLASH) || !out) return false;
-    if (addr + len > sizeof(s_ext_flash)) return false;
-    memcpy(out, &s_ext_flash[addr], len);
-    return true;
+    if (addr + len > EXT_FLASH_WINDOW) return false;
+    return w25q_read(addr, out, len) == BUS_OK;
 }
 
 bool psram_self_test(size_t *out_bytes, bool *out_hardware)
@@ -170,7 +175,7 @@ bool psram_self_test(size_t *out_bytes, bool *out_hardware)
     if (!periph_is_enabled(PERIPH_PSRAM)) return false;
     bool hw = false;
     size_t sz = 8u * 1024u * 1024u;
-#ifdef ESP_PLATFORM
+#if defined(ESP_PLATFORM) && CONFIG_SPIRAM
     if (esp_psram_is_initialized()) {
         hw = true;
         sz = esp_psram_get_size();

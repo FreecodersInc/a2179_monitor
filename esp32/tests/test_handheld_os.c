@@ -105,7 +105,7 @@ static void test_sensors_storage_and_inputs(void)
     mag_data_t mag;
     nfc_data_t nfc;
     gps_data_t gps;
-    assert(sensor_read_pressure(&baro) && baro.pressure_pa == 101325);
+    assert(sensor_read_pressure(&baro) && baro.pressure_pa == 100653 /* BMP280 datasheet example raw values, read over I2C */);
     assert(sensor_read_accel(&acc) && acc.az_mg > 900);
     assert(sensor_read_mag(&mag) && mag.heading_deg < 360);
     assert(sensor_read_nfc(&nfc) && nfc.tag_present && nfc.uid_len == 4);

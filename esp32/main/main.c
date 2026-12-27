@@ -10,6 +10,7 @@
 #include "board_pins.h"
 #include "epd_ui.h"
 #include "ota_mgr.h"
+#include "periph_drv.h"
 #include "periph_mgr.h"
 #include "power_mgr.h"
 #include "sensors.h"
@@ -121,6 +122,9 @@ static void run_handheld_self_check(void)
     epd_ui_emit_trace_frame();
 
     trace_event("os_ready", "\"version\":\"1.1.0\",\"peripherals\":13,\"apps\":2");
+
+    /* 7. Peripheral bus communication verification (all 13 peripherals) */
+    periph_check_run();
     printf("handheld os ready\n");
     fflush(stdout);
 }

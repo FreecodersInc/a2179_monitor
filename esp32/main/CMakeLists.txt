@@ -2,6 +2,9 @@ idf_component_register(
     SRCS
         "main.c"
         "trace.c"
+        "bus.c"
+        "periph_drv.c"
+        "periph_check.c"
         "sha256_util.c"
         "periph_mgr.c"
         "power_mgr.c"

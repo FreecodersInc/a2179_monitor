@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-os-qemu-2026-12-26",
-  "why": "Classic ESP32 handheld expansion: KiCad + Wokwi schematic (e-ink, power/battery V+I, pressure, accel, mag, NFC ['nft'->NFC], ext flash, PSRAM, GPS, buttons, infinite rotary encoder), modular ESP-IDF OS (peripheral runtime enable/disable, power-saving modes, e-ink framebuffer UI, Wi-Fi/BLE app download with SHA-256, A/B OTA self-update), C + Python unit tests, and QEMU end-to-end verification.",
-  "config": "esp32/handheld_os.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-os-qemu-2026-12-26",
+  "id": "esp32-handheld-periph-bus-qemu-2026-12-27",
+  "why": "Peripheral bus communication check for the Handheld OS: OS drivers (I2C INA219/BMP280/LSM303AGR/PN532, SPI SSD1680 e-ink and W25Q128JV flash, UART GPS NMEA, GPIO buttons/encoder, PSRAM pattern, virtual Wi-Fi/BLE link peers) exchange real bus transactions with virtual responder devices, on the host harness and inside Espressif QEMU, with a per-peripheral PASS/FAIL matrix in A2179TRACE periph_check events.",
+  "config": "esp32/periph_check.json",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-periph-bus-qemu-2026-12-27",
   "time_budget_s": 3600
 }

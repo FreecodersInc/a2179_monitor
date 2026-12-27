@@ -42,7 +42,33 @@ def parse_lines(text: str, source_hint: str | None = None) -> tuple[list[dict], 
     return events, plain
 
 
-def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1, require_os: bool = True) -> dict:
+PERIPH_NAMES = [
+    "epd", "pwr_mon", "pressure", "accel", "mag", "nfc", "ext_flash",
+    "psram", "gps", "buttons", "encoder", "wifi", "ble",
+]
+
+
+def periph_matrix(events: list[dict]) -> dict:
+    """Per-peripheral PASS/FAIL from periph_check events."""
+    rows = {}
+    for e in events:
+        if e.get("event") == "periph_check" and not e.get("parse_error"):
+            rows[str(e.get("name"))] = e
+    matrix = {}
+    for name in PERIPH_NAMES:
+        e = rows.get(name)
+        matrix[name] = {
+            "result": e.get("result", "MISSING") if e else "MISSING",
+            "bus": e.get("bus") if e else None,
+            "backend": e.get("backend") if e else None,
+            "txns": e.get("txns") if e else None,
+        }
+    summaries = [e for e in events if e.get("event") == "periph_check_summary" and not e.get("parse_error")]
+    ok = all(matrix[n]["result"] == "PASS" for n in PERIPH_NAMES) and bool(summaries) and summaries[-1].get("result") == "PASS"
+    return {"periph_check_ok": ok, "periph_matrix": matrix}
+
+
+def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1, require_os: bool = True, require_periph: bool = False) -> dict:
     good = [e for e in events if not e.get("parse_error")]
     hello = any(e.get("event") == "hello" for e in good) or any(
         "Hello world from a2179 esp32" in line for line in plain
@@ -77,8 +103,12 @@ def verdict(events: list[dict], plain: list[str], min_blink_cycles: int = 1, req
     os_ready = any(e.get("event") == "os_ready" for e in good)
 
     os_ok = bool(periph_init and sensors_ok and encoder_ok and epd_frames >= 2 and app_dl_ok and ota_ok and power_ok and os_ready)
+    pm = periph_matrix(events)
     ok = bool(hello and blink and parse_errors == 0 and (os_ok if require_os else True))
+    if require_periph:
+        ok = ok and pm["periph_check_ok"]
     return {
+        **pm,
         "ok": ok,
         "hello": bool(hello),
         "blink": bool(blink),
@@ -108,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-blink-cycles", type=int, default=1)
     ap.add_argument("--no-require-os", action="store_true", help="Only require legacy blink+hello checks")
     ap.add_argument("--summary-json", default=None)
+    ap.add_argument("--require-periph-check", action="store_true",
+                    help="Fail unless all 13 peripherals report PASS in periph_check events")
     a = ap.parse_args(argv)
 
     uart = Path(a.uart).expanduser()
@@ -131,7 +163,15 @@ def main(argv: list[str] | None = None) -> int:
         "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in events),
         encoding="utf-8",
     )
-    summary = verdict(events, plain, a.min_blink_cycles, require_os=not a.no_require_os)
+    summary = verdict(events, plain, a.min_blink_cycles, require_os=not a.no_require_os,
+                      require_periph=a.require_periph_check)
+    matrix = summary.get("periph_matrix") or {}
+    if any(v.get("result") != "MISSING" for v in matrix.values()):
+        print("peripheral communication matrix:")
+        for name in PERIPH_NAMES:
+            v = matrix[name]
+            print(f"  {name:<10} {str(v['bus']):<9} {v['result']:<8} txns={v['txns']}")
+        print(f"  periph_check_ok={summary['periph_check_ok']}")
     summary["uart"] = str(uart)
     summary["uart_excerpt"] = text[-1500:]
     qlog = out / "qemu.log"

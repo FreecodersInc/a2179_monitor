@@ -33,7 +33,79 @@ Nothing here changes `music/`, `images/`, or `.github/workflows/`.
 5. **Wi-Fi / BLE App Download Manager (`app_dl.c`)**: Downloads and verifies program manifests + binary payloads with FIPS 180-4 SHA-256 into external SPI flash; refuses downloads when the corresponding radio or external flash is disabled.
 6. **OS Self-Update / OTA (`ota_mgr.c`)**: A/B OTA state machine (`ota_0` <-> `ota_1`) with semver upgrade validation, SHA-256 verification, boot confirmation, and automatic rollback on failed health check.
 
-## 3. Quick Local Launch & Live E-Ink Screen Emulator (macOS / Linux)
+## 3. Peripheral Bus Communication Check (emulation)
+
+The OS peripheral drivers talk to devices only through the bus layer `esp32/main/bus.c` (`bus.h`): I2C, SPI, UART, GPIO, the SPI PSRAM protocol, and a virtual radio link. The drivers in `esp32/main/periph_drv.c` speak the real device protocols: INA219 registers, BMP280 chip id, calibration and compensation, LSM303AGR WHO_AM_I and output registers, PN532 framed commands with ACK and checksum, SSD1680 commands with D/C, RST and BUSY, W25Q128JV JEDEC, WREN, erase, program and read, NMEA over UART, and quadrature GPIO sampling.
+
+The backend is chosen at `bus_init()`:
+
+* `emu` (default on the host and in Espressif QEMU): virtual responder devices answer the transactions. QEMU emulates the ESP32 CPU, UART0 console, internal SPI flash and GPIO, but it has no models for the external I2C/SPI chips, the GPS, PSRAM or the Wi-Fi/BLE radios. So in QEMU the firmware runs on the emulated CPU and the driver transactions go to these virtual devices inside the firmware. Each peripheral emits an `A2179TRACE` event `periph_check` with `result` PASS or FAIL and the number of bus transactions `txns`, and the run ends with `periph_check_summary`.
+* `hw` (compiled with `-DA2179_HW_BUS`, physical board only): the same driver calls go to the real ESP-IDF `i2c_master`, `spi_master`, `uart` and `gpio` drivers.
+
+What is verified where:
+
+| Peripheral | Bus / protocol exercised | Where it runs |
+| --- | --- | --- |
+| `epd` | SPI + D/C, RST, BUSY GPIO, SSD1680 init, RAM write 4736 bytes, refresh | QEMU CPU + virtual SSD1680, host harness |
+| `pwr_mon` (battery V/I) | I2C 0x40, INA219 config, calibration, bus voltage, shunt, current | QEMU CPU + virtual INA219, host harness |
+| `pressure` | I2C 0x76, BMP280 id, reset, calibration, ctrl_meas, raw data, compensation | QEMU CPU + virtual BMP280, host harness |
+| `accel` | I2C 0x19, LSM303AGR WHO_AM_I_A, CTRL_REG1/4, OUT_X..Z | QEMU CPU + virtual LSM303AGR, host harness |
+| `mag` | I2C 0x1E, LSM303AGR WHO_AM_I_M, CFG_REG_A/C, OUTX..Z | QEMU CPU + virtual LSM303AGR, host harness |
+| `nfc` | I2C 0x24, PN532 GetFirmwareVersion, SAMConfiguration, InListPassiveTarget | QEMU CPU + virtual PN532, host harness |
+| `ext_flash` | SPI CS GPIO15, W25Q128JV JEDEC, WREN, status, sector erase, page program across a page boundary, read | QEMU CPU + virtual W25Q128JV, host harness |
+| `psram` | SPI PSRAM protocol 0x9F id, 0x02 write, 0x03 read, 64 KiB pattern | QEMU CPU + virtual SPI PSRAM (QEMU has no PSRAM chip, `psram_hw:false`) |
+| `gps` | UART2 byte stream, NMEA-0183 GGA with XOR checksum | QEMU CPU + virtual NEO-M8N stream, host harness |
+| `buttons` | GPIO 33/13/32 reads, active low, 3 sample debounce, bounce rejection | QEMU CPU + virtual pin levels, host harness |
+| `encoder` | GPIO 36/39 quadrature reads, Gray code decoder | QEMU CPU + virtual pin levels, host harness |
+| `wifi` | virtual link frames: association request/response, data frame/ACK | QEMU CPU + virtual AP (no RF in QEMU) |
+| `ble` | virtual link frames: HCI reset, LE connection, GATT write response | QEMU CPU + virtual BLE peer (no RF in QEMU) |
+
+Error paths are checked too: INA219 timeout injection, BMP280 access with the sensor rail off (NACK), PN532 absent (NACK), EPD access with the AUX rail off (NACK), W25Q128JV program without WREN (ignored), GPS sentence with a bad checksum (rejected), and button bounce (not counted).
+
+### Run it locally (host harness, no ESP-IDF needed)
+
+```bash
+cc -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
+  esp32/tests/test_periph_bus.c \
+  esp32/main/trace.c esp32/main/bus.c esp32/main/periph_drv.c esp32/main/periph_check.c \
+  esp32/main/sha256_util.c esp32/main/periph_mgr.c esp32/main/power_mgr.c \
+  esp32/main/sensors.c esp32/main/epd_ui.c esp32/main/app_dl.c esp32/main/ota_mgr.c \
+  -lm -o /tmp/test_periph_bus
+/tmp/test_periph_bus | grep '^PERIPH'
+echo "exit=$?"   # 0 when all 13 peripherals pass
+```
+
+### Run it in Espressif QEMU (ESP-IDF v5.5.7)
+
+```bash
+bash esp32/run_ci_esp32.sh --config esp32/periph_check.json
+```
+
+This runs the Python and C tests, the host harness, builds the firmware, boots it in QEMU and checks the UART trace. The output directory is `~/.a2179_monitor/esp32/runs/esp32-handheld-periph-bus-qemu-2026-12-27/`.
+
+To print the matrix from any captured UART log:
+
+```bash
+python3 esp32/tools/trace_collect.py \
+  --uart ~/.a2179_monitor/esp32/runs/esp32-handheld-periph-bus-qemu-2026-12-27/uart.log \
+  --out-dir /tmp/periph-check --min-blink-cycles 2 --require-periph-check
+```
+
+### How to read the output
+
+```
+PERIPH_CHECK pwr_mon   i2c   PASS txns=9 "addr":"0x40","status":"ok","vbat_mv":3980,"current_ma":120,...
+...
+PERIPH_CHECK_SUMMARY backend=emu passed=13 failed=0 total=13 PASS
+```
+
+* One `PERIPH_CHECK` line per peripheral: name, bus, PASS/FAIL, `txns` (bus transactions the OS issued to that device) and key values.
+* `txns` must be above 0: a PASS with no transactions would mean nothing was exchanged.
+* `backend=emu` means the virtual responder devices; `backend=hw` means real ESP-IDF bus drivers on the board.
+* `trace_collect.py --require-periph-check` exits 0 only when the legacy checks pass and all 13 peripherals report PASS. `summary.json` contains `periph_matrix`.
+* The sensor readings in emulation come from the virtual devices through the drivers. For example BMP280 returns the datasheet example values (100653 Pa, 25.08 C), not a constant in the driver.
+
+## 4. Quick Local Launch & Live E-Ink Screen Emulator (macOS / Linux)
 
 ### Option A: Fast local run + E-Ink Screen Emulator window (no ESP-IDF install required!)
 
@@ -87,7 +159,7 @@ python3 esp32/tools/epd_viewer.py \
 
 Open `esp32/hardware/handheld.kicad_pro` in KiCad 8 to inspect `handheld.kicad_sch` and `handheld.kicad_pcb`.
 
-## 4. Earlier manual setup, QEMU, Wokwi and tracing
+## 5. Earlier manual setup, QEMU, Wokwi and tracing
 
 The sections below are the earlier manual notes. The firmware project is now handheld_os, so a current build writes esp32/build/handheld_os.bin and esp32/build/handheld_os.elf. The older blink request esp32/blink_hello.json is still in the folder.
 
