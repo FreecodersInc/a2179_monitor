@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate complete, ERC-clean KiCad 8/9 schematic for A2179 Classic ESP32 Handheld Rev 1."""
+"""Generate complete, ERC-clean KiCad 8/9 schematic for A2179 Classic ESP32 Handheld Rev 1.2."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -95,20 +95,20 @@ def build_schematic() -> str:
             ("4", "IO36_ENC_A"),
             ("5", "IO39_ENC_B"),
             ("6", "IO34_GPS_RX"),
-            ("7", "IO35_EPD_BUSY"),
-            ("8", "IO32_ENC_SW"),
-            ("9", "IO33_BTN_BACK"),
+            ("7", "IO35_EXP"),
+            ("8", "IO32_I2S_MCLK"),
+            ("9", "IO33_IRQ_WAKE"),
             ("10", "IO25_GPS_TX"),
-            ("11", "IO26_PWR_SENS"),
-            ("12", "IO27_EPD_RST"),
-            ("13", "IO14_PWR_AUX"),
-            ("16", "IO13_BTN_ACT"),
+            ("11", "IO26_I2S_BCLK"),
+            ("12", "IO27_I2S_LRCK"),
+            ("13", "IO14_I2S_DIN"),
+            ("16", "IO13_I2S_DOUT"),
             ("1", "GND"),
         ],
         [
             ("35", "IO1_TX0"),
             ("34", "IO3_RX0"),
-            ("24", "IO2_LED"),
+            ("24", "IO2_EXP"),
             ("25", "IO0_BOOT"),
             ("26", "IO4_EPD_DC"),
             ("29", "IO5_EPD_CS"),
@@ -167,7 +167,7 @@ def build_schematic() -> str:
     add_lib(
         "Handheld:PN532", "U", "PN532_NFC_0x24",
         [("1", "VDD"), ("2", "GND"), ("3", "I0"), ("4", "I1")],
-        [("5", "SDA"), ("6", "SCL")],
+        [("5", "SDA"), ("6", "SCL"), ("25", "IRQ")],
         half_w=10.16,
     )
 
@@ -191,7 +191,7 @@ def build_schematic() -> str:
     add_lib(
         "Handheld:LSM6DSO", "U", "LSM6DSO_0x6A",
         [("8", "VDD"), ("5", "VDDIO"), ("6", "GND"), ("7", "GND2")],
-        [("14", "SDA"), ("13", "SCL"), ("1", "SDO_SA0"), ("12", "CS")],
+        [("14", "SDA"), ("13", "SCL"), ("1", "SDO_SA0"), ("12", "CS"), ("4", "INT1")],
         half_w=10.16,
     )
 
@@ -199,7 +199,7 @@ def build_schematic() -> str:
     add_lib(
         "Handheld:DS3231", "U", "DS3231SN_0x68",
         [("2", "VCC"), ("14", "VBAT"), ("13", "GND")],
-        [("15", "SDA"), ("16", "SCL")],
+        [("15", "SDA"), ("16", "SCL"), ("3", "INT_SQW")],
         half_w=10.16,
     )
 
@@ -247,6 +247,45 @@ def build_schematic() -> str:
     add_lib("Handheld:PMOS", "Q", "AO3401A", [("1", "G"), ("2", "S")], [("3", "D")], half_w=6.35)
     add_lib("Handheld:NMOS", "Q", "2N7002", [("1", "G"), ("2", "S")], [("3", "D")], half_w=6.35)
     add_lib("Handheld:NPN", "Q", "MMBT2222A", [("1", "B"), ("2", "E")], [("3", "C")], half_w=6.35)
+
+    # 17b. MCP23017 I2C GPIO expander
+    add_lib(
+        "Handheld:MCP23017", "U", "MCP23017_0x20",
+        [("9", "VDD"), ("10", "VSS"), ("12", "SCL"), ("13", "SDA"),
+         ("15", "A0"), ("16", "A1"), ("17", "A2"), ("18", "RESET"),
+         ("19", "INTB"), ("20", "INTA")],
+        [("21", "GPA0"), ("22", "GPA1"), ("23", "GPA2"), ("24", "GPA3"),
+         ("25", "GPA4"), ("26", "GPA5"), ("27", "GPA6"), ("28", "GPA7"),
+         ("1", "GPB0"), ("2", "GPB1"), ("3", "GPB2"), ("4", "GPB3"),
+         ("5", "GPB4"), ("6", "GPB5"), ("7", "GPB6"), ("8", "GPB7")],
+        half_w=12.70,
+    )
+
+    # 17c. ES8388 I2S codec
+    add_lib(
+        "Handheld:ES8388", "U", "ES8388_0x22",
+        [("1", "MCLK"), ("2", "DVDD"), ("3", "PVDD"), ("4", "DGND"),
+         ("5", "SCLK"), ("6", "DSDIN"), ("7", "LRCK"), ("8", "ASDOUT"),
+         ("26", "CE"), ("27", "CDATA"), ("28", "CCLK")],
+        [("10", "DACVREF"), ("11", "LOUT"), ("12", "ROUT"), ("13", "HPGND"),
+         ("16", "HPVDD"), ("17", "AVDD"), ("18", "AGND"), ("19", "ADCVREF"),
+         ("20", "VMID"), ("21", "RIN2"), ("22", "LIN2"), ("23", "RIN1"), ("24", "LIN1")],
+        half_w=12.70,
+    )
+
+    add_lib(
+        "Handheld:AUDIO_JACK_TRS", "J", "Jack_3.5mm_TRS",
+        [("1", "TIP"), ("2", "RING")],
+        [("3", "SLEEVE")],
+        half_w=7.62,
+    )
+
+    add_lib(
+        "Handheld:CONN_2x8", "J", "EXP_2x8",
+        [("1", "1"), ("3", "3"), ("5", "5"), ("7", "7"), ("9", "9"), ("11", "11"), ("13", "13"), ("15", "15")],
+        [("2", "2"), ("4", "4"), ("6", "6"), ("8", "8"), ("10", "10"), ("12", "12"), ("14", "14"), ("16", "16")],
+        half_w=7.62,
+    )
 
     # 18. Passives & Connectors
     add_lib("Handheld:R", "R", "10k", [("1", "1")], [("2", "2")], half_w=5.08)
@@ -328,11 +367,11 @@ def build_schematic() -> str:
         91.44, 76.20,
         {
             "2": "3V3_SYS", "3": "ESP_EN",
-            "4": "ENC_A", "5": "ENC_B", "6": "GPS_RX", "7": "EPD_BUSY",
-            "8": "ENC_SW", "9": "BTN_BACK", "10": "GPS_TX",
-            "11": "PWR_EN_SENS_NFC", "12": "EPD_RST", "13": "PWR_EN_GPS_EPD",
-            "16": "BTN_ACTION", "1": "GND",
-            "35": "UART0_TX", "34": "UART0_RX", "24": "LED_STATUS", "25": "GPIO0",
+            "4": "ENC_A", "5": "ENC_B", "6": "GPS_RX", "7": "EXP_GPIO35",
+            "8": "I2S_MCLK", "9": "IRQ_WAKE", "10": "GPS_TX",
+            "11": "I2S_BCLK", "12": "I2S_LRCK", "13": "I2S_DIN",
+            "16": "I2S_DOUT", "1": "GND",
+            "35": "UART0_TX", "34": "UART0_RX", "24": "EXP_GPIO2", "25": "GPIO0",
             "26": "EPD_DC", "29": "EPD_CS", "23": "EXT_FLASH_CS",
             "30": "SPI_SCK", "31": "SPI_MISO", "37": "SPI_MOSI",
             "33": "I2C_SDA", "36": "I2C_SCL", "38": "GND",
@@ -365,21 +404,21 @@ def build_schematic() -> str:
     place(
         "Handheld:BMP280", "U5", "BMP280_0x76", "Handheld:LGA-8_2.0x2.5mm",
         264.16, 38.10,
-        {"8": "3V3_SENS", "6": "3V3_SENS", "1": "GND", "7": "GND", "4": "I2C_SDA", "3": "I2C_SCL", "5": "GND", "2": "3V3_SENS"},
+        {"8": "3V3_SENS", "6": "3V3_SENS", "1": "GND", "7": "GND", "4": "I2C_SENS_SDA", "3": "I2C_SENS_SCL", "5": "GND", "2": "3V3_SENS"},
         mpn="BMP280", lcsc="C83291",
     )
 
     place(
         "Handheld:LSM303AGR", "U6", "LSM303AGR_0x19_0x1E", "Handheld:LGA-12_2.0x2.0mm",
         264.16, 76.20,
-        {"9": "3V3_SENS", "10": "3V3_SENS", "6": "GND", "8": "GND", "4": "I2C_SDA", "1": "I2C_SCL", "2": "3V3_SENS", "3": "3V3_SENS"},
+        {"9": "3V3_SENS", "10": "3V3_SENS", "6": "GND", "8": "GND", "4": "I2C_SENS_SDA", "1": "I2C_SENS_SCL", "2": "3V3_SENS", "3": "3V3_SENS"},
         mpn="LSM303AGRTR", lcsc="C194885",
     )
 
     place(
         "Handheld:PN532", "U7", "PN532_NFC_0x24", "Handheld:QFN-40_6x6mm",
         264.16, 114.30,
-        {"1": "3V3_SENS", "2": "GND", "3": "3V3_SENS", "4": "GND", "5": "I2C_SDA", "6": "I2C_SCL"},
+        {"1": "3V3_SENS", "2": "GND", "3": "3V3_SENS", "4": "GND", "5": "I2C_SENS_SDA", "6": "I2C_SENS_SCL", "25": "IRQ_WAKE"},
         mpn="PN5321A3HN/C106", lcsc="C26576",
     )
 
@@ -393,14 +432,14 @@ def build_schematic() -> str:
     place(
         "Handheld:LSM6DSO", "U10", "LSM6DSO_0x6A", "Handheld:LGA-14_2.5x3.0mm",
         345.44, 38.10,
-        {"8": "3V3_SENS", "5": "3V3_SENS", "6": "GND", "7": "GND", "14": "I2C_SDA", "13": "I2C_SCL", "1": "GND", "12": "3V3_SENS"},
+        {"8": "3V3_SENS", "5": "3V3_SENS", "6": "GND", "7": "GND", "14": "I2C_SENS_SDA", "13": "I2C_SENS_SCL", "1": "GND", "12": "3V3_SENS", "4": "IRQ_WAKE"},
         mpn="LSM6DSOTR", lcsc="C395089",
     )
 
     place(
         "Handheld:DS3231", "U11", "DS3231SN_0x68", "Handheld:SOIC-16W_7.5x10.3mm",
         345.44, 76.20,
-        {"2": "3V3_SYS", "14": "VBAT_RTC", "13": "GND", "15": "I2C_SDA", "16": "I2C_SCL"},
+        {"2": "3V3_SYS", "14": "VBAT_RTC", "13": "GND", "15": "I2C_SDA", "16": "I2C_SCL", "3": "IRQ_WAKE"},
         mpn="DS3231SN#", lcsc="C9055",
     )
 
@@ -414,14 +453,14 @@ def build_schematic() -> str:
     place(
         "Handheld:SHT40", "U12", "SHT40_0x44", "Handheld:DFN-4_1.5x1.5mm",
         345.44, 114.30,
-        {"3": "3V3_SENS", "4": "GND", "1": "I2C_SDA", "2": "I2C_SCL"},
+        {"3": "3V3_SENS", "4": "GND", "1": "I2C_SENS_SDA", "2": "I2C_SENS_SCL"},
         mpn="SHT40-AD1B-R2", lcsc="C2761797",
     )
 
     place(
         "Handheld:DRV2605L", "U13", "DRV2605L_0x5A", "Handheld:VSSOP-10_3x3mm",
         345.44, 152.40,
-        {"6": "3V3_AUX", "5": "3V3_AUX", "8": "GND", "3": "I2C_SDA", "2": "I2C_SCL", "7": "HAPTIC_P", "9": "HAPTIC_N"},
+        {"6": "3V3_AUX", "5": "3V3_AUX", "8": "GND", "3": "I2C_AUX_SDA", "2": "I2C_AUX_SCL", "7": "HAPTIC_P", "9": "HAPTIC_N"},
         mpn="DRV2605LDGSR", lcsc="C527464",
     )
 
@@ -496,9 +535,21 @@ def build_schematic() -> str:
     place("Handheld:NMOS", "Q4", "2N7002", "Handheld:SOT-23", 474.98, 236.22, {"1": "PWR_EN_GPS_EPD", "2": "GND", "3": "GATE_AUX"}, mpn="2N7002", lcsc="C8545")
     place("Handheld:R", "R16", "100k", "Handheld:R_0603", 474.98, 254.00, {"1": "PWR_EN_GPS_EPD", "2": "GND"}, mpn="RC0603FR-07100KL", lcsc="C25803")
 
-    # SECTION 6: I2C PULL-UPS ON 3V3_SENS, EN RC, CS/BTN/ENC PULL-UPS, UI, LED
-    place("Handheld:R", "R1", "4.7k", "Handheld:R_0603", 434.34, 38.10, {"1": "3V3_SENS", "2": "I2C_SDA"}, mpn="RC0603FR-074K7L", lcsc="C23162")
-    place("Handheld:R", "R2", "4.7k", "Handheld:R_0603", 434.34, 53.34, {"1": "3V3_SENS", "2": "I2C_SCL"}, mpn="RC0603FR-074K7L", lcsc="C23162")
+    # SECTION 6: I2C PULL-UPS ON 3V3_SYS + BSS138 ISOLATORS FOR 3V3_SENS & 3V3_AUX, EN RC, CS/BTN/ENC PULL-UPS, UI, LED
+    place("Handheld:R", "R1", "4.7k", "Handheld:R_0603", 434.34, 38.10, {"1": "3V3_SYS", "2": "I2C_SDA"}, mpn="RC0603FR-074K7L", lcsc="C23162")
+    place("Handheld:R", "R2", "4.7k", "Handheld:R_0603", 434.34, 53.34, {"1": "3V3_SYS", "2": "I2C_SCL"}, mpn="RC0603FR-074K7L", lcsc="C23162")
+
+    # BSS138 pass-FET I2C isolation for switched 3V3_SENS domain (prevents ESD back-powering when 3V3_SENS is off)
+    place("Handheld:NMOS", "Q7", "BSS138", "Handheld:SOT-23", 513.08, 38.10, {"1": "3V3_SENS", "2": "I2C_SENS_SDA", "3": "I2C_SDA"}, mpn="BSS138", lcsc="C78284")
+    place("Handheld:NMOS", "Q8", "BSS138", "Handheld:SOT-23", 513.08, 53.34, {"1": "3V3_SENS", "2": "I2C_SENS_SCL", "3": "I2C_SCL"}, mpn="BSS138", lcsc="C78284")
+    place("Handheld:R", "R28", "10k", "Handheld:R_0603", 548.64, 38.10, {"1": "3V3_SENS", "2": "I2C_SENS_SDA"}, mpn="RC0603FR-0710KL", lcsc="C25804")
+    place("Handheld:R", "R29", "10k", "Handheld:R_0603", 548.64, 53.34, {"1": "3V3_SENS", "2": "I2C_SENS_SCL"}, mpn="RC0603FR-0710KL", lcsc="C25804")
+
+    # BSS138 pass-FET I2C isolation for switched 3V3_AUX domain (DRV2605L)
+    place("Handheld:NMOS", "Q9", "BSS138", "Handheld:SOT-23", 513.08, 236.22, {"1": "3V3_AUX", "2": "I2C_AUX_SDA", "3": "I2C_SDA"}, mpn="BSS138", lcsc="C78284")
+    place("Handheld:NMOS", "Q10", "BSS138", "Handheld:SOT-23", 513.08, 254.00, {"1": "3V3_AUX", "2": "I2C_AUX_SCL", "3": "I2C_SCL"}, mpn="BSS138", lcsc="C78284")
+    place("Handheld:R", "R30", "10k", "Handheld:R_0603", 548.64, 236.22, {"1": "3V3_AUX", "2": "I2C_AUX_SDA"}, mpn="RC0603FR-0710KL", lcsc="C25804")
+    place("Handheld:R", "R31", "10k", "Handheld:R_0603", 548.64, 254.00, {"1": "3V3_AUX", "2": "I2C_AUX_SCL"}, mpn="RC0603FR-0710KL", lcsc="C25804")
 
     place("Handheld:R", "R17", "10k", "Handheld:R_0603", 434.34, 106.68, {"1": "3V3_SYS", "2": "ESP_EN"}, mpn="RC0603FR-0710KL", lcsc="C25804")
     place("Handheld:C", "C23", "1uF", "Handheld:C_0603", 434.34, 121.92, {"1": "ESP_EN", "2": "GND"}, mpn="CL10A105KB8NNNC", lcsc="C15849")
@@ -528,6 +579,83 @@ def build_schematic() -> str:
     place("Handheld:R", "R23", "10k", "Handheld:R_0603", 523.24, 167.64, {"1": "3V3_SYS", "2": "ENC_B"}, mpn="RC0603FR-0710KL", lcsc="C25804")
     place("Handheld:C", "C27", "100nF", "Handheld:C_0603", 556.26, 167.64, {"1": "ENC_B", "2": "GND"}, mpn="CL10B104KB8NNNC", lcsc="C14663")
     place("Handheld:R", "R24", "10k", "Handheld:R_0603", 523.24, 182.88, {"1": "3V3_SYS", "2": "ENC_SW"}, mpn="RC0603FR-0710KL", lcsc="C25804")
+
+
+    # SECTION 6b: MCP23017 expander, ES8388 codec, tape jack, expansion header
+    place(
+        "Handheld:MCP23017", "U16", "MCP23017_0x20", "Handheld:SSOP-28_5.3x10.2mm",
+        416.56, 190.50,
+        {
+            "9": "3V3_SYS", "10": "GND",
+            "12": "I2C_SCL", "13": "I2C_SDA",
+            "15": "GND", "16": "GND", "17": "GND", "18": "3V3_SYS",
+            "19": "IRQ_WAKE", "20": "IRQ_WAKE",
+            "21": "BTN_BACK", "22": "BTN_ACTION", "23": "ENC_SW", "24": "LED_STATUS",
+            "25": "EPD_RST", "26": "EPD_BUSY", "27": "PWR_EN_SENS_NFC", "28": "PWR_EN_GPS_EPD",
+            "1": "EXP_GPB0", "2": "EXP_GPB1", "3": "EXP_GPB2", "4": "EXP_GPB3",
+            "5": "EXP_GPB4", "6": "EXP_GPB5", "7": "EXP_GPB6", "8": "EXP_GPB7",
+        },
+        mpn="MCP23017-E/SS", lcsc="C506653",
+    )
+    place("Handheld:C", "C28", "100nF", "Handheld:C_0603", 416.56, 215.90, {"1": "3V3_SYS", "2": "GND"}, mpn="CL10B104KB8NNNC", lcsc="C14663")
+    place("Handheld:R", "R26", "10k", "Handheld:R_0603", 452.12, 215.90, {"1": "3V3_SYS", "2": "IRQ_WAKE"}, mpn="RC0603FR-0710KL", lcsc="C25804")
+    place("Handheld:R", "R27", "10k", "Handheld:R_0603", 487.68, 215.90, {"1": "3V3_AUX", "2": "EPD_RST"}, mpn="RC0603FR-0710KL", lcsc="C25804")
+
+    place(
+        "Handheld:ES8388", "U17", "ES8388_0x22", "Handheld:QFN-28_4x4mm",
+        416.56, 292.10,
+        {
+            "1": "I2S_MCLK", "2": "3V3_SYS", "3": "3V3_SYS", "4": "GND",
+            "5": "I2S_BCLK", "6": "I2S_DOUT", "7": "I2S_LRCK", "8": "I2S_DIN",
+            "26": "3V3_SYS", "27": "I2C_SDA", "28": "I2C_SCL",
+            "10": "CODEC_DACVREF", "11": "CODEC_LOUT", "12": "CODEC_ROUT",
+            "13": "GND", "16": "3V3_SYS", "17": "3V3_SYS", "18": "GND",
+            "19": "CODEC_ADCVREF", "20": "CODEC_VMID",
+            "21": "GND", "22": "GND", "23": "CODEC_RIN1", "24": "CODEC_LIN1",
+        },
+        mpn="ES8388", lcsc="C365737",
+    )
+    place("Handheld:C", "C29", "100nF", "Handheld:C_0603", 365.76, 317.50, {"1": "3V3_SYS", "2": "GND"}, mpn="CL10B104KB8NNNC", lcsc="C14663")
+    place("Handheld:C", "C30", "100nF", "Handheld:C_0603", 391.16, 317.50, {"1": "3V3_SYS", "2": "GND"}, mpn="CL10B104KB8NNNC", lcsc="C14663")
+    place("Handheld:C", "C31", "1uF", "Handheld:C_0603", 416.56, 317.50, {"1": "CODEC_DACVREF", "2": "GND"}, mpn="CL10A105KB8NNNC", lcsc="C15849")
+    place("Handheld:C", "C32", "1uF", "Handheld:C_0603", 441.96, 317.50, {"1": "CODEC_ADCVREF", "2": "GND"}, mpn="CL10A105KB8NNNC", lcsc="C15849")
+    place("Handheld:C", "C33", "10uF", "Handheld:C_0805", 467.36, 317.50, {"1": "CODEC_VMID", "2": "GND"}, mpn="CL21A106KAYNNNE", lcsc="C15850")
+    place("Handheld:C", "C34", "10uF", "Handheld:C_0805", 492.76, 317.50, {"1": "CODEC_LOUT", "2": "TAPE_OUT_L"}, mpn="CL21A106KAYNNNE", lcsc="C15850")
+    place("Handheld:C", "C35", "1uF", "Handheld:C_0603", 518.16, 317.50, {"1": "TAPE_IN_L", "2": "CODEC_LIN1"}, mpn="CL10A105KB8NNNC", lcsc="C15849")
+    place("Handheld:C", "C36", "10uF", "Handheld:C_0805", 543.56, 317.50, {"1": "CODEC_ROUT", "2": "TAPE_OUT_R"}, mpn="CL21A106KAYNNNE", lcsc="C15850")
+    place("Handheld:C", "C37", "1uF", "Handheld:C_0603", 568.96, 317.50, {"1": "TAPE_IN_R", "2": "CODEC_RIN1"}, mpn="CL10A105KB8NNNC", lcsc="C15849")
+
+    place(
+        "Handheld:AUDIO_JACK_TRS", "J2", "Jack_3.5mm_TRS_OUT",
+        "Handheld:Jack_3.5mm_TRS",
+        518.16, 292.10,
+        {"1": "TAPE_OUT_L", "2": "TAPE_OUT_R", "3": "GND"},
+        mpn="PJ-320B", lcsc="C431535",
+    )
+    place(
+        "Handheld:AUDIO_JACK_TRS", "J4", "Jack_3.5mm_TRS_IN",
+        "Handheld:Jack_3.5mm_TRS",
+        558.80, 292.10,
+        {"1": "TAPE_IN_L", "2": "TAPE_IN_R", "3": "GND"},
+        mpn="PJ-320B", lcsc="C431535",
+    )
+
+    place(
+        "Handheld:CONN_2x8", "J3", "EXP_2x8",
+        "Handheld:PinHeader_2x08_P2.54mm",
+        558.80, 198.12,
+        {
+            "1": "3V3_SYS", "2": "GND",
+            "3": "I2C_SDA", "4": "I2C_SCL",
+            "5": "EXP_GPIO2", "6": "EXP_GPIO35",
+            "7": "EXP_GPB0", "8": "EXP_GPB1",
+            "9": "EXP_GPB2", "10": "EXP_GPB3",
+            "11": "EXP_GPB4", "12": "EXP_GPB5",
+            "13": "EXP_GPB6", "14": "EXP_GPB7",
+            "15": "3V3_SYS", "16": "GND",
+        },
+        mpn="2x8_P2.54", lcsc="N/A",
+    )
 
     # SECTION 7: DECOUPLING CAPS (100nF PER IC: C1-C15) + BULK CAPS (C16-C22)
     decoupling = [
@@ -591,7 +719,7 @@ def build_schematic() -> str:
 \t(title_block
 \t\t(title "A2179 Classic ESP32 Handheld Rev 1")
 \t\t(date "2026-12-27")
-\t\t(rev "1.1")
+\t\t(rev "1.2")
 \t\t(comment 1 "Full schematic: ESP32-WROVER-E, 2.9in EPD, W25Q128JV, INA219+0.1R shunt, BMP280, LSM303AGR, PN532, NEO-M8N, LSM6DSO, DS3231, SHT40, DRV2605L")
 \t\t(comment 2 "Power: USB-C + 5.1k CC + CP2102N auto-reset + MCP73831 + TPS63020 + AO3401A/2N7002 3V3_SENS & 3V3_AUX rails + 100nF per IC")
 \t)
