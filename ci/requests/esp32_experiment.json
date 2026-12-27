@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-browser-second-screen-2026-12-27",
-  "why": "Verify browser second screen (virtual web screen IDE, program manager, interactive games) served by esp32/tools/web_screen.py over the QEMU host bridge, with strict dual-screen independence keeping the mini 2.9-inch e-ink screen untouched on its active program and modes, plus full 63-step live QEMU scenario and real A/B OTA.",
+  "id": "esp32-handheld-native-xtensa-programs-2026-12-27",
+  "why": "Verify native Xtensa machine-code programs (HOSX): host build with xtensa-esp32-elf-gcc, storage in external W25Q128 flash, load into internal IRAM with relocation, OS call table, clean exit, hang recovery by button and watchdog, web monitor load/start/debug/stop, host C and Python tests, and the 8-program QEMU scenario.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-browser-second-screen-2026-12-27",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-native-xtensa-programs-2026-12-27",
   "time_budget_s": 3600
 }

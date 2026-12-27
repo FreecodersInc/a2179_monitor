@@ -1,5 +1,5 @@
 {
-  "id": "esp32-handheld-browser-second-screen-2026-12-27",
+  "id": "esp32-handheld-native-xtensa-programs-2026-12-27",
   "target": "esp32",
   "idf_version": "v5.5.7",
   "emulator": "qemu",
@@ -7,5 +7,5 @@
   "min_blink_cycles": 2,
   "require_periph_check": true,
   "run_session_check": true,
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-browser-second-screen-2026-12-27"
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-native-xtensa-programs-2026-12-27"
 }
