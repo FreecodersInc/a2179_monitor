@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-live-app-dl-launch-2026-12-27",
-  "why": "Verify live-session program download over Wi-Fi and BLE into external flash with SHA-256 check, refusal when the radio or flash is off, and launch of the selected app from the APPS screen, while keeping the long-lived session and all 17 peripherals green.",
+  "id": "esp32-handheld-live-ota-self-update-2026-12-27",
+  "why": "Verify live-session OS self-update (A/B OTA staging over Wi-Fi and BLE with SHA-256 & semver checks, radio-off refusal, apply/reboot, rollback, and boot confirmation via UART0 control channel and interactive OTA screen) alongside polished 5-screen e-ink UI and all 17 peripherals.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-live-app-dl-launch-2026-12-27",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-live-ota-self-update-2026-12-27",
   "time_budget_s": 3600
 }

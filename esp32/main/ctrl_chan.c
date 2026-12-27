@@ -4,6 +4,7 @@
 #include "board_pins.h"
 #include "bus.h"
 #include "epd_ui.h"
+#include "ota_mgr.h"
 #include "periph_drv.h"
 #include "periph_mgr.h"
 #include "power_mgr.h"
@@ -98,9 +99,13 @@ static ctrl_result_t handle_button(button_id_t btn, const char *name)
     }
 
     refresh_display();
-    char extra[140];
-    snprintf(extra, sizeof(extra), "\"button\":\"%s\",\"presses\":%lu,\"running\":%d,\"apps\":%d",
-             name, (unsigned long)button_press_count(btn), app_dl_running(), app_dl_count());
+    const ota_status_t *ost = ota_mgr_status();
+    char extra[240];
+    snprintf(extra, sizeof(extra),
+             "\"button\":\"%s\",\"presses\":%lu,\"running\":%d,\"apps\":%d,"
+             "\"ota_version\":\"%s\",\"ota_slot\":%u,\"ota_state\":\"%s\"",
+             name, (unsigned long)button_press_count(btn), app_dl_running(), app_dl_count(),
+             ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state));
     emit_ack("btn", true, extra);
     return CTRL_OK;
 }
@@ -212,14 +217,17 @@ static void emit_snapshot(void)
                  (unsigned)rt.hour, (unsigned)rt.min, (unsigned)rt.sec);
     }
 
-    char buf[512];
+    const ota_status_t *ost = ota_mgr_status();
+    char buf[640];
     snprintf(buf, sizeof(buf),
              "\"vbat_mv\":%u,\"ma\":%d,\"soc_pct\":%u,\"baro_pa\":%ld,\"temp_cc\":%ld,"
              "\"ax\":%d,\"ay\":%d,\"az\":%d,\"hdg\":%u,\"gx\":%d,\"gy\":%d,\"gz\":%d,"
              "\"rh_cc\":%u,\"sht_temp_cc\":%ld,\"rtc\":\"%s\",\"rtc_vbat_ok\":%s,"
              "\"haptic_effect\":%u,\"haptic_triggers\":%lu,"
              "\"gps_fix\":%s,\"sats\":%u,\"lat_e6\":%ld,\"lon_e6\":%ld,"
-             "\"nfc_tag\":%s,\"nfc_uid\":\"%s\"",
+             "\"nfc_tag\":%s,\"nfc_uid\":\"%s\","
+             "\"ota_version\":\"%s\",\"ota_slot\":%u,\"ota_state\":\"%s\","
+             "\"ota_rollbacks\":%lu,\"ota_updates\":%lu",
              (unsigned)pwr.voltage_mv, (int)pwr.current_ma, (unsigned)pwr.soc_pct,
              ok_baro ? (long)baro.pressure_pa : 0L,
              ok_baro ? (long)baro.temp_centi_c : 0L,
@@ -235,7 +243,9 @@ static void emit_snapshot(void)
              ok_gps ? (long)gps.lat_e6 : 0L,
              ok_gps ? (long)gps.lon_e6 : 0L,
              (ok_nfc && nfc.tag_present) ? "true" : "false",
-             uid_hex);
+             uid_hex,
+             ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state),
+             (unsigned long)ost->rollback_count, (unsigned long)ost->update_count);
     trace_event("sensors_snapshot", buf);
 }
 
@@ -564,6 +574,149 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
         }
         emit_ack("applaunch", ok, extra);
         return ok ? CTRL_OK : CTRL_ERR;
+    }
+
+    if (ascii_ieq(verb, "ota")) {
+        if (nt < 2) { emit_err("ota", "missing_subcmd"); return CTRL_ERR; }
+        const char *sub = tok[1];
+        if (ascii_ieq(sub, "status")) {
+            const ota_status_t *st = ota_mgr_status();
+            char extra[280];
+            snprintf(extra, sizeof(extra),
+                     "\"subcmd\":\"status\",\"running_version\":\"%s\",\"active_slot\":%u,"
+                     "\"staged_version\":\"%s\",\"staged_slot\":%u,\"state\":\"%s\","
+                     "\"rollbacks\":%lu,\"updates\":%lu,\"staged_bytes\":%lu",
+                     st->running_version, (unsigned)st->active_slot,
+                     st->staged_version, (unsigned)st->staged_slot,
+                     ota_state_name(st->state),
+                     (unsigned long)st->rollback_count, (unsigned long)st->update_count,
+                     (unsigned long)st->staged_bytes);
+            emit_ack("ota", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "stage")) {
+            bool has_radio = false;
+            periph_id_t radio = PERIPH_WIFI;
+            int arg_idx = 2;
+            if (nt >= 5 && (ascii_ieq(tok[2], "wifi") || ascii_ieq(tok[2], "ble"))) {
+                has_radio = true;
+                radio = ascii_ieq(tok[2], "wifi") ? PERIPH_WIFI : PERIPH_BLE;
+                arg_idx = 3;
+            }
+            if (nt < arg_idx + 2) {
+                emit_err("ota", "need_version_payload");
+                return CTRL_ERR;
+            }
+            const char *ver = tok[arg_idx];
+            const uint8_t *payload = (const uint8_t *)tok[arg_idx + 1];
+            size_t payload_len = strlen(tok[arg_idx + 1]);
+            char sha_buf[65];
+            const char *sha = NULL;
+            if (nt >= arg_idx + 3) {
+                sha = tok[arg_idx + 2];
+            } else {
+                sha256_hex(payload, payload_len, sha_buf);
+                sha = sha_buf;
+            }
+            bool ok = has_radio
+                ? ota_stage_update_for_radio(radio, ver, payload, payload_len, sha)
+                : ota_stage_update(ver, payload, payload_len, sha);
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[320];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"stage\",\"running_version\":\"%s\",\"staged_version\":\"%s\","
+                         "\"active_slot\":%u,\"staged_slot\":%u,\"state\":\"%s\","
+                         "\"bytes\":%lu,\"verified\":true,\"sha256\":\"%s\"",
+                         st->running_version, st->staged_version,
+                         (unsigned)st->active_slot, (unsigned)st->staged_slot,
+                         ota_state_name(st->state),
+                         (unsigned long)st->staged_bytes, st->staged_sha256);
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"stage\",\"error\":\"%s\",\"running_version\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), st->running_version, ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "reboot") || ascii_ieq(sub, "apply")) {
+            bool ok = ota_simulate_reboot_to_staged();
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[220];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"reboot\",\"running_version\":\"%s\",\"active_slot\":%u,\"state\":\"%s\"",
+                         st->running_version, (unsigned)st->active_slot, ota_state_name(st->state));
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"reboot\",\"error\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "confirm")) {
+            bool ok = ota_confirm_boot(true);
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[240];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"confirm\",\"running_version\":\"%s\",\"active_slot\":%u,"
+                         "\"state\":\"%s\",\"updates\":%lu,\"rollbacks\":%lu",
+                         st->running_version, (unsigned)st->active_slot,
+                         ota_state_name(st->state),
+                         (unsigned long)st->update_count, (unsigned long)st->rollback_count);
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"confirm\",\"error\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "rollback")) {
+            bool ok = ota_confirm_boot(false);
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[240];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"rollback\",\"running_version\":\"%s\",\"active_slot\":%u,"
+                         "\"state\":\"%s\",\"updates\":%lu,\"rollbacks\":%lu",
+                         st->running_version, (unsigned)st->active_slot,
+                         ota_state_name(st->state),
+                         (unsigned long)st->update_count, (unsigned long)st->rollback_count);
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"rollback\",\"error\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "cancel") || ascii_ieq(sub, "abort")) {
+            bool ok = ota_cancel_staged();
+            refresh_display();
+            const ota_status_t *st = ota_mgr_status();
+            char extra[200];
+            if (ok) {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"cancel\",\"running_version\":\"%s\",\"active_slot\":%u,\"state\":\"%s\"",
+                         st->running_version, (unsigned)st->active_slot, ota_state_name(st->state));
+            } else {
+                snprintf(extra, sizeof(extra),
+                         "\"subcmd\":\"cancel\",\"error\":\"%s\",\"state\":\"%s\"",
+                         ota_mgr_last_error(), ota_state_name(st->state));
+            }
+            emit_ack("ota", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        emit_err("ota", "unknown_subcmd");
+        return CTRL_ERR;
     }
 
     if (ascii_ieq(verb, "state") || ascii_ieq(verb, "snapshot")) {

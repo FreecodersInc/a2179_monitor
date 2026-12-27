@@ -6,6 +6,7 @@
 #include "bus.h"
 #include "ctrl_chan.h"
 #include "epd_ui.h"
+#include "ota_mgr.h"
 #include "periph_drv.h"
 #include "periph_mgr.h"
 #include "power_mgr.h"
@@ -20,6 +21,7 @@ int main(void)
     power_mgr_init();
     sensors_init();
     epd_ui_init();
+    ota_mgr_init("1.1.0");
     epd_hw_init();
     ctrl_chan_init();
 
@@ -110,6 +112,57 @@ int main(void)
     assert(epd_ui_get_cursor() == 1);
     assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
     assert(epd_ui_get_screen() == UI_SCREEN_PERIPHERALS);
+
+    /* Live-session OS self-update (OTA) over control channel + OTA screen UI */
+    assert(ctrl_chan_handle_line("btn back") == CTRL_OK);
+    assert(ctrl_chan_handle_line("enc 3") == CTRL_OK);
+    assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
+    assert(epd_ui_get_screen() == UI_SCREEN_OTA);
+    assert(ctrl_chan_handle_line("ota status") == CTRL_OK);
+
+    /* Refusals: radio off, downgrade, bad SHA-256 */
+    assert(ctrl_chan_handle_line("periph wifi off") == CTRL_OK);
+    assert(ctrl_chan_handle_line("periph ble off") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ota stage 1.2.0 LIVE_OS_120_BIN") == CTRL_ERR);
+    assert(strcmp(ota_mgr_last_error(), "no_radio_enabled") == 0);
+    assert(ctrl_chan_handle_line("periph wifi on") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ota stage ble 1.2.0 LIVE_OS_120_BIN") == CTRL_ERR);
+    assert(strcmp(ota_mgr_last_error(), "radio_disabled") == 0);
+    assert(ctrl_chan_handle_line("ota stage wifi 1.1.0 LIVE_OS_110_BIN") == CTRL_ERR);
+    assert(strcmp(ota_mgr_last_error(), "version_not_newer") == 0);
+    assert(ctrl_chan_handle_line("ota stage wifi 1.2.0 LIVE_OS_120_BIN 0000000000000000000000000000000000000000000000000000000000000000") == CTRL_ERR);
+    assert(strcmp(ota_mgr_last_error(), "sha256_mismatch") == 0);
+
+    /* Stage v1.2.0 -> cancel from OTA screen UI */
+    assert(ctrl_chan_handle_line("ota stage wifi 1.2.0 LIVE_OS_120_BIN") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_STAGED);
+    assert(ctrl_chan_handle_line("enc 1") == CTRL_OK);
+    assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_IDLE);
+
+    /* Stage v1.2.0 -> reboot via OTA screen UI -> rollback via OTA screen UI */
+    assert(ctrl_chan_handle_line("ota stage wifi 1.2.0 LIVE_OS_120_BIN") == CTRL_OK);
+    assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_PENDING_VERIFY);
+    assert(strcmp(ota_mgr_status()->running_version, "1.2.0") == 0);
+    assert(ota_mgr_status()->active_slot == 1);
+    assert(ctrl_chan_handle_line("enc 1") == CTRL_OK);
+    assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_ROLLED_BACK);
+    assert(strcmp(ota_mgr_status()->running_version, "1.1.0") == 0);
+    assert(ota_mgr_status()->active_slot == 0);
+    assert(ota_mgr_status()->rollback_count == 1);
+
+    /* Stage v1.2.1 over BLE -> reboot -> confirm via OTA screen UI */
+    assert(ctrl_chan_handle_line("periph ble on") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ota stage ble 1.2.1 LIVE_OS_121_BIN") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ota reboot") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_PENDING_VERIFY);
+    assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
+    assert(ota_mgr_status()->state == OTA_STATE_CONFIRMED);
+    assert(strcmp(ota_mgr_status()->running_version, "1.2.1") == 0);
+    assert(ota_mgr_status()->active_slot == 1);
+    assert(ota_mgr_status()->update_count == 1);
 
     /* State & error handling */
     assert(ctrl_chan_handle_line("state") == CTRL_OK);

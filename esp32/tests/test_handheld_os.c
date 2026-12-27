@@ -289,6 +289,28 @@ static void test_ota_self_update_and_rollback(void)
     assert(ota_mgr_status()->state == OTA_STATE_CONFIRMED);
     assert(ota_mgr_status()->active_slot == 1);
     assert(strcmp(ota_mgr_status()->running_version, "1.2.1") == 0);
+    assert(ota_mgr_status()->update_count == 1);
+
+    /* Stage + cancel returns cleanly to IDLE */
+    assert(ota_stage_update_for_radio(PERIPH_WIFI, "1.2.2", img, sizeof(img), sha));
+    assert(ota_mgr_status()->state == OTA_STATE_STAGED);
+    assert(ota_cancel_staged());
+    assert(ota_mgr_status()->state == OTA_STATE_IDLE);
+    assert(!ota_cancel_staged());
+    assert(strcmp(ota_mgr_last_error(), "not_staged") == 0);
+
+    /* Radio-specific rejection when BLE is disabled */
+    periph_set_enabled(PERIPH_BLE, false);
+    assert(!ota_stage_update_for_radio(PERIPH_BLE, "1.2.2", img, sizeof(img), sha));
+    assert(strcmp(ota_mgr_last_error(), "radio_disabled") == 0);
+
+    /* Pending verify blocks staging another image until confirmed/rolled back */
+    assert(ota_stage_update_for_radio(PERIPH_WIFI, "1.2.2", img, sizeof(img), sha));
+    assert(ota_simulate_reboot_to_staged());
+    assert(!ota_stage_update("1.2.3", img, sizeof(img), sha));
+    assert(strcmp(ota_mgr_last_error(), "pending_verify") == 0);
+    assert(ota_confirm_boot(true));
+    assert(ota_mgr_status()->update_count == 2);
     printf("[PASS] test_ota_self_update_and_rollback\n");
 }
 
