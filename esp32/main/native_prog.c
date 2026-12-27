@@ -1,4 +1,5 @@
 #include "native_prog.h"
+#include "ext_fs.h"
 
 #include "epd_ui.h"
 #include "periph_mgr.h"
@@ -89,6 +90,41 @@ static void parse_header(const uint8_t *img, hosx_header_t *h)
     h->name[HOSX_NAME_LEN - 1] = '\0';
 }
 
+
+static bool is_reloc_patch(const uint8_t *img, const hosx_header_t *h, uint32_t file_off)
+{
+    for (uint32_t i = 0; i < h->reloc_count; ++i) {
+        const uint8_t *r = img + h->reloc_offset + i * HOSX_RELOC_SIZE;
+        uint32_t off = rd32(r);
+        uint8_t patch = r[4];
+        uint32_t base = HOSX_HEADER_SIZE;
+        if (patch == HOSX_SEG_RODATA) base += h->iram_size;
+        else if (patch == HOSX_SEG_DATA) base += h->iram_size + h->rodata_size;
+        else if (patch == HOSX_SEG_BSS) continue;
+        if (base + off == file_off) return true;
+    }
+    return false;
+}
+
+static bool mmio_addr(uint32_t v)
+{
+    if (v >= 0x3FF00000u && v < 0x40000000u) return true;
+    if (v >= 0x60000000u && v < 0x60040000u) return true;
+    return false;
+}
+
+static const char *scan_direct_mmio(const uint8_t *img, const hosx_header_t *h)
+{
+    uint32_t body = h->iram_size + h->rodata_size + h->data_size;
+    for (uint32_t off = 0; off + 4u <= body; off += 4u) {
+        uint32_t file_off = HOSX_HEADER_SIZE + off;
+        if (is_reloc_patch(img, h, file_off)) continue;
+        uint32_t v = rd32(img + file_off);
+        if (mmio_addr(v)) return "direct_mmio";
+    }
+    return NULL;
+}
+
 const char *native_validate(const uint8_t *img, size_t len, hosx_header_t *out_hdr)
 {
     if (!img || len < HOSX_HEADER_SIZE) return "too_short";
@@ -97,7 +133,8 @@ const char *native_validate(const uint8_t *img, size_t len, hosx_header_t *out_h
     parse_header(img, &h);
     if (out_hdr) *out_hdr = h;
     if (h.magic[0] != 'H' || h.magic[1] != 'O' || h.magic[2] != 'S' || h.magic[3] != 'X') return "bad_magic";
-    if (h.abi_version != HOSX_ABI_VERSION) return "bad_abi";
+    if (h.abi_version != 1u && h.abi_version != HOSX_ABI_VERSION) return "bad_abi";
+    if (h.abi_version == HOSX_ABI_VERSION && (h.flags & HOSX_FLAG_SYSCALL_ONLY) == 0) return "not_syscall_only";
     if (h.header_size != HOSX_HEADER_SIZE || h.reloc_entry_size != HOSX_RELOC_SIZE) return "bad_header";
     if (h.image_size != len) return "size_mismatch";
     if ((h.iram_size & 3u) || (h.rodata_size & 3u) || (h.data_size & 3u)) return "unaligned_segment";
@@ -129,6 +166,10 @@ const char *native_validate(const uint8_t *img, size_t len, hosx_header_t *out_h
         if (patch > HOSX_SEG_DATA || target > HOSX_SEG_BSS) return "bad_reloc_segment";
         if ((off & 3u) || off + 4u > seg_sizes[patch]) return "bad_reloc_offset";
     }
+    if (h.abi_version == HOSX_ABI_VERSION) {
+        const char *mmio = scan_direct_mmio(img, &h);
+        if (mmio) return mmio;
+    }
     return NULL;
 }
 
@@ -140,6 +181,7 @@ void native_init(void)
     s_status.reason = "none";
     s_error = "";
     s_inited = true;
+    ext_fs_init();
 }
 
 static void set_error(const char *e)
@@ -288,6 +330,169 @@ static void out_append(const char *s)
     s_status.output_len = (uint32_t)cur;
 }
 
+
+/* ---------------- per-program memory ---------------- */
+
+typedef struct {
+    void *ptr;
+    uint32_t size;
+    bool live;
+} hos_block_t;
+
+static hos_block_t s_blocks[HOS_MEM_MAX_BLOCKS];
+static uint32_t s_mem_used = 0;
+static uint32_t s_mem_peak = 0;
+static uint32_t s_mem_allocs = 0;
+static uint32_t s_mem_frees = 0;
+
+static void mem_reset(void)
+{
+    for (uint32_t i = 0; i < HOS_MEM_MAX_BLOCKS; ++i) {
+        if (s_blocks[i].live && s_blocks[i].ptr) free(s_blocks[i].ptr);
+    }
+    memset(s_blocks, 0, sizeof(s_blocks));
+    s_mem_used = 0;
+    s_mem_peak = 0;
+    s_mem_allocs = 0;
+    s_mem_frees = 0;
+}
+
+static int mem_find(void *ptr)
+{
+    if (!ptr) return -1;
+    for (uint32_t i = 0; i < HOS_MEM_MAX_BLOCKS; ++i) {
+        if (s_blocks[i].live && s_blocks[i].ptr == ptr) return (int)i;
+    }
+    return -1;
+}
+
+static void *api_mem_alloc(uint32_t size)
+{
+    if (size == 0 || size > HOS_MEM_QUOTA_BYTES) return NULL;
+    size = (size + 3u) & ~3u;
+    if (s_mem_used + size > HOS_MEM_QUOTA_BYTES) return NULL;
+    int slot = -1;
+    for (uint32_t i = 0; i < HOS_MEM_MAX_BLOCKS; ++i) {
+        if (!s_blocks[i].live) { slot = (int)i; break; }
+    }
+    if (slot < 0) return NULL;
+    void *ptr = calloc(1, size);
+    if (!ptr) return NULL;
+    s_blocks[slot].ptr = ptr;
+    s_blocks[slot].size = size;
+    s_blocks[slot].live = true;
+    s_mem_used += size;
+    if (s_mem_used > s_mem_peak) s_mem_peak = s_mem_used;
+    s_mem_allocs++;
+    return ptr;
+}
+
+static void api_mem_free(void *ptr)
+{
+    int i = mem_find(ptr);
+    if (i < 0) return;
+    free(s_blocks[i].ptr);
+    s_mem_used -= s_blocks[i].size;
+    s_blocks[i].ptr = NULL;
+    s_blocks[i].size = 0;
+    s_blocks[i].live = false;
+    s_mem_frees++;
+}
+
+static void *api_mem_realloc(void *ptr, uint32_t new_size)
+{
+    if (!ptr) return api_mem_alloc(new_size);
+    if (new_size == 0) {
+        api_mem_free(ptr);
+        return NULL;
+    }
+    int i = mem_find(ptr);
+    if (i < 0) return NULL;
+    new_size = (new_size + 3u) & ~3u;
+    uint32_t old = s_blocks[i].size;
+    if (s_mem_used - old + new_size > HOS_MEM_QUOTA_BYTES) return NULL;
+    void *np = realloc(ptr, new_size);
+    if (!np) return NULL;
+    if (new_size > old) memset((uint8_t *)np + old, 0, new_size - old);
+    s_blocks[i].ptr = np;
+    s_blocks[i].size = new_size;
+    s_mem_used = s_mem_used - old + new_size;
+    if (s_mem_used > s_mem_peak) s_mem_peak = s_mem_used;
+    return np;
+}
+
+static void api_mem_stats(hos_mem_stats_t *out)
+{
+    if (!out) return;
+    uint32_t live = 0;
+    for (uint32_t i = 0; i < HOS_MEM_MAX_BLOCKS; ++i) live += s_blocks[i].live ? 1u : 0u;
+    out->quota_bytes = HOS_MEM_QUOTA_BYTES;
+    out->used_bytes = s_mem_used;
+    out->peak_bytes = s_mem_peak;
+    out->live_blocks = live;
+    out->total_allocs = s_mem_allocs;
+    out->total_frees = s_mem_frees;
+}
+
+/* ---------------- streams between programs ---------------- */
+
+static uint8_t s_stdout_buf[HOS_PIPE_BUF_SIZE];
+static uint32_t s_stdout_len = 0;
+static uint8_t s_stdin_buf[HOS_PIPE_BUF_SIZE];
+static uint32_t s_stdin_len = 0;
+static uint32_t s_stdin_pos = 0;
+static bool s_pipe_active = false;
+static char s_pipe_next[24];
+static uint32_t s_pipe_timeout = 0;
+
+static int api_stdout_write(const void *buf, uint32_t len)
+{
+    if (!buf && len) return -1;
+    if (len == 0) return 0;
+    if (s_stdout_len >= HOS_PIPE_BUF_SIZE) return 0;
+    uint32_t room = HOS_PIPE_BUF_SIZE - s_stdout_len;
+    if (len > room) len = room;
+    memcpy(s_stdout_buf + s_stdout_len, buf, len);
+    s_stdout_len += len;
+    char tmp[97];
+    uint32_t n = len < 96u ? len : 96u;
+    memcpy(tmp, buf, n);
+    tmp[n] = '\0';
+    out_append(tmp);
+    return (int)len;
+}
+
+static int api_stdin_read(void *buf, uint32_t len)
+{
+    if (!buf && len) return -1;
+    if (s_stdin_pos >= s_stdin_len) return 0;
+    uint32_t avail = s_stdin_len - s_stdin_pos;
+    if (len > avail) len = avail;
+    memcpy(buf, s_stdin_buf + s_stdin_pos, len);
+    s_stdin_pos += len;
+    return (int)len;
+}
+
+static int api_stdin_avail(void)
+{
+    return (int)(s_stdin_len - s_stdin_pos);
+}
+
+static int api_fs_open(const char *path, uint32_t flags) { return ext_fs_open(path, flags); }
+static int api_fs_read(int fd, void *buf, uint32_t len) { return ext_fs_read(fd, buf, len); }
+static int api_fs_write(int fd, const void *buf, uint32_t len) { return ext_fs_write(fd, buf, len); }
+static int api_fs_seek(int fd, int32_t offset, int whence) { return ext_fs_seek(fd, offset, whence); }
+static int api_fs_close(int fd) { return ext_fs_close(fd); }
+static int api_fs_list(uint32_t index, hos_fs_entry_t *out) { return ext_fs_list(index, out); }
+static int api_fs_delete(const char *path) { return ext_fs_delete(path); }
+static int api_fs_stat(const char *path, hos_fs_entry_t *out) { return ext_fs_stat(path, out); }
+
+static void release_program_resources(void)
+{
+    mem_reset();
+    ext_fs_close_all(true);
+}
+
 /* ---------------- OS call table ---------------- */
 
 static void api_screen_clear(int black) { epd_ui_native_acquire(); epd_ui_native_clear(black); }
@@ -431,6 +636,21 @@ static const hos_api_t s_api = {
     api_sleep_ms,
     api_yield,
     api_exit,
+    api_mem_alloc,
+    api_mem_realloc,
+    api_mem_free,
+    api_mem_stats,
+    api_fs_open,
+    api_fs_read,
+    api_fs_write,
+    api_fs_seek,
+    api_fs_close,
+    api_fs_list,
+    api_fs_delete,
+    api_fs_stat,
+    api_stdin_read,
+    api_stdin_avail,
+    api_stdout_write,
 };
 
 const hos_api_t *native_api_table(void) { return &s_api; }
@@ -560,8 +780,11 @@ static const char *load_image(const uint8_t *img, const hosx_header_t *h)
     return NULL;
 }
 
+static void pipe_after_finish(native_state_t st);
+
 static void finish_run(native_state_t st, int code, const char *reason)
 {
+    release_program_resources();
     s_status.state = st;
     s_status.exit_code = code;
     s_status.reason = reason;
@@ -570,6 +793,7 @@ static void finish_run(native_state_t st, int code, const char *reason)
     snprintf(buf, sizeof(buf), "\"id\":\"%s\",\"state\":\"%s\",\"exit_code\":%d,\"reason\":\"%s\",\"elapsed_ms\":%lu",
              s_status.id, native_state_name(st), code, reason, (unsigned long)s_status.elapsed_ms);
     trace_event("native_finished", buf);
+    pipe_after_finish(st);
 }
 
 #ifdef ESP_PLATFORM
@@ -655,6 +879,8 @@ bool native_start(const char *id, uint32_t timeout_ms)
     snprintf(s_status.id, sizeof(s_status.id), "%s", s_slots[idx].id);
     s_status.output[0] = '\0';
     s_status.output_len = 0;
+    s_stdout_len = 0;
+    release_program_resources();
     s_status.exit_code = 0;
     s_status.reason = "none";
     s_status.flash_addr = s_slots[idx].flash_addr;
@@ -756,10 +982,65 @@ bool native_on_button(int button_id)
 const native_status_t *native_status(void)
 {
     native_poll();
+    if (s_pipe_active && s_status.state != NATIVE_RUNNING) {
+        static native_status_t snap;
+        snap = s_status;
+        snap.state = NATIVE_RUNNING;
+        return &snap;
+    }
     if (s_status.state != NATIVE_RUNNING && s_status.state != NATIVE_IDLE && s_iram && !s_task_alive) {
         /* keep memory until next start so debug can report addresses */
     }
     return &s_status;
+}
+
+
+static void pipe_after_finish(native_state_t st)
+{
+    if (!s_pipe_active) return;
+    if (st != NATIVE_EXITED) {
+        s_pipe_active = false;
+        s_pipe_next[0] = '\0';
+        return;
+    }
+    char next[24];
+    snprintf(next, sizeof(next), "%s", s_pipe_next);
+    uint32_t n = s_stdout_len;
+    if (n > HOS_PIPE_BUF_SIZE) n = HOS_PIPE_BUF_SIZE;
+    memcpy(s_stdin_buf, s_stdout_buf, n);
+    s_stdin_len = n;
+    s_stdin_pos = 0;
+    native_start(next, s_pipe_timeout);
+    s_pipe_active = false;
+    s_pipe_next[0] = '\0';
+}
+
+bool native_pipe(const char *first, const char *second, uint32_t timeout_ms)
+{
+    if (!first || !second || !first[0] || !second[0]) {
+        set_error("bad_id");
+        return false;
+    }
+    native_poll();
+    if (s_status.state == NATIVE_RUNNING || s_pipe_active) {
+        set_error("already_running");
+        return false;
+    }
+    if (native_find(first) < 0 || native_find(second) < 0) {
+        set_error("not_found");
+        return false;
+    }
+    s_stdin_len = 0;
+    s_stdin_pos = 0;
+    s_stdout_len = 0;
+    snprintf(s_pipe_next, sizeof(s_pipe_next), "%s", second);
+    s_pipe_timeout = timeout_ms;
+    s_pipe_active = true;
+    if (!native_start(first, timeout_ms)) {
+        s_pipe_active = false;
+        return false;
+    }
+    return true;
 }
 
 void native_set_encoder_position(int32_t pos)

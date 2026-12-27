@@ -353,6 +353,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/ota_mgr.c \
     esp32/main/web_screen.c \
     esp32/main/native_prog.c \
+    esp32/main/ext_fs.c \
     -lm -o "$OUTPUT_DIR/test_handheld_os"
   "$OUTPUT_DIR/test_handheld_os" > "$OUTPUT_DIR/c_tests.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/c_tests.log"
@@ -372,6 +373,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/ota_mgr.c \
     esp32/main/web_screen.c \
     esp32/main/native_prog.c \
+    esp32/main/ext_fs.c \
     -lm -o "$OUTPUT_DIR/test_periph_bus"
   "$OUTPUT_DIR/test_periph_bus" > "$OUTPUT_DIR/periph_bus_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/periph_bus_host.log"
@@ -379,6 +381,7 @@ if [[ -n "$CC_BIN" ]]; then
   "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
     esp32/tests/test_native_prog.c \
     esp32/main/native_prog.c \
+    esp32/main/ext_fs.c \
     esp32/main/trace.c \
     esp32/main/bus.c \
     esp32/main/periph_drv.c \
@@ -413,6 +416,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/ota_mgr.c \
     esp32/main/web_screen.c \
     esp32/main/native_prog.c \
+    esp32/main/ext_fs.c \
     -lm -o "$OUTPUT_DIR/test_ctrl_chan"
   "$OUTPUT_DIR/test_ctrl_chan" > "$OUTPUT_DIR/ctrl_chan_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/ctrl_chan_host.log"

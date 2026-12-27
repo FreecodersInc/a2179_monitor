@@ -1,4 +1,4 @@
-/* Handheld OS native Xtensa program ABI (HOSX v1).
+/* Handheld OS native Xtensa program ABI (HOSX v2).
  *
  * Shared by the OS loader (esp32/main/native_prog.c) and by native programs
  * built on the host with xtensa-esp32-elf-gcc (esp32/apps). Keep this header
@@ -14,29 +14,53 @@
 #define HOSX_MAGIC1 'O'
 #define HOSX_MAGIC2 'S'
 #define HOSX_MAGIC3 'X'
-#define HOSX_ABI_VERSION 1u
+#define HOSX_ABI_VERSION 2u
 #define HOSX_HEADER_SIZE 64u
 #define HOSX_RELOC_SIZE 8u
 #define HOSX_NAME_LEN 16u
 
 /* Header flags */
 #define HOSX_FLAG_WINDOWED_ABI 0x0001u /* entry is a windowed-ABI (entry/retw) function */
+#define HOSX_FLAG_SYSCALL_ONLY 0x0002u /* verified zero external symbols & zero direct MMIO */
 
 /* Relocation record kinds */
 #define HOSX_RELOC_ABS32 1u /* 32-bit absolute address stored in the image */
 
 /* Segment ids used in relocation records */
-#define HOSX_SEG_IRAM 0u /* code + literal pools, loaded into internal IRAM */
+#define HOSX_SEG_IRAM 0u   /* code + literal pools, loaded into internal IRAM */
 #define HOSX_SEG_RODATA 1u /* loaded into DRAM */
 #define HOSX_SEG_DATA 2u   /* loaded into DRAM */
 #define HOSX_SEG_BSS 3u    /* zeroed in DRAM */
+
+/* Per-program controlled heap limits */
+#define HOS_MEM_QUOTA_BYTES 16384u
+#define HOS_MEM_MAX_BLOCKS  64u
+
+/* External W25Q128 flash filesystem constants */
+#define HOS_O_RDONLY  0x01u
+#define HOS_O_WRONLY  0x02u
+#define HOS_O_RDWR    0x03u
+#define HOS_O_CREAT   0x04u
+#define HOS_O_TRUNC   0x08u
+#define HOS_O_APPEND  0x10u
+
+#define HOS_SEEK_SET  0
+#define HOS_SEEK_CUR  1
+#define HOS_SEEK_END  2
+
+#define HOS_FS_NAME_MAX      64u
+#define HOS_FS_MAX_FDS       8u
+#define HOS_FS_MAX_FILE_SIZE 3968u
+
+/* Inter-program pipe / stream buffer limit */
+#define HOS_PIPE_BUF_SIZE 2048u
 
 /* All multi-byte fields are little endian. Offsets are from the file start.
  *
  *  off size field
  *   0   4   magic "HOSX"
- *   4   2   abi_version
- *   6   2   flags
+ *   4   2   abi_version (2)
+ *   6   2   flags (WINDOWED_ABI | SYSCALL_ONLY)
  *   8   2   header_size (64)
  *  10   2   reloc_entry_size (8)
  *  12   4   entry_offset (byte offset of entry inside the IRAM segment)
@@ -114,10 +138,26 @@ typedef struct {
     int32_t gps_lon_e6;
 } hos_sensors_t;
 
-/* OS call table. The OS passes a pointer to a const table to entry().
- * Programs never link against OS symbols; every OS service goes through
- * this table, which keeps the binary relocatable and independent of the
- * OS build. */
+/* Controlled per-program memory statistics filled by hos_api_t.mem_stats */
+typedef struct {
+    uint32_t quota_bytes;
+    uint32_t used_bytes;
+    uint32_t peak_bytes;
+    uint32_t live_blocks;
+    uint32_t total_allocs;
+    uint32_t total_frees;
+} hos_mem_stats_t;
+
+/* File metadata returned by hos_api_t.fs_list / fs_stat */
+typedef struct {
+    char name[HOS_FS_NAME_MAX];
+    uint32_t size;
+    uint32_t crc32;
+} hos_fs_entry_t;
+
+/* OS call table (HOSX v2). The OS passes a pointer to a const table to entry().
+ * Programs never link against OS symbols and never touch hardware MMIO directly;
+ * every hardware, memory, file, and stream operation goes strictly through this table. */
 typedef struct hos_api {
     uint32_t abi_version;
     uint32_t struct_size;
@@ -136,7 +176,7 @@ typedef struct hos_api {
     /* haptic driver DRV2605L, returns 1 on success */
     int (*haptic_pulse)(uint32_t effect_id);
     uint32_t (*haptic_triggers)(void);
-    /* log / stdout, captured by the OS and shown in the web monitor */
+    /* log, captured by the OS and shown in the web monitor */
     void (*log)(const char *text);
     void (*log_int)(const char *label, int32_t value);
     /* time */
@@ -145,6 +185,24 @@ typedef struct hos_api {
     void (*yield)(void);
     /* clean exit back to Handheld OS, never returns */
     void (*exit)(int code);
+    /* controlled per-program memory allocator (auto-reclaimed on exit/kill) */
+    void *(*mem_alloc)(uint32_t size);
+    void *(*mem_realloc)(void *ptr, uint32_t new_size);
+    void (*mem_free)(void *ptr);
+    void (*mem_stats)(hos_mem_stats_t *out);
+    /* files on external W25Q128 flash (open FDs auto-closed on exit/kill) */
+    int (*fs_open)(const char *path, uint32_t flags);
+    int (*fs_read)(int fd, void *buf, uint32_t len);
+    int (*fs_write)(int fd, const void *buf, uint32_t len);
+    int (*fs_seek)(int fd, int32_t offset, int whence);
+    int (*fs_close)(int fd);
+    int (*fs_list)(uint32_t index, hos_fs_entry_t *out);
+    int (*fs_delete)(const char *path);
+    int (*fs_stat)(const char *path, hos_fs_entry_t *out);
+    /* inter-program Unix-style standard streams */
+    int (*stdin_read)(void *buf, uint32_t len);
+    int (*stdin_avail)(void);
+    int (*stdout_write)(const void *buf, uint32_t len);
 } hos_api_t;
 
 typedef int (*hos_entry_fn)(const hos_api_t *api, void *ctx);

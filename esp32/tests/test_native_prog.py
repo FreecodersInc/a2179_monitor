@@ -44,7 +44,7 @@ class HosxPackagerTest(unittest.TestCase):
             img = p.read_bytes()
             h = parse(img)
             self.assertEqual(h["magic"], b"HOSX", p.name)
-            self.assertEqual(h["abi"], 1)
+            self.assertEqual(h["abi"], 2)
             self.assertEqual(h["header_size"], 64)
             self.assertEqual(h["image_size"], len(img))
             zeroed = bytearray(img)

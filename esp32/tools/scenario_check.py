@@ -177,6 +177,13 @@ def run_native_step(sess, spec: dict, images: dict[str, bytes]) -> dict:
         return sess.send(f"native start {prog} {int(spec.get('timeout_ms', 0))}", timeout=10.0)
     if action == "status":
         return sess.send("native status", timeout=10.0)
+    if action == "pipe":
+        first = spec["first"]
+        second = spec["second"]
+        res = sess.send(f"native pipe {first} {second} {int(spec.get('timeout_ms', 8000))}", timeout=10.0)
+        if not res["ack"].get("ok"):
+            return res
+        return wait_native_done(sess, float(spec.get("wait_s", 16.0)))
     if action == "web":
         bridge = web_screen.WebScreenBridge(sess, transport="qemu_bridge")
         srv = web_screen.create_server(bridge, host="127.0.0.1", port=0)
@@ -395,7 +402,7 @@ def default_scenario() -> list[dict]:
 
         # --- Real flash-slot OTA (ota_0 -> ota_1), real esp_restart(), bootloader rollback & confirm ---
         # --- Native Xtensa machine-code programs (HOSX) loaded from external W25Q128 flash into IRAM ---
-        {"name": "native_build_and_load_all", "native": {"action": "load_all"}, "expect": {"ok": True, "loaded": 8, "native_count": 8}},
+        {"name": "native_build_and_load_all", "native": {"action": "load_all"}, "expect": {"ok": True, "loaded": 12, "native_count": 12}},
         {"name": "native_bad_magic_refused", "native": {"action": "load_bad", "program": "01_draw_screen"}, "expect": {"ok": False, "error": "bad_magic"}},
         {"name": "native_1_draw_screen", "native": {"action": "run", "program": "01_draw_screen"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0, "native_reason": "return", "iram_exec": True, "native_screen": True}, "contains": {"native_output": "draw: frame written"}, "min": {"epd_pixels": 100}, "expect_frame_change": True},
         {"name": "native_release_screen_1", "cmd": "native release", "expect": {"ok": True}},
@@ -414,6 +421,9 @@ def default_scenario() -> list[dict]:
         {"name": "native_7_hang_again", "native": {"action": "start_only", "program": "07_hang", "timeout_ms": 1500}, "expect": {"ok": True, "native_state": "running"}},
         {"name": "native_7_watchdog_recovers", "native": {"action": "run_wait"}, "expect": {"ok": True, "native_state": "aborted", "native_reason": "watchdog"}},
         {"name": "native_7_os_alive_after_watchdog", "cmd": "state", "expect": {"ok": True}},
+        {"name": "native_9_memory", "native": {"action": "run", "program": "09_mem"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "mem_ok=1"}},
+        {"name": "native_10_files", "native": {"action": "run", "program": "10_files"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "fs: foundation-file"}},
+        {"name": "native_11_pipe", "native": {"action": "pipe", "first": "11_pipe_src", "second": "12_pipe_dst"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "hello-pipe"}},
         {"name": "native_8_web_monitor_load_start_debug", "native": {"action": "web", "program": "08_web_hello"}, "expect": {"ok": True, "web_loaded_ok": True, "web_started_ok": True, "web_listed": True, "native_state": "exited", "native_exit": 8, "executed_in_browser": False, "web_errors": ""}, "contains": {"native_output": "web_hello: native Xtensa program running on device"}},
         {"name": "native_release_screen_end", "cmd": "native release", "expect": {"ok": True}},
         {"name": "native_os_screen_responsive", "cmd": "btn back", "expect": {"ok": True}},

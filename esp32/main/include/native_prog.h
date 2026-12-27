@@ -6,7 +6,7 @@
 
 #include "../../apps/include/hos_abi.h"
 
-#define NATIVE_MAX_PROGRAMS 8
+#define NATIVE_MAX_PROGRAMS 16
 #define NATIVE_SLOT_SIZE 8192u
 #define NATIVE_MAX_IMAGE NATIVE_SLOT_SIZE
 #define NATIVE_DEFAULT_TIMEOUT_MS 3000u
@@ -64,6 +64,8 @@ bool native_delete(const char *id);
 
 /* Load from external flash into IRAM/DRAM, relocate, and run in its own task. */
 bool native_start(const char *id, uint32_t timeout_ms);
+/* Run first, then feed its stdout to the stdin of second. */
+bool native_pipe(const char *first, const char *second, uint32_t timeout_ms);
 /* Stop a running program from the web monitor / control channel. */
 bool native_stop(void);
 /* Button hook: returns true when the press aborted a running native program. */

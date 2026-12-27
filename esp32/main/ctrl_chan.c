@@ -1366,6 +1366,19 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
             emit_ack("native", ok, extra);
             return ok ? CTRL_OK : CTRL_ERR;
         }
+        if (ascii_ieq(sub, "pipe")) {
+            if (nt < 4) { emit_err("native", "need_two_ids"); return CTRL_ERR; }
+            uint32_t timeout_ms = (nt >= 5) ? (uint32_t)strtoul(tok[4], NULL, 10) : 0u;
+            bool ok = native_pipe(tok[2], tok[3], timeout_ms);
+            char *extra = s_extra_buf;
+            if (ok) {
+                format_native_status_json(extra, sizeof(s_extra_buf), "pipe");
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"pipe\",\"error\":\"%s\"", native_last_error());
+            }
+            emit_ack("native", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
         if (ascii_ieq(sub, "stop")) {
             bool ok = native_stop();
             char *extra = s_extra_buf;

@@ -73,8 +73,8 @@ const char *bus_backend_name(void)
 /* ------------------------------------------------------------------ */
 
 #define EMU_FLASH_SECTORS EXT_FLASH_EMU_SECTORS
-/* 32 x 4KB = 128KB window: sectors 0..15 hold installed apps, 16..31 hold native Xtensa programs. */
-#define EXT_FLASH_EMU_SECTORS 32
+/* 80 x 4KB = 320KB window (lazily allocated per sector): 0..15 apps, 16..47 native programs, 48..79 ext_fs. */
+#define EXT_FLASH_EMU_SECTORS 80
 #define EMU_FLASH_SIZE (4096u * EMU_FLASH_SECTORS)
 #define EPD_RAM_SIZE 4736u
 
@@ -187,12 +187,17 @@ static uint8_t sht40_crc8(const uint8_t *d, size_t n)
 static uint8_t to_bcd(uint8_t v) { return (uint8_t)(((v / 10u) << 4) | (v % 10u)); }
 
 
-static uint8_t *emu_flash_byte(uint32_t addr)
+static uint8_t *emu_flash_byte(uint32_t addr, bool alloc)
 {
     if (addr >= EMU_FLASH_SIZE) return NULL;
-    uint8_t *sector = s_flash_sectors[addr / 4096u];
-    if (!sector) return NULL;
-    return &sector[addr % 4096u];
+    uint32_t sec = addr / 4096u;
+    if (!s_flash_sectors[sec]) {
+        if (!alloc) return NULL;
+        s_flash_sectors[sec] = (uint8_t *)malloc(4096u);
+        if (!s_flash_sectors[sec]) return NULL;
+        memset(s_flash_sectors[sec], 0xFF, 4096u);
+    }
+    return &s_flash_sectors[sec][addr % 4096u];
 }
 
 static void emu_reset_devices(void)
@@ -280,11 +285,9 @@ static void emu_reset_devices(void)
     memset(s_epd.ram, 0xFF, sizeof(s_epd.ram));
 
     for (uint32_t i = 0; i < EMU_FLASH_SECTORS; ++i) {
-        if (!s_flash_sectors[i]) {
-            s_flash_sectors[i] = (uint8_t *)malloc(4096u);
-        }
         if (s_flash_sectors[i]) {
-            memset(s_flash_sectors[i], 0xFF, 4096u);
+            free(s_flash_sectors[i]);
+            s_flash_sectors[i] = NULL;
         }
     }
     s_flash.mem = NULL;
@@ -666,7 +669,7 @@ static bus_status_t emu_spi(int cs, int dc, const uint8_t *tx, uint8_t *rx, size
                 for (size_t k = 4; k < len; ++k) {
                     uint32_t a = addr + (uint32_t)(k - 4);
                     {
-                        uint8_t *cell = emu_flash_byte(a);
+                        uint8_t *cell = emu_flash_byte(a, false);
                         if (rx) rx[k] = cell ? *cell : 0xFF;
                     }
                 }
@@ -677,7 +680,7 @@ static bus_status_t emu_spi(int cs, int dc, const uint8_t *tx, uint8_t *rx, size
                         uint32_t a = addr + (uint32_t)(k - 4);
                         if ((a & ~0xFFu) != (addr & ~0xFFu)) break; /* page wrap stop */
                         {
-                            uint8_t *cell = emu_flash_byte(a);
+                            uint8_t *cell = emu_flash_byte(a, true);
                             if (cell) *cell &= tx[k];
                         }
                     }
@@ -688,7 +691,8 @@ static bus_status_t emu_spi(int cs, int dc, const uint8_t *tx, uint8_t *rx, size
                 if (s_flash.wel && len >= 4) {
                     uint32_t base = addr & ~0xFFFu;
                     if (base < EMU_FLASH_SIZE && s_flash_sectors[base / 4096u]) {
-                        memset(s_flash_sectors[base / 4096u], 0xFF, 4096u);
+                        free(s_flash_sectors[base / 4096u]);
+                        s_flash_sectors[base / 4096u] = NULL;
                     }
                     s_flash.wel = false;
                 }

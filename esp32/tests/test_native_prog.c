@@ -29,7 +29,7 @@ static size_t make_image(uint8_t *out)
     memset(out, 0, total);
     memcpy(out, "HOSX", 4);
     put16(out + 4, HOSX_ABI_VERSION);
-    put16(out + 6, HOSX_FLAG_WINDOWED_ABI);
+    put16(out + 6, HOSX_FLAG_WINDOWED_ABI | HOSX_FLAG_SYSCALL_ONLY);
     put16(out + 8, HOSX_HEADER_SIZE);
     put16(out + 10, HOSX_RELOC_SIZE);
     put32(out + 12, 0);          /* entry */
@@ -153,6 +153,7 @@ static void test_abi_table(void)
     assert(api->screen_clear && api->screen_text && api->screen_rect && api->screen_flush);
     assert(api->button_presses && api->encoder_position && api->sensors_read);
     assert(api->haptic_pulse && api->log && api->log_int && api->exit && api->sleep_ms);
+    assert(api->mem_alloc && api->mem_free && api->fs_open && api->stdout_write && api->stdin_read);
     assert(sizeof(hosx_header_t) == HOSX_HEADER_SIZE);
     assert(sizeof(hosx_reloc_t) == HOSX_RELOC_SIZE);
     s_pass++;
@@ -160,12 +161,56 @@ static void test_abi_table(void)
 }
 
 
+
+static void test_foundation_services(void)
+{
+    sensors_init();
+    periph_mgr_init();
+    native_init();
+    const hos_api_t *api = native_api_table();
+    void *a = api->mem_alloc(128);
+    assert(a != NULL);
+    memset(a, 0x3C, 128);
+    void *b = api->mem_realloc(a, 256);
+    assert(b != NULL);
+    assert(((unsigned char *)b)[0] == 0x3C);
+    hos_mem_stats_t st;
+    api->mem_stats(&st);
+    assert(st.used_bytes >= 256);
+    assert(st.live_blocks == 1);
+    api->mem_free(b);
+    api->mem_stats(&st);
+    assert(st.live_blocks == 0);
+    assert(api->mem_alloc(HOS_MEM_QUOTA_BYTES + 1) == NULL);
+
+    int fd = api->fs_open("note.txt", HOS_O_WRONLY | HOS_O_CREAT | HOS_O_TRUNC);
+    assert(fd >= 0);
+    assert(api->fs_write(fd, "foundation-file", 15) == 15);
+    assert(api->fs_close(fd) == 0);
+    fd = api->fs_open("note.txt", HOS_O_RDONLY);
+    assert(fd >= 0);
+    char buf[32];
+    memset(buf, 0, sizeof(buf));
+    assert(api->fs_read(fd, buf, sizeof(buf)) == 15);
+    assert(memcmp(buf, "foundation-file", 15) == 0);
+    assert(api->fs_close(fd) == 0);
+    hos_fs_entry_t ent;
+    assert(api->fs_stat("note.txt", &ent) == 0);
+    assert(ent.size == 15);
+    assert(api->fs_open("../x", HOS_O_RDONLY) < 0);
+
+    assert(api->stdout_write("hello-pipe", 10) == 10);
+    s_pass++;
+    printf("[PASS] native_memory_files_and_streams\n");
+}
+
 int main(void)
 {
     test_crc();
     test_validate();
     test_abi_table();
     test_store_and_commands();
+    test_foundation_services();
     printf("ALL NATIVE LOADER C TESTS PASSED (%d/%d)\n", s_pass, s_pass);
     return 0;
 }
