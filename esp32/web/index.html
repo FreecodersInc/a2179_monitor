@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>A2179 Handheld OS — Browser Second Screen</title>
+  <title>Handheld OS Monitor</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <span class="dot" id="connDot"></span>
       <div>
-        <h1>A2179 Handheld OS — Second Screen</h1>
-        <p class="subtitle">Browser-rendered dev/program/game display · No GPU chip · Mini 2.9&Prime; E-Ink stays independent</p>
+        <h1>Handheld OS Monitor</h1>
+        <p class="subtitle">A2179 Handheld OS &middot; live console, programs and games &middot; programs run on the ESP32 &middot; Mini 2.9&Prime; E-Ink stays independent</p>
       </div>
     </div>
     <div class="status-pills">
@@ -24,17 +24,64 @@
   <main class="layout">
     <section class="workspace">
       <nav class="tabs" role="tablist">
-        <button class="tab active" data-view="ide">IDE &amp; Programming</button>
+        <button class="tab active" data-view="native">Monitor Console &amp; Load &amp; Run</button>
+        <button class="tab" data-view="ide">IDE &amp; Programming</button>
         <button class="tab" data-view="programs">Programs</button>
         <button class="tab" data-view="games">Games</button>
-        <button class="tab" data-view="native">Native Xtensa</button>
         <button class="tab" data-view="telemetry">Telemetry</button>
       </nav>
 
       <div id="toast" class="toast hidden"></div>
 
+      <!-- MONITOR: LOAD & RUN NATIVE XTENSA PROGRAMS -->
+      <section class="panel active" id="view-native">
+        <div class="panel-head">
+          <h2>Load &amp; Run Program (Native Xtensa)</h2>
+          <button class="btn btn-ghost" id="btnNativeRefresh">Refresh list</button>
+        </div>
+        <p class="hint" id="nativeExecNote">Programs are executed by Handheld OS on the ESP32 device (loaded from external W25Q128 flash into internal IRAM). The browser never executes them, it only sends load, run, pipe and stop requests and shows the output in the live console below.</p>
+        <div class="loadrun-grid">
+          <label>Built-in program (.hos on host or device)
+            <select id="nativeBuiltin"><option value="">-- choose a program --</option></select>
+          </label>
+          <label>Or upload a .hos file
+            <input type="file" id="nativeFile" accept=".hos,application/octet-stream" />
+          </label>
+          <label>Program ID
+            <input type="text" id="nativeId" placeholder="program id" />
+          </label>
+          <label>Run from slot
+            <select id="nativeSlot"><option value="">-- loaded programs --</option></select>
+          </label>
+          <label>Pipe into slot
+            <select id="nativePipeSlot"><option value="">-- second program --</option></select>
+          </label>
+          <label>Watchdog (ms)
+            <input type="number" id="nativeTimeout" placeholder="watchdog ms" value="3000" />
+          </label>
+        </div>
+        <div class="actions prog-actions">
+          <button class="btn btn-primary" id="btnNativeLoad">Load</button>
+          <button class="btn btn-success" id="btnNativeLoadRun">Load &amp; Run</button>
+          <button class="btn btn-success" id="btnNativeStart">Run</button>
+          <button class="btn btn-primary" id="btnNativePipe">Pipe</button>
+          <button class="btn btn-warn" id="btnNativeStop">Stop</button>
+          <button class="btn btn-ghost" id="btnNativeDebug">Status</button>
+        </div>
+        <div class="native-status" id="nativeStatusBox">
+          <span class="badge" id="nativeStateBadge">idle</span>
+          <span>Program: <strong id="nativeStateId">none</strong></span>
+          <span>Exit code: <strong id="nativeExitCode">&mdash;</strong></span>
+          <span>Reason: <strong id="nativeReason">&mdash;</strong></span>
+          <span>IRAM: <strong id="nativeIram">&mdash;</strong></span>
+        </div>
+        <h3 class="sub-head">Programs on the device</h3>
+        <ul class="kv-list" id="nativeList"></ul>
+        <pre id="nativeOutput" class="console hidden" aria-hidden="true"></pre>
+      </section>
+
       <!-- IDE VIEW -->
-      <section class="panel active" id="view-ide">
+      <section class="panel" id="view-ide">
         <div class="panel-head">
           <h2>Program Editor (W25Q128JV Flash)</h2>
           <div class="templates">
@@ -54,23 +101,24 @@
             </select>
           </label>
         </div>
-        <textarea id="progCode" rows="9" spellcheck="false">PRINT Hello from Browser Second Screen!
+        <textarea id="progCode" rows="9" spellcheck="false">PRINT Hello from the Handheld OS Monitor!
 SENSOR
 HAPTIC 14
 </textarea>
         <div class="actions">
           <button class="btn btn-primary" id="btnSaveProg">Save to Flash</button>
-          <button class="btn btn-success" id="btnRunProg">Run on Second Screen</button>
-          <button class="btn btn-warn" id="btnStopProg">Stop Second Screen</button>
+          <button class="btn btn-success" id="btnRunProg">Run Script</button>
+          <button class="btn btn-warn" id="btnStopProg">Stop Script</button>
         </div>
         <div class="console-box">
           <div class="console-head">
-            <span>Firmware Output Console</span>
+            <span>Script Output</span>
             <span id="wsRunningBadge" class="badge">IDLE</span>
           </div>
-          <pre id="consoleOut">Ready. Edit a program and click Save &amp; Run — the mini e-ink screen stays on its own program.</pre>
-          <form id="rawCmdForm" class="cmd-form">
-            <input id="rawCmdInput" placeholder="Direct control command (e.g. ws status, prog list, ping)..." />
+          <pre id="consoleOut">Ready. Edit a script and click Save, then Run Script. The mini e-ink screen stays on its own program.</pre>
+          <p class="hint">Device commands and native program output are shown in the Live Console at the bottom of the monitor.</p>
+          <form id="rawCmdForm" class="cmd-form hidden">
+            <input id="rawCmdInput" placeholder="Direct control command" />
             <button class="btn btn-ghost" type="submit">Send</button>
           </form>
         </div>
@@ -92,31 +140,10 @@ HAPTIC 14
         </table>
       </section>
 
-
-      <!-- NATIVE XTENSA VIEW -->
-      <section class="panel" id="view-native">
-        <div class="panel-head">
-          <h2>Native Xtensa Programs (run on the ESP32)</h2>
-          <button class="btn btn-ghost" id="btnNativeRefresh">Refresh</button>
-        </div>
-        <p class="hint">The browser only sends load, start, debug and stop requests. The HOSX binary is stored in external W25Q128 flash, loaded into internal IRAM and executed by Handheld OS on the device.</p>
-        <div class="prog-actions">
-          <input type="text" id="nativeId" placeholder="program id" value="web_hello" />
-          <input type="file" id="nativeFile" accept=".hos,application/octet-stream" />
-          <input type="number" id="nativeTimeout" placeholder="watchdog ms" value="3000" />
-          <button class="btn btn-primary" id="btnNativeLoad">Load to device</button>
-          <button class="btn btn-primary" id="btnNativeStart">Start</button>
-          <button class="btn btn-ghost" id="btnNativeDebug">Debug</button>
-          <button class="btn btn-ghost" id="btnNativeStop">Stop</button>
-        </div>
-        <ul class="kv-list" id="nativeList"></ul>
-        <pre id="nativeOutput" class="console"></pre>
-      </section>
-
       <!-- GAMES VIEW -->
       <section class="panel" id="view-games">
         <div class="panel-head">
-          <h2>Browser Second-Screen Arcade</h2>
+          <h2>Monitor Arcade (browser-rendered games)</h2>
           <div class="actions">
             <button class="btn btn-primary" id="btnStartSnake">Launch Snake</button>
             <button class="btn btn-primary" id="btnStartPong">Launch Pong</button>
@@ -126,19 +153,19 @@ HAPTIC 14
         <div class="game-wrap">
           <canvas id="gameCanvas" width="480" height="300"></canvas>
           <div class="game-hud">
-            <div class="stat"><span>Game</span><strong id="hudGame">—</strong></div>
+            <div class="stat"><span>Game</span><strong id="hudGame">&mdash;</strong></div>
             <div class="stat"><span>Score</span><strong id="hudScore">0</strong></div>
             <div class="stat"><span>Level</span><strong id="hudLevel">1</strong></div>
             <div class="stat"><span>ESP32 Tick</span><strong id="hudTick">0</strong></div>
             <div class="dpad">
-              <button class="btn btn-ghost" data-dir="up">▲</button>
+              <button class="btn btn-ghost" data-dir="up">&#9650;</button>
               <div class="dpad-mid">
-                <button class="btn btn-ghost" data-dir="left">◀</button>
-                <button class="btn btn-ghost" data-dir="down">▼</button>
-                <button class="btn btn-ghost" data-dir="right">▶</button>
+                <button class="btn btn-ghost" data-dir="left">&#9664;</button>
+                <button class="btn btn-ghost" data-dir="down">&#9660;</button>
+                <button class="btn btn-ghost" data-dir="right">&#9654;</button>
               </div>
             </div>
-            <p class="hint">Use Arrow keys / WASD or D-pad. Game state syncs with ESP32 while Mini E-Ink remains on its own program.</p>
+            <p class="hint">Use Arrow keys / WASD or D-pad. Game state syncs with the ESP32 while Mini E-Ink remains on its own program.</p>
           </div>
         </div>
       </section>
@@ -151,9 +178,28 @@ HAPTIC 14
         </div>
         <div id="telemetryGrid" class="telemetry-grid"></div>
       </section>
+
+      <!-- LIVE CONSOLE (always visible) -->
+      <section class="live-console" id="liveConsole">
+        <div class="console-head">
+          <span class="console-title">Live Console</span>
+          <div class="console-tools">
+            <span class="badge" id="consoleNativeBadge">idle</span>
+            <label class="inline-check"><input type="checkbox" id="consoleAutoScroll" checked /> auto-scroll</label>
+            <button class="btn btn-ghost" id="btnConsoleClear" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="liveConsoleOut" class="live-console-out" role="log" aria-live="polite"></div>
+        <form id="consoleCmdForm" class="cmd-form console-cmd">
+          <span class="prompt">hos&gt;</span>
+          <input id="consoleCmdInput" autocomplete="off" spellcheck="false" placeholder="help, ls, cat &lt;file&gt;, load &lt;app&gt;, run &lt;slot&gt;, pipe &lt;a&gt; &lt;b&gt;, stop, status, or a device command" />
+          <button class="btn btn-primary" type="submit">Send</button>
+        </form>
+        <p class="hint">Type <code>help</code> for monitor commands. Up/Down recalls history. Output lines come from Handheld OS and from native programs running on the ESP32.</p>
+      </section>
     </section>
 
-    <!-- RIGHT SIDEBAR: INDEPENDENT MINI E-INK MONITOR -->
+    <!-- RIGHT SIDEBAR: INDEPENDENT MINI E-INK -->
     <aside class="sidebar">
       <div class="card">
         <div class="card-head">
@@ -165,7 +211,7 @@ HAPTIC 14
         </div>
         <div class="epd-meta">
           <span>E-Ink App: <strong id="epdAppName">none</strong></span>
-          <span>Frame: <code id="epdFrameHash">—</code></span>
+          <span>Frame: <code id="epdFrameHash">&mdash;</code></span>
         </div>
         <div class="epd-controls">
           <button class="btn btn-ghost" data-epd="btn back">Back</button>
@@ -173,11 +219,11 @@ HAPTIC 14
           <button class="btn btn-ghost" data-epd="enc 1">Enc +</button>
           <button class="btn btn-primary" data-epd="btn action">Action</button>
         </div>
-        <p class="hint">Mini e-ink only changes when you press its own controls or explicitly click "Send to E-Ink".</p>
+        <p class="hint">Mini e-ink only changes when you press its own controls or explicitly click "E-Ink" on a program.</p>
       </div>
 
       <div class="card">
-        <h3>Second Screen Link</h3>
+        <h3>Monitor Link</h3>
         <ul class="kv-list" id="linkInfo"></ul>
       </div>
     </aside>

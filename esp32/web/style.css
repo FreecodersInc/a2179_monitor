@@ -97,3 +97,28 @@ pre { margin: 0; white-space: pre-wrap; font-family: ui-monospace, Menlo, monosp
 .toast { padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 0.82rem; background: #1d3557; border: 1px solid #35639c; }
 .toast.err { background: #5a1c22; border-color: #a8333e; }
 .toast.hidden { display: none; }
+.hidden { display: none !important; }
+.sub-head { margin: 14px 0 6px; font-size: 0.86rem; color: var(--muted); }
+.loadrun-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+@media (max-width: 820px) { .loadrun-grid { grid-template-columns: 1fr; } }
+.native-status { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; color: var(--muted); margin: 8px 0; }
+.native-status strong { color: var(--text); }
+.badge.running { background: #155e49; color: #b9f6ca; }
+.badge.exited { background: #1e3a5f; color: #bcd7ff; }
+.badge.failed { background: #6e1f26; color: #ffd0d4; }
+.live-console { margin-top: 16px; background: #070a0f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.console-title { font-weight: 700; color: var(--text); }
+.console-tools { display: flex; gap: 10px; align-items: center; }
+.inline-check { flex-direction: row; align-items: center; gap: 4px; font-size: 0.76rem; }
+.live-console-out { height: 280px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; line-height: 1.45; padding: 6px 4px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cline { white-space: pre-wrap; word-break: break-word; color: #b9f6ca; }
+.cline .ts { color: #5d6b82; margin-right: 8px; }
+.cline.cmd { color: #e6edf7; }
+.cline.cmd .prompt { color: var(--accent); margin-right: 6px; }
+.cline.reply { color: #bcd7ff; }
+.cline.program { color: #b9f6ca; }
+.cline.event { color: var(--warn); }
+.cline.error { color: #ff9aa2; }
+.cline.system { color: var(--muted); }
+.console-cmd { align-items: center; }
+.console-cmd .prompt { color: var(--accent); font-family: ui-monospace, Menlo, monospace; font-weight: 700; }
