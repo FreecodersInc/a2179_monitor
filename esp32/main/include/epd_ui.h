@@ -36,3 +36,16 @@ bool epd_ui_emit_trace_frame(void);
 const uint8_t *epd_ui_framebuffer(void);
 bool epd_ui_get_pixel(int x, int y);
 uint32_t epd_ui_frame_count(void);
+
+/* Native program drawing surface on the mini e-ink framebuffer.
+ * While a native program owns the screen, OS redraws leave its pixels alone. */
+void epd_ui_native_acquire(void);
+void epd_ui_native_release(void);
+bool epd_ui_native_owns_screen(void);
+void epd_ui_native_clear(int black);
+void epd_ui_native_pixel(int x, int y, int black);
+void epd_ui_native_rect(int x, int y, int w, int h, int fill);
+void epd_ui_native_text(int x, int y, const char *s);
+/* Push the framebuffer to the panel and emit an epd_frame trace. */
+void epd_ui_native_flush(void);
+uint32_t epd_ui_pixel_count(void);

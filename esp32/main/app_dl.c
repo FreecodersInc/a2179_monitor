@@ -111,7 +111,7 @@ static bool write_slot(int slot_idx, const app_manifest_t *manifest,
     }
 
     uint32_t sector = is_update ? (s_apps[slot_idx].flash_addr / EXT_FLASH_SECTOR_SIZE) : (uint32_t)slot_idx;
-    if (sector >= EXT_FLASH_SIM_SECTORS) {
+    if (sector >= EXT_FLASH_APP_SECTORS) {
         set_error("slots_full");
         trace_event("app_dl_error", "\"reason\":\"slots_full\"");
         return false;

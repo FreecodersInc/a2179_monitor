@@ -97,7 +97,10 @@ bool gps_parse_nmea_gga(const char *sentence, gps_data_t *out);
 
 /* External 16MB SPI Flash (W25Q128JV) simulated/HAL block interface */
 #define EXT_FLASH_SECTOR_SIZE 4096
-#define EXT_FLASH_SIM_SECTORS 16
+#define EXT_FLASH_SIM_SECTORS 32
+/* Installed app slots stay inside the first 16 sectors; native programs use 16..31. */
+#define EXT_FLASH_APP_SECTORS 16
+#define NATIVE_FLASH_FIRST_SECTOR 16
 bool ext_flash_erase_sector(uint32_t sector_idx);
 bool ext_flash_write(uint32_t addr, const uint8_t *data, size_t len);
 bool ext_flash_read(uint32_t addr, uint8_t *out, size_t len);

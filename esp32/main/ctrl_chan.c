@@ -4,6 +4,7 @@
 #include "board_pins.h"
 #include "bus.h"
 #include "epd_ui.h"
+#include "native_prog.h"
 #include "ota_mgr.h"
 #include "periph_drv.h"
 #include "periph_mgr.h"
@@ -104,6 +105,35 @@ static void json_escape_str(const char *src, char *dst, size_t dst_cap)
     dst[o] = '\0';
 }
 
+static uint8_t s_native_up_buf[NATIVE_MAX_IMAGE];
+static size_t s_native_up_len = 0;
+static size_t s_native_up_expect = 0;
+static bool s_native_up_active = false;
+static char s_native_up_id[24];
+
+static void format_native_status_json(char *out, size_t cap, const char *subcmd)
+{
+    const native_status_t *ns = native_status();
+    char esc[400];
+    json_escape_str(ns->output, esc, sizeof(esc));
+    snprintf(out, cap,
+             "\"subcmd\":\"%s\",\"native_state\":\"%s\",\"native_id\":\"%s\",\"native_exit\":%d,"
+             "\"native_reason\":\"%s\",\"native_output\":\"%s\",\"native_count\":%d,"
+             "\"iram_addr\":\"0x%08lx\",\"dram_addr\":\"0x%08lx\",\"entry_addr\":\"0x%08lx\",\"iram_exec\":%s,"
+             "\"iram_size\":%lu,\"dram_size\":%lu,\"relocs\":%lu,\"flash_addr\":%lu,\"image_size\":%lu,"
+             "\"elapsed_ms\":%lu,\"timeout_ms\":%lu,\"runs\":%lu,\"aborts\":%lu,"
+             "\"epd_pixels\":%lu,\"native_screen\":%s,\"executed_in_browser\":false",
+             subcmd, native_state_name(ns->state), ns->id, ns->exit_code,
+             ns->reason, esc, native_count(),
+             (unsigned long)ns->iram_addr, (unsigned long)ns->dram_addr, (unsigned long)ns->entry_addr,
+             ns->iram_exec ? "true" : "false",
+             (unsigned long)ns->iram_size, (unsigned long)ns->dram_size, (unsigned long)ns->relocs_applied,
+             (unsigned long)ns->flash_addr, (unsigned long)ns->image_size,
+             (unsigned long)ns->elapsed_ms, (unsigned long)ns->timeout_ms,
+             (unsigned long)ns->runs, (unsigned long)ns->aborts,
+             (unsigned long)epd_ui_pixel_count(), epd_ui_native_owns_screen() ? "true" : "false");
+}
+
 static int resolve_prog_idx(const char *arg)
 {
     if (!arg || !arg[0]) return -1;
@@ -195,6 +225,7 @@ static void emit_err(const char *cmd, const char *msg)
 
 void ctrl_chan_init(void)
 {
+    native_init();
     inputs_gpio_init();
     buttons_init();
     encoder_init(&s_enc, inputs_read_encoder_ab());
@@ -214,8 +245,14 @@ static ctrl_result_t handle_button(button_id_t btn, const char *name)
             rising = true;
         }
     }
+    bool native_aborted = false;
     if (rising) {
-        epd_ui_on_button(btn);
+        /* A press that stops a running native program returns to the OS screen
+         * and must not also move the OS menu. */
+        native_aborted = native_on_button((int)btn);
+        if (!native_aborted) {
+            epd_ui_on_button(btn);
+        }
     }
     bus_emu_set_pin(pin, 1);
     for (int i = 0; i < 3; ++i) {
@@ -234,6 +271,13 @@ static ctrl_result_t handle_button(button_id_t btn, const char *name)
              name, (unsigned long)button_press_count(btn), app_dl_running(), app_dl_count(),
              ost->running_version, (unsigned)ost->active_slot, ota_state_name(ost->state),
              rebooting ? "true" : "false");
+    if (native_aborted || native_status()->state != NATIVE_IDLE) {
+        const native_status_t *ns = native_status();
+        size_t used = strlen(extra);
+        snprintf(extra + used, sizeof(extra) - used,
+                 ",\"native_aborted\":%s,\"native_state\":\"%s\",\"native_reason\":\"%s\"",
+                 native_aborted ? "true" : "false", native_state_name(ns->state), ns->reason);
+    }
     emit_ack("btn", true, extra);
     if (rebooting) {
         ota_trigger_hardware_reboot();
@@ -263,6 +307,7 @@ static ctrl_result_t handle_encoder(int delta)
         }
     }
     epd_ui_on_encoder(total);
+    native_set_encoder_position(s_enc.position);
     refresh_display();
 
     char extra[96];
@@ -1232,6 +1277,127 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
             return CTRL_OK;
         }
         emit_err("prog", "unknown_subcmd");
+        return CTRL_ERR;
+    }
+
+    if (ascii_ieq(verb, "native")) {
+        if (nt < 2) { emit_err("native", "missing_subcmd"); return CTRL_ERR; }
+        const char *sub = tok[1];
+        if (ascii_ieq(sub, "begin")) {
+            if (nt < 4) { emit_err("native", "need_id_size"); return CTRL_ERR; }
+            long sz = strtol(tok[3], NULL, 10);
+            if (sz <= 0 || sz > (long)NATIVE_MAX_IMAGE) { emit_err("native", "bad_size"); return CTRL_ERR; }
+            snprintf(s_native_up_id, sizeof(s_native_up_id), "%s", tok[2]);
+            s_native_up_expect = (size_t)sz;
+            s_native_up_len = 0;
+            s_native_up_active = true;
+            char extra[120];
+            snprintf(extra, sizeof(extra), "\"subcmd\":\"begin\",\"id\":\"%s\",\"size\":%ld", s_native_up_id, sz);
+            emit_ack("native", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "chunk")) {
+            if (nt < 3) { emit_err("native", "need_b64_chunk"); return CTRL_ERR; }
+            if (!s_native_up_active) { emit_err("native", "no_upload"); return CTRL_ERR; }
+            int decoded = base64_decode(tok[2], s_io_buf, sizeof(s_io_buf));
+            if (decoded <= 0) { emit_err("native", "bad_base64"); return CTRL_ERR; }
+            if (s_native_up_len + (size_t)decoded > sizeof(s_native_up_buf)) {
+                s_native_up_active = false;
+                emit_err("native", "too_large");
+                return CTRL_ERR;
+            }
+            memcpy(s_native_up_buf + s_native_up_len, s_io_buf, (size_t)decoded);
+            s_native_up_len += (size_t)decoded;
+            char extra[96];
+            snprintf(extra, sizeof(extra), "\"subcmd\":\"chunk\",\"received\":%lu", (unsigned long)s_native_up_len);
+            emit_ack("native", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "commit")) {
+            if (!s_native_up_active) { emit_err("native", "no_upload"); return CTRL_ERR; }
+            s_native_up_active = false;
+            char *extra = s_extra_buf;
+            if (s_native_up_len != s_native_up_expect) {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"commit\",\"error\":\"size_mismatch\",\"received\":%lu,\"expected\":%lu",
+                         (unsigned long)s_native_up_len, (unsigned long)s_native_up_expect);
+                emit_ack("native", false, extra);
+                return CTRL_ERR;
+            }
+            bool ok = native_store(s_native_up_id, s_native_up_buf, s_native_up_len);
+            int idx = native_find(s_native_up_id);
+            const native_slot_t *slot = ok ? native_slot(idx) : NULL;
+            if (ok && slot) {
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"commit\",\"id\":\"%s\",\"slot\":%d,\"flash_addr\":%lu,\"size\":%lu,\"crc32\":\"%08lx\",\"native_count\":%d",
+                         slot->id, idx, (unsigned long)slot->flash_addr, (unsigned long)slot->size,
+                         (unsigned long)slot->crc32, native_count());
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"commit\",\"error\":\"%s\"", native_last_error());
+            }
+            emit_ack("native", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "list")) {
+            char *extra = s_extra_buf;
+            size_t pos = (size_t)snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"list\",\"native_count\":%d,\"programs\":[", native_count());
+            bool first = true;
+            for (int i = 0; i < NATIVE_MAX_PROGRAMS; ++i) {
+                const native_slot_t *sl = native_slot(i);
+                if (!sl || !sl->valid) continue;
+                pos += (size_t)snprintf(extra + pos, sizeof(s_extra_buf) - pos,
+                    "%s{\"slot\":%d,\"id\":\"%s\",\"flash_addr\":%lu,\"size\":%lu,\"crc32\":\"%08lx\"}",
+                    first ? "" : ",", i, sl->id, (unsigned long)sl->flash_addr, (unsigned long)sl->size, (unsigned long)sl->crc32);
+                first = false;
+            }
+            snprintf(extra + pos, sizeof(s_extra_buf) - pos, "]");
+            emit_ack("native", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "start") || ascii_ieq(sub, "run")) {
+            if (nt < 3) { emit_err("native", "need_id"); return CTRL_ERR; }
+            uint32_t timeout_ms = (nt >= 4) ? (uint32_t)strtoul(tok[3], NULL, 10) : 0u;
+            bool ok = native_start(tok[2], timeout_ms);
+            char *extra = s_extra_buf;
+            if (ok) {
+                format_native_status_json(extra, sizeof(s_extra_buf), "start");
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"start\",\"error\":\"%s\"", native_last_error());
+            }
+            emit_ack("native", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "stop")) {
+            bool ok = native_stop();
+            char *extra = s_extra_buf;
+            format_native_status_json(extra, sizeof(s_extra_buf), "stop");
+            if (!ok) {
+                size_t used = strlen(extra);
+                snprintf(extra + used, sizeof(s_extra_buf) - used, ",\"error\":\"%s\"", native_last_error());
+            }
+            emit_ack("native", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "status") || ascii_ieq(sub, "debug")) {
+            char *extra = s_extra_buf;
+            format_native_status_json(extra, sizeof(s_extra_buf), sub);
+            emit_ack("native", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "release")) {
+            epd_ui_native_release();
+            refresh_display();
+            emit_ack("native", true, "\"subcmd\":\"release\"");
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "delete") || ascii_ieq(sub, "rm")) {
+            if (nt < 3) { emit_err("native", "need_id"); return CTRL_ERR; }
+            bool ok = native_delete(tok[2]);
+            char extra[120];
+            snprintf(extra, sizeof(extra), "\"subcmd\":\"delete\",\"deleted\":%s,\"native_count\":%d", ok ? "true" : "false", native_count());
+            emit_ack("native", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        emit_err("native", "unknown_subcmd");
         return CTRL_ERR;
     }
 

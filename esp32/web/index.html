@@ -27,6 +27,7 @@
         <button class="tab active" data-view="ide">IDE &amp; Programming</button>
         <button class="tab" data-view="programs">Programs</button>
         <button class="tab" data-view="games">Games</button>
+        <button class="tab" data-view="native">Native Xtensa</button>
         <button class="tab" data-view="telemetry">Telemetry</button>
       </nav>
 
@@ -89,6 +90,27 @@ HAPTIC 14
           </thead>
           <tbody id="progTableBody"></tbody>
         </table>
+      </section>
+
+
+      <!-- NATIVE XTENSA VIEW -->
+      <section class="panel" id="view-native">
+        <div class="panel-head">
+          <h2>Native Xtensa Programs (run on the ESP32)</h2>
+          <button class="btn btn-ghost" id="btnNativeRefresh">Refresh</button>
+        </div>
+        <p class="hint">The browser only sends load, start, debug and stop requests. The HOSX binary is stored in external W25Q128 flash, loaded into internal IRAM and executed by Handheld OS on the device.</p>
+        <div class="prog-actions">
+          <input type="text" id="nativeId" placeholder="program id" value="web_hello" />
+          <input type="file" id="nativeFile" accept=".hos,application/octet-stream" />
+          <input type="number" id="nativeTimeout" placeholder="watchdog ms" value="3000" />
+          <button class="btn btn-primary" id="btnNativeLoad">Load to device</button>
+          <button class="btn btn-primary" id="btnNativeStart">Start</button>
+          <button class="btn btn-ghost" id="btnNativeDebug">Debug</button>
+          <button class="btn btn-ghost" id="btnNativeStop">Stop</button>
+        </div>
+        <ul class="kv-list" id="nativeList"></ul>
+        <pre id="nativeOutput" class="console"></pre>
       </section>
 
       <!-- GAMES VIEW -->

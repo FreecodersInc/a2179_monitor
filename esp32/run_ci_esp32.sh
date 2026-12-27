@@ -332,6 +332,7 @@ mkdir -p "$BUILD_DIR"
 echo "[esp32-ci] running Python hardware & tooling tests"
 "$PY" esp32/tests/test_hardware.py
 "$PY" esp32/tests/test_web_screen.py
+"$PY" esp32/tests/test_native_prog.py
 
 CC_BIN="$(command -v clang || command -v gcc || command -v cc || true)"
 if [[ -n "$CC_BIN" ]]; then
@@ -351,6 +352,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/app_dl.c \
     esp32/main/ota_mgr.c \
     esp32/main/web_screen.c \
+    esp32/main/native_prog.c \
     -lm -o "$OUTPUT_DIR/test_handheld_os"
   "$OUTPUT_DIR/test_handheld_os" > "$OUTPUT_DIR/c_tests.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/c_tests.log"
@@ -369,9 +371,31 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/app_dl.c \
     esp32/main/ota_mgr.c \
     esp32/main/web_screen.c \
+    esp32/main/native_prog.c \
     -lm -o "$OUTPUT_DIR/test_periph_bus"
   "$OUTPUT_DIR/test_periph_bus" > "$OUTPUT_DIR/periph_bus_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/periph_bus_host.log"
+  echo "[esp32-ci] running native Xtensa loader C tests (host harness)"
+  "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
+    esp32/tests/test_native_prog.c \
+    esp32/main/native_prog.c \
+    esp32/main/trace.c \
+    esp32/main/bus.c \
+    esp32/main/periph_drv.c \
+    esp32/main/periph_check.c \
+    esp32/main/ctrl_chan.c \
+    esp32/main/sha256_util.c \
+    esp32/main/periph_mgr.c \
+    esp32/main/power_mgr.c \
+    esp32/main/sensors.c \
+    esp32/main/epd_ui.c \
+    esp32/main/app_dl.c \
+    esp32/main/ota_mgr.c \
+    esp32/main/web_screen.c \
+    -lm -o "$OUTPUT_DIR/test_native_prog"
+  "$OUTPUT_DIR/test_native_prog" > "$OUTPUT_DIR/native_prog_host.log"
+  grep -v '^A2179TRACE ' "$OUTPUT_DIR/native_prog_host.log"
+
   echo "[esp32-ci] running external control channel C tests (host harness)"
   "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
     esp32/tests/test_ctrl_chan.c \
@@ -388,6 +412,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/app_dl.c \
     esp32/main/ota_mgr.c \
     esp32/main/web_screen.c \
+    esp32/main/native_prog.c \
     -lm -o "$OUTPUT_DIR/test_ctrl_chan"
   "$OUTPUT_DIR/test_ctrl_chan" > "$OUTPUT_DIR/ctrl_chan_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/ctrl_chan_host.log"

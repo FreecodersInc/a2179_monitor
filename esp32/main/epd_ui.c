@@ -1,6 +1,7 @@
 #include "epd_ui.h"
 #include "app_dl.h"
 #include "ota_mgr.h"
+#include "periph_drv.h"
 #include "periph_mgr.h"
 #include "power_mgr.h"
 #include "trace.h"
@@ -13,6 +14,7 @@ static uint8_t s_fb[EPD_FB_SIZE];
 static ui_screen_t s_screen = UI_SCREEN_HOME;
 static int s_cursor = 0;
 static uint32_t s_frame_num = 0;
+static bool s_native_owns = false;
 
 /* Compact 5x7 font for ASCII 32..95 (lowercase folded to uppercase) */
 static const uint8_t FONT5X7[64][5] = {
@@ -338,6 +340,10 @@ static const char *ota_badge_name(ota_state_t st)
 
 uint32_t epd_ui_render(void)
 {
+    if (s_native_owns) {
+        /* A native program drew on the mini e-ink; keep its pixels. */
+        return epd_ui_pixel_count();
+    }
     fb_clear(false);
     if (!periph_is_enabled(PERIPH_EPD)) {
         return 0;
@@ -656,4 +662,69 @@ const uint8_t *epd_ui_framebuffer(void)
 uint32_t epd_ui_frame_count(void)
 {
     return s_frame_num;
+}
+
+/* ------------------------------------------------------------------ */
+/* Native Xtensa program drawing surface                               */
+/* ------------------------------------------------------------------ */
+
+
+void epd_ui_native_acquire(void)
+{
+    s_native_owns = true;
+}
+
+void epd_ui_native_release(void)
+{
+    s_native_owns = false;
+}
+
+bool epd_ui_native_owns_screen(void)
+{
+    return s_native_owns;
+}
+
+void epd_ui_native_clear(int black)
+{
+    fb_clear(black != 0);
+}
+
+void epd_ui_native_pixel(int x, int y, int black)
+{
+    fb_set_pixel(x, y, black != 0);
+}
+
+void epd_ui_native_rect(int x, int y, int w, int h, int fill)
+{
+    if (w <= 0 || h <= 0) return;
+    if (fill) {
+        fb_fill_rect(x, y, w, h, true);
+    } else {
+        fb_draw_rect(x, y, w, h, true);
+    }
+}
+
+void epd_ui_native_text(int x, int y, const char *s)
+{
+    fb_draw_text(x, y, s, true);
+}
+
+void epd_ui_native_flush(void)
+{
+    s_frame_num++;
+    epd_hw_display(s_fb, EPD_FB_SIZE, NULL);
+    epd_ui_emit_trace_frame();
+}
+
+uint32_t epd_ui_pixel_count(void)
+{
+    uint32_t pixels = 0;
+    for (size_t i = 0; i < EPD_FB_SIZE; ++i) {
+        uint8_t b = s_fb[i];
+        while (b) {
+            pixels += (b & 1u);
+            b >>= 1;
+        }
+    }
+    return pixels;
 }

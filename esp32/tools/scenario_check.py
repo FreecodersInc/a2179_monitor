@@ -14,6 +14,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import shutil
 import struct
 import sys
@@ -111,6 +112,124 @@ def stream_ota_image(
 
     return sess.send("ota end", timeout=30.0)
 
+
+
+NATIVE_APPS_DIR = TOOLS_DIR.parent / "apps"
+
+
+def build_native_apps() -> dict[str, bytes]:
+    """Build the native Xtensa check programs with xtensa-esp32-elf-gcc."""
+    sys.path.insert(0, str(NATIVE_APPS_DIR))
+    import build_apps  # noqa: E402
+
+    out = Path(os.environ.get("A2179_NATIVE_BUILD_DIR", "/tmp/a2179_native_apps"))
+    built = build_apps.build(out)
+    return {p.stem: p.read_bytes() for p in built}
+
+
+def upload_native(sess, prog_id: str, image: bytes) -> dict:
+    res = sess.send(f"native begin {prog_id} {len(image)}", timeout=10.0)
+    if not res["ack"].get("ok"):
+        return res
+    for i in range(0, len(image), 1200):
+        b64 = base64.b64encode(image[i : i + 1200]).decode("ascii")
+        res = sess.send(f"native chunk {b64}", timeout=10.0)
+        if not res["ack"].get("ok"):
+            return res
+    return sess.send("native commit", timeout=10.0)
+
+
+def wait_native_done(sess, timeout_s: float = 12.0) -> dict:
+    import time
+    deadline = time.time() + timeout_s
+    res = sess.send("native status", timeout=10.0)
+    while res["ack"].get("native_state") == "running" and time.time() < deadline:
+        time.sleep(0.25)
+        res = sess.send("native status", timeout=10.0)
+    return res
+
+
+def run_native_step(sess, spec: dict, images: dict[str, bytes]) -> dict:
+    """Drive one native Xtensa check program on the QEMU device."""
+    action = spec["action"]
+    prog = spec.get("program", "")
+    if action == "load_all":
+        last = None
+        loaded = []
+        for name in sorted(images):
+            last = upload_native(sess, name, images[name])
+            if not last["ack"].get("ok"):
+                return last
+            loaded.append(name)
+        listing = sess.send("native list", timeout=10.0)
+        listing["ack"]["loaded"] = len(loaded)
+        return listing
+    if action == "load_bad":
+        bad = bytearray(images[prog])
+        bad[0] = ord("X")
+        return upload_native(sess, "bad_" + prog[:8], bytes(bad))
+    if action == "run":
+        res = sess.send(f"native start {prog} {int(spec.get('timeout_ms', 0))}", timeout=10.0)
+        if not res["ack"].get("ok"):
+            return res
+        return wait_native_done(sess, float(spec.get("wait_s", 12.0)))
+    if action == "start_only":
+        return sess.send(f"native start {prog} {int(spec.get('timeout_ms', 0))}", timeout=10.0)
+    if action == "status":
+        return sess.send("native status", timeout=10.0)
+    if action == "web":
+        bridge = web_screen.WebScreenBridge(sess, transport="qemu_bridge")
+        srv = web_screen.create_server(bridge, host="127.0.0.1", port=0)
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+
+        def http_call(method: str, path: str, body: dict | None = None):
+            data = json.dumps(body).encode("utf-8") if body is not None else None
+            headers = {"Content-Type": "application/json"} if data is not None else {}
+            req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                raw = exc.read().decode("utf-8")
+                return exc.code, json.loads(raw) if raw.startswith("{") else {"ok": False, "raw": raw}
+
+        import time
+        errors = []
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                html = resp.read().decode("utf-8")
+            if "Native Xtensa" not in html:
+                errors.append("web UI has no Native Xtensa panel")
+            code, loaded = http_call("POST", "/api/native/load", {
+                "id": prog, "hos_b64": base64.b64encode(images[prog]).decode("ascii")})
+            if code != 200 or not loaded.get("ok"):
+                errors.append(f"web load failed: {loaded}")
+            code, started = http_call("POST", "/api/native/start", {"id": prog, "timeout_ms": 5000})
+            if code != 200 or not started.get("ok"):
+                errors.append(f"web start failed: {started}")
+            dbg = {}
+            deadline = time.time() + 12
+            while time.time() < deadline:
+                code, dbg = http_call("GET", "/api/native/debug")
+                if dbg.get("native_state") != "running":
+                    break
+                time.sleep(0.25)
+            code, listing = http_call("GET", "/api/native")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        ack = dict(dbg)
+        ack["web_loaded_ok"] = bool(loaded.get("ok"))
+        ack["web_started_ok"] = bool(started.get("ok"))
+        ack["web_listed"] = any(pr.get("id") == prog for pr in listing.get("programs", []))
+        ack["web_errors"] = "; ".join(errors)
+        ack["ok"] = not errors and bool(dbg.get("ok"))
+        frame = getattr(sess, "latest_frame", None)
+        return {"ack": ack, "latest_frame": frame, "new_frames": [frame] if frame else []}
+    raise RuntimeError(f"unknown native action {action}")
 
 
 def run_web_screen_http_check(sess, expected_epd_screen: str, expected_epd_app: str, expected_frame_hash: str | None) -> dict:
@@ -275,6 +394,34 @@ def default_scenario() -> list[dict]:
         {"name": "open_ota", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA"}, "expect_frame_change": True},
 
         # --- Real flash-slot OTA (ota_0 -> ota_1), real esp_restart(), bootloader rollback & confirm ---
+        # --- Native Xtensa machine-code programs (HOSX) loaded from external W25Q128 flash into IRAM ---
+        {"name": "native_build_and_load_all", "native": {"action": "load_all"}, "expect": {"ok": True, "loaded": 8, "native_count": 8}},
+        {"name": "native_bad_magic_refused", "native": {"action": "load_bad", "program": "01_draw_screen"}, "expect": {"ok": False, "error": "bad_magic"}},
+        {"name": "native_1_draw_screen", "native": {"action": "run", "program": "01_draw_screen"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0, "native_reason": "return", "iram_exec": True, "native_screen": True}, "contains": {"native_output": "draw: frame written"}, "min": {"epd_pixels": 100}, "expect_frame_change": True},
+        {"name": "native_release_screen_1", "cmd": "native release", "expect": {"ok": True}},
+        {"name": "native_2_press_action", "cmd": "btn action", "expect": {"ok": True}},
+        {"name": "native_2_encoder", "cmd": "enc 3", "expect": {"ok": True}},
+        {"name": "native_2_buttons_encoder", "native": {"action": "run", "program": "02_buttons_encoder"}, "expect": {"ok": True, "native_state": "exited"}, "contains": {"native_output": "action_presses="}},
+        {"name": "native_3_sensors", "native": {"action": "run", "program": "03_sensors"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "pressure_pa="}},
+        {"name": "native_4_haptic", "native": {"action": "run", "program": "04_haptic"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "haptic_ok=1"}},
+        {"name": "native_5_asm_compute", "native": {"action": "run", "program": "05_asm_compute"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0, "iram_exec": True}, "contains": {"native_output": "asm_result=813"}},
+        {"name": "native_6_self_exit", "native": {"action": "run", "program": "06_self_exit"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 42, "native_reason": "exit"}, "contains": {"native_output": "leaving from nested call"}, "not_contains": {"native_output": "returned after exit"}},
+        {"name": "native_7_hang_start", "native": {"action": "start_only", "program": "07_hang", "timeout_ms": 6000}, "expect": {"ok": True, "native_state": "running"}},
+        {"name": "native_7_os_alive_while_hung", "cmd": "ping", "expect": {"ok": True, "pong": True}},
+        {"name": "native_7_still_running", "native": {"action": "status"}, "expect": {"ok": True, "native_state": "running"}},
+        {"name": "native_7_button_recovers", "cmd": "btn back", "expect": {"ok": True, "native_aborted": True, "native_state": "aborted", "native_reason": "button"}},
+        {"name": "native_7_os_alive_after_button", "cmd": "ping", "expect": {"ok": True, "pong": True}},
+        {"name": "native_7_hang_again", "native": {"action": "start_only", "program": "07_hang", "timeout_ms": 1500}, "expect": {"ok": True, "native_state": "running"}},
+        {"name": "native_7_watchdog_recovers", "native": {"action": "run_wait"}, "expect": {"ok": True, "native_state": "aborted", "native_reason": "watchdog"}},
+        {"name": "native_7_os_alive_after_watchdog", "cmd": "state", "expect": {"ok": True}},
+        {"name": "native_8_web_monitor_load_start_debug", "native": {"action": "web", "program": "08_web_hello"}, "expect": {"ok": True, "web_loaded_ok": True, "web_started_ok": True, "web_listed": True, "native_state": "exited", "native_exit": 8, "executed_in_browser": False, "web_errors": ""}, "contains": {"native_output": "web_hello: native Xtensa program running on device"}},
+        {"name": "native_release_screen_end", "cmd": "native release", "expect": {"ok": True}},
+        {"name": "native_os_screen_responsive", "cmd": "btn back", "expect": {"ok": True}},
+
+        {"name": "native_return_home_for_ota", "cmd": "btn back", "expect": {"ok": True, "screen": "HOME", "cursor": 0}},
+        {"name": "native_enc_to_ota_menu", "cmd": "enc 3", "expect": {"ok": True, "screen": "HOME", "cursor": 3}},
+        {"name": "native_reopen_ota", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA"}},
+
         {"name": "ota_status_initial", "cmd": "ota status", "expect": {"ok": True, "running_version": "1.0.0", "active_slot": 0, "state": "CONFIRMED", "real_flash": True}},
         {"name": "ota_wifi_off", "cmd": "periph wifi off", "expect": {"ok": True, "enabled": False}},
         {"name": "ota_begin_wifi_refused", "cmd": "ota begin wifi 1.2.0 4096", "expect": {"ok": False, "error": "radio_disabled"}},
@@ -322,6 +469,14 @@ def check_step_result(step: dict, res: dict, prev_hash: str | None) -> tuple[boo
         actual = ack.get(k)
         if actual is None or abs(float(actual) - float(target)) > float(tol):
             errors.append(f"{k}={actual!r} not within {tol} of {target}")
+    for k, sub in step.get("contains", {}).items():
+        actual = ack.get(k)
+        if actual is None or str(sub) not in str(actual):
+            errors.append(f"{k}={actual!r} does not contain {sub!r}")
+    for k, sub in step.get("not_contains", {}).items():
+        actual = ack.get(k)
+        if actual is not None and str(sub) in str(actual):
+            errors.append(f"{k}={actual!r} unexpectedly contains {sub!r}")
     for k, lo in step.get("min", {}).items():
         actual = ack.get(k)
         if actual is None or float(actual) < float(lo):
@@ -347,12 +502,22 @@ def run_scenario(
     prev_hash = sess.latest_frame["sha256"] if sess.latest_frame else None
     all_ok = True
     patched_cache: dict[str, bytes] = {}
+    native_images: dict[str, bytes] | None = None
 
     for idx, step in enumerate(steps, 1):
         if "web_screen_http" in step:
             spec = step["web_screen_http"]
             res = run_web_screen_http_check(sess, str(spec["epd_screen"]), str(spec["epd_app"]), prev_hash)
             cmd_label = "web_screen_http(ide+programs+games+epd_independence)"
+        elif "native" in step:
+            if native_images is None:
+                native_images = build_native_apps()
+            spec = step["native"]
+            if spec.get("action") == "run_wait":
+                res = wait_native_done(sess, 12.0)
+            else:
+                res = run_native_step(sess, spec, native_images)
+            cmd_label = "native(" + str(spec.get("action")) + ("," + spec["program"] if spec.get("program") else "") + ")"
         elif "ota_flash" in step:
             spec = step["ota_flash"]
             ver = str(spec["version"])

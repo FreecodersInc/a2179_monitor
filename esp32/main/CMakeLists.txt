@@ -14,5 +14,6 @@ idf_component_register(
         "app_dl.c"
         "ota_mgr.c"
         "web_screen.c"
+        "native_prog.c"
     INCLUDE_DIRS "include"
 )

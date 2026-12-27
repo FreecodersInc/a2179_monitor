@@ -73,7 +73,8 @@ const char *bus_backend_name(void)
 /* ------------------------------------------------------------------ */
 
 #define EMU_FLASH_SECTORS EXT_FLASH_EMU_SECTORS
-#define EXT_FLASH_EMU_SECTORS 16
+/* 32 x 4KB = 128KB window: sectors 0..15 hold installed apps, 16..31 hold native Xtensa programs. */
+#define EXT_FLASH_EMU_SECTORS 32
 #define EMU_FLASH_SIZE (4096u * EMU_FLASH_SECTORS)
 #define EPD_RAM_SIZE 4736u
 
@@ -154,7 +155,9 @@ static sht40_t s_sht;
 static drv2605_t s_hap;
 static epd_t s_epd;
 static w25q_t s_flash;
-static uint8_t s_flash_mem[EMU_FLASH_SIZE];
+/* Sector backed: one 128KB heap block does not fit the largest free DRAM chunk
+ * on ESP32 without PSRAM, so each 4KB sector is allocated on its own. */
+static uint8_t *s_flash_sectors[EMU_FLASH_SECTORS];
 static int s_pins[40];
 static uint8_t s_gps_rx[1024];
 static size_t s_gps_head, s_gps_len;
@@ -182,6 +185,15 @@ static uint8_t sht40_crc8(const uint8_t *d, size_t n)
 }
 
 static uint8_t to_bcd(uint8_t v) { return (uint8_t)(((v / 10u) << 4) | (v % 10u)); }
+
+
+static uint8_t *emu_flash_byte(uint32_t addr)
+{
+    if (addr >= EMU_FLASH_SIZE) return NULL;
+    uint8_t *sector = s_flash_sectors[addr / 4096u];
+    if (!sector) return NULL;
+    return &sector[addr % 4096u];
+}
 
 static void emu_reset_devices(void)
 {
@@ -267,8 +279,15 @@ static void emu_reset_devices(void)
     memset(&s_epd, 0, sizeof(s_epd));
     memset(s_epd.ram, 0xFF, sizeof(s_epd.ram));
 
-    s_flash.mem = s_flash_mem;
-    memset(s_flash.mem, 0xFF, EMU_FLASH_SIZE);
+    for (uint32_t i = 0; i < EMU_FLASH_SECTORS; ++i) {
+        if (!s_flash_sectors[i]) {
+            s_flash_sectors[i] = (uint8_t *)malloc(4096u);
+        }
+        if (s_flash_sectors[i]) {
+            memset(s_flash_sectors[i], 0xFF, 4096u);
+        }
+    }
+    s_flash.mem = NULL;
     s_flash.wel = false;
 
     for (int i = 0; i < 40; ++i) s_pins[i] = 0;
@@ -646,7 +665,10 @@ static bus_status_t emu_spi(int cs, int dc, const uint8_t *tx, uint8_t *rx, size
             case 0x03: /* READ DATA */
                 for (size_t k = 4; k < len; ++k) {
                     uint32_t a = addr + (uint32_t)(k - 4);
-                    if (rx) rx[k] = (a < EMU_FLASH_SIZE) ? s_flash.mem[a] : 0xFF;
+                    {
+                        uint8_t *cell = emu_flash_byte(a);
+                        if (rx) rx[k] = cell ? *cell : 0xFF;
+                    }
                 }
                 break;
             case 0x02: /* PAGE PROGRAM: bits can only go 1 -> 0 */
@@ -654,7 +676,10 @@ static bus_status_t emu_spi(int cs, int dc, const uint8_t *tx, uint8_t *rx, size
                     for (size_t k = 4; k < len; ++k) {
                         uint32_t a = addr + (uint32_t)(k - 4);
                         if ((a & ~0xFFu) != (addr & ~0xFFu)) break; /* page wrap stop */
-                        if (a < EMU_FLASH_SIZE) s_flash.mem[a] &= tx[k];
+                        {
+                            uint8_t *cell = emu_flash_byte(a);
+                            if (cell) *cell &= tx[k];
+                        }
                     }
                     s_flash.wel = false;
                 }
@@ -662,7 +687,9 @@ static bus_status_t emu_spi(int cs, int dc, const uint8_t *tx, uint8_t *rx, size
             case 0x20: /* SECTOR ERASE 4K */
                 if (s_flash.wel && len >= 4) {
                     uint32_t base = addr & ~0xFFFu;
-                    if (base + 4096u <= EMU_FLASH_SIZE) memset(&s_flash.mem[base], 0xFF, 4096u);
+                    if (base < EMU_FLASH_SIZE && s_flash_sectors[base / 4096u]) {
+                        memset(s_flash_sectors[base / 4096u], 0xFF, 4096u);
+                    }
                     s_flash.wel = false;
                 }
                 break;

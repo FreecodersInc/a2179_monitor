@@ -330,4 +330,52 @@
   refreshState();
   refreshEpd();
   refreshPrograms();
+
+  // Native Xtensa programs: the browser forwards requests only and never executes code.
+  const nativeOut = document.getElementById("nativeOutput");
+  function showNative(obj) {
+    if (nativeOut) nativeOut.textContent = JSON.stringify(obj, null, 2);
+  }
+  async function refreshNative() {
+    const list = await api("/api/native");
+    const st = await api("/api/native/debug");
+    const ul = document.getElementById("nativeList");
+    if (ul) {
+      ul.innerHTML = "";
+      for (const pr of list.programs || []) {
+        const li = document.createElement("li");
+        li.textContent = pr.id + " slot " + pr.slot + " flash 0x" + Number(pr.flash_addr).toString(16) + " " + pr.size + " B";
+        ul.appendChild(li);
+      }
+    }
+    showNative(st);
+  }
+  function fileToB64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(",")[1] || "");
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+  const bindNative = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", fn);
+  };
+  bindNative("btnNativeRefresh", refreshNative);
+  bindNative("btnNativeLoad", async () => {
+    const f = document.getElementById("nativeFile").files[0];
+    if (!f) return showNative({ ok: false, error: "choose_hos_file" });
+    const hos_b64 = await fileToB64(f);
+    showNative(await api("/api/native/load", { method: "POST", body: JSON.stringify({ id: document.getElementById("nativeId").value, hos_b64 }) }));
+    refreshNative();
+  });
+  bindNative("btnNativeStart", async () => {
+    showNative(await api("/api/native/start", { method: "POST", body: JSON.stringify({
+      id: document.getElementById("nativeId").value,
+      timeout_ms: Number(document.getElementById("nativeTimeout").value || 0),
+    }) }));
+  });
+  bindNative("btnNativeDebug", refreshNative);
+  bindNative("btnNativeStop", async () => showNative(await api("/api/native/stop", { method: "POST", body: "{}" })));
 })();

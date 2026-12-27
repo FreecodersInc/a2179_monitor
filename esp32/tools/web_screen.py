@@ -199,6 +199,53 @@ class WebScreenBridge:
     def game_stop(self) -> dict:
         return self.send_cmd("ws game stop")["ack"]
 
+
+    # ---- Native Xtensa programs -------------------------------------------
+    # The browser never executes native code. These calls only forward load,
+    # start, debug and stop requests to Handheld OS on the ESP32, which loads
+    # the HOSX binary from external flash into IRAM and runs it there.
+
+    def native_load(self, prog_id: str, hos_b64: str) -> dict:
+        clean_id = "".join(c for c in prog_id.strip() if c.isalnum() or c in "_-")[:23]
+        if not clean_id:
+            return {"ok": False, "error": "invalid_id"}
+        try:
+            raw = base64.b64decode(hos_b64, validate=True)
+        except Exception:
+            return {"ok": False, "error": "bad_base64"}
+        if not raw.startswith(b"HOSX"):
+            return {"ok": False, "error": "not_hosx_binary"}
+        ack = self.send_cmd(f"native begin {clean_id} {len(raw)}")["ack"]
+        if not ack.get("ok"):
+            return ack
+        chunk = 1200
+        for i in range(0, len(raw), chunk):
+            part = base64.b64encode(raw[i : i + chunk]).decode("ascii")
+            ack = self.send_cmd(f"native chunk {part}")["ack"]
+            if not ack.get("ok"):
+                return ack
+        return self.send_cmd("native commit")["ack"]
+
+    def native_list(self) -> dict:
+        return self.send_cmd("native list")["ack"]
+
+    def native_start(self, prog_id: str, timeout_ms: int = 0) -> dict:
+        cmd = f"native start {prog_id.strip()}"
+        if timeout_ms:
+            cmd += f" {int(timeout_ms)}"
+        return self.send_cmd(cmd)["ack"]
+
+    def native_status(self) -> dict:
+        return self.send_cmd("native status")["ack"]
+
+    def native_debug(self) -> dict:
+        ack = dict(self.send_cmd("native debug")["ack"])
+        ack["executed_in_browser"] = False
+        return ack
+
+    def native_stop(self) -> dict:
+        return self.send_cmd("native stop")["ack"]
+
     def raw_cmd(self, cmd: str) -> dict:
         clean = cmd.strip()
         if not clean or "\n" in clean or "\r" in clean:
@@ -259,6 +306,15 @@ def make_handler(bridge: WebScreenBridge, web_dir: Path):
             if path == "/api/epd/frame":
                 self._send_json(bridge.get_epd_frame())
                 return
+            if path == "/api/native":
+                self._send_json(bridge.native_list())
+                return
+            if path == "/api/native/status":
+                self._send_json(bridge.native_status())
+                return
+            if path == "/api/native/debug":
+                self._send_json(bridge.native_debug())
+                return
             if path == "/api/programs":
                 self._send_json(bridge.list_programs())
                 return
@@ -274,6 +330,18 @@ def make_handler(bridge: WebScreenBridge, web_dir: Path):
             path = urlparse(self.path).path
             body = self._read_json()
 
+            if path == "/api/native/load":
+                res = bridge.native_load(str(body.get("id", "")), str(body.get("hos_b64", "")))
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+            if path == "/api/native/start":
+                res = bridge.native_start(str(body.get("id", "")), int(body.get("timeout_ms", 0) or 0))
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+            if path == "/api/native/stop":
+                res = bridge.native_stop()
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
             if path == "/api/connect":
                 res = bridge.ensure_connected(str(body.get("client_id", "browser")))
                 self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
