@@ -17,9 +17,9 @@ USB-C 5V -> MCP73831 Charger -> LiPo 3.7V (BT1)
                                    |
                             [0.1 ohm shunt] <-- INA219 (I2C 0x40, V/I tracking)
                                    |
-                             TPS63020 3.3V Buck-Boost -> 3V3_SYS (always on: MCU, W25Q128, INA219)
-                                   |--- Q1 AO3401A (GPIO 26) -> 3V3_SENS (BMP280, LSM303AGR, PN532)
-                                   |--- Q2 AO3401A (GPIO 14) -> 3V3_AUX  (NEO-M8N GPS, 2.9" E-Ink)
+                             TPS63020 3.3V Buck-Boost -> 3V3_SYS (always on: MCU, W25Q128, INA219, DS3231 RTC + CR1220 VBAT)
+                                   |--- Q1 AO3401A (GPIO 26) -> 3V3_SENS (BMP280, LSM303AGR, LSM6DSO, SHT40, PN532)
+                                   |--- Q2 AO3401A (GPIO 14) -> 3V3_AUX  (NEO-M8N GPS, 2.9" E-Ink, DRV2605L haptic)
 ```
 
 ## Conflict-Free Classic ESP32 Pinout (`ESP32-WROVER-E`)
@@ -60,4 +60,8 @@ USB-C 5V -> MCP73831 Charger -> LiPo 3.7V (BT1)
 | `0x1E` | LSM303AGR (Mag) | 3-axis magnetometer | `3V3_SENS` |
 | `0x24` | PN532 | NFC 13.56 MHz | `3V3_SENS` |
 | `0x40` | INA219 | Battery V/I monitor | `3V3_SYS` |
+| `0x44` | SHT40 | Humidity & temp (CRC-8) | `3V3_SENS` |
+| `0x5A` | DRV2605L | Vibration / haptic driver (LRA/ERM; keeps GPIO 12 unused) | `3V3_AUX` |
+| `0x68` | DS3231 | RTC + CR1220 backup battery | `3V3_SYS` |
+| `0x6A` | LSM6DSO | 3-axis gyroscope | `3V3_SENS` |
 | `0x76` | BMP280 | Pressure & temp | `3V3_SENS` |

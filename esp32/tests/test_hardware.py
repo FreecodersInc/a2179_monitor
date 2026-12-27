@@ -11,7 +11,10 @@ from pathlib import Path
 ESP32_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ESP32_DIR / "tools"))
 
-import epd_viewer  # noqa: E402
+import epd_viewer     # noqa: E402
+import handheld_gui   # noqa: E402
+import qemu_session   # noqa: E402
+import scenario_check # noqa: E402
 import trace_collect  # noqa: E402
 
 
@@ -34,7 +37,7 @@ class TestHardwareAndTooling(unittest.TestCase):
         i2c_addrs = [d["address"].lower() for d in pinout["i2c_devices"]]
         self.assertEqual(len(i2c_addrs), len(set(i2c_addrs)), "Duplicate I2C addresses")
         subsystems = {d["subsystem"] for d in pinout["i2c_devices"]}
-        self.assertTrue({"power_monitor", "nfc", "accelerometer", "magnetometer", "pressure"}.issubset(subsystems))
+        self.assertTrue({"power_monitor", "nfc", "accelerometer", "magnetometer", "pressure", "gyroscope", "rtc", "humidity", "haptic"}.issubset(subsystems))
 
     def test_kicad_schematic_balanced_and_complete(self) -> None:
         sch = (ESP32_DIR / "hardware" / "handheld.kicad_sch").read_text(encoding="utf-8")
@@ -116,6 +119,32 @@ class TestHardwareAndTooling(unittest.TestCase):
         ev, plain = trace_collect.parse_lines(sample)
         res = trace_collect.verdict(ev, plain, min_blink_cycles=1, require_os=True)
         self.assertTrue(res["ok"], res)
+
+
+    def test_control_channel_and_gui_builders(self) -> None:
+        self.assertEqual(handheld_gui.build_button_cmd("back"), "btn back")
+        self.assertEqual(handheld_gui.build_button_cmd("ACTION"), "btn action")
+        self.assertEqual(handheld_gui.build_encoder_cmd(-2), "enc -2")
+        self.assertEqual(handheld_gui.build_pressure_cmd(98500, 1850), "pressure 98500 1850")
+        self.assertEqual(handheld_gui.build_accel_cmd(10, -20, 1000), "accel 10 -20 1000")
+        self.assertEqual(handheld_gui.build_mag_cmd(0, 300, -150), "mag 0 300 -150")
+        self.assertEqual(handheld_gui.build_gyro_cmd(120, -45, 30), "gyro 120 -45 30")
+        self.assertEqual(handheld_gui.build_rtc_cmd("2027-01-15", "08:45:12", True), "rtc 2027-01-15 08:45:12 1")
+        self.assertEqual(handheld_gui.build_humidity_cmd(6250, 2310), "humidity 6250 2310")
+        self.assertEqual(handheld_gui.build_vibrate_cmd(47), "vibrate 47")
+        self.assertEqual(handheld_gui.build_battery_cmd(3720, -180, True), "battery 3720 -180 1")
+        self.assertEqual(handheld_gui.build_gps_fix_cmd(48.8566, 2.3522, 35.0, 11), "gps fix 48.85660 2.35220 35.0 11")
+        self.assertEqual(handheld_gui.build_nfc_cmd("deadbeef"), "nfc DEADBEEF")
+        self.assertEqual(handheld_gui.build_nfc_cmd(None), "nfc none")
+
+        # Verify trace parser + scenario step checker on synthetic ack/frame
+        obj = qemu_session.parse_trace_line('A2179TRACE {"v":1,"event":"ctrl_ack","cmd":"gyro","ok":true,"gx":120,"gy":-45,"gz":30}')
+        self.assertIsNotNone(obj)
+        step = {"name": "gyro", "cmd": "gyro 120 -45 30", "expect": {"ok": True}, "approx": {"gx": [120, 2]}}
+        ok, errs, _ = scenario_check.check_step_result(step, {"ack": obj, "new_frames": [], "latest_frame": None}, None)
+        self.assertTrue(ok, errs)
+        self.assertEqual(len(trace_collect.PERIPH_NAMES), 17)
+        self.assertGreaterEqual(len(scenario_check.default_scenario()), 18)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,7 @@ emit("CFG_OUT", cfg.get("output_dir", "~/.a2179_monitor/esp32/runs/esp32-blink-h
 emit("CFG_QEMU_SECONDS", cfg.get("qemu_seconds", 25))
 emit("CFG_MIN_BLINK", cfg.get("min_blink_cycles", 1))
 emit("CFG_REQUIRE_PERIPH", 1 if cfg.get("require_periph_check", False) else 0)
+emit("CFG_RUN_SESSION", 1 if cfg.get("run_session_check", False) else 0)
 PY
 )"
 
@@ -340,6 +341,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/bus.c \
     esp32/main/periph_drv.c \
     esp32/main/periph_check.c \
+    esp32/main/ctrl_chan.c \
     esp32/main/sha256_util.c \
     esp32/main/periph_mgr.c \
     esp32/main/power_mgr.c \
@@ -367,6 +369,24 @@ if [[ -n "$CC_BIN" ]]; then
     -lm -o "$OUTPUT_DIR/test_periph_bus"
   "$OUTPUT_DIR/test_periph_bus" > "$OUTPUT_DIR/periph_bus_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/periph_bus_host.log"
+  echo "[esp32-ci] running external control channel C tests (host harness)"
+  "$CC_BIN" -std=c11 -Wall -Wextra -Werror -Iesp32/main/include \
+    esp32/tests/test_ctrl_chan.c \
+    esp32/main/trace.c \
+    esp32/main/bus.c \
+    esp32/main/periph_drv.c \
+    esp32/main/periph_check.c \
+    esp32/main/ctrl_chan.c \
+    esp32/main/sha256_util.c \
+    esp32/main/periph_mgr.c \
+    esp32/main/power_mgr.c \
+    esp32/main/sensors.c \
+    esp32/main/epd_ui.c \
+    esp32/main/app_dl.c \
+    esp32/main/ota_mgr.c \
+    -lm -o "$OUTPUT_DIR/test_ctrl_chan"
+  "$OUTPUT_DIR/test_ctrl_chan" > "$OUTPUT_DIR/ctrl_chan_host.log"
+  grep -v '^A2179TRACE ' "$OUTPUT_DIR/ctrl_chan_host.log"
 else
   echo "[esp32-ci] warning: no host C compiler found, skipping host C unit tests"
 fi
@@ -419,5 +439,16 @@ for stem in handheld_os blink_hello; do
     cp "$BUILD_DIR/${stem}.elf" "esp32/build/${stem}.elf" || true
   fi
 done
+
+if [[ "$rc" -eq 0 && "${CFG_RUN_SESSION:-0}" == "1" ]]; then
+  echo "[esp32-ci] running long-lived QEMU scripted scenario check"
+  set +e
+  "$PY" esp32/tools/scenario_check.py --flash-image "$FLASH_IMAGE" --out-dir "$OUTPUT_DIR"
+  sc_rc=$?
+  set -e
+  if [[ "$sc_rc" -ne 0 ]]; then
+    rc=$sc_rc
+  fi
+fi
 
 exit "$rc"

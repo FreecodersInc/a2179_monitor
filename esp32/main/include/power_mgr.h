@@ -24,3 +24,4 @@ power_mode_t power_mgr_get_mode(void);
 const char *power_mode_name(power_mode_t mode);
 void power_mgr_sample(power_telemetry_t *out);
 void power_mgr_set_sim_battery(uint16_t voltage_mv, bool charging);
+void power_mgr_set_external_current(bool enabled, int16_t current_ma);

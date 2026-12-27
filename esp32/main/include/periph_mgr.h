@@ -17,6 +17,10 @@ typedef enum {
     PERIPH_ENCODER,
     PERIPH_WIFI,
     PERIPH_BLE,
+    PERIPH_GYRO,
+    PERIPH_RTC,
+    PERIPH_HUMIDITY,
+    PERIPH_HAPTIC,
     PERIPH_COUNT
 } periph_id_t;
 

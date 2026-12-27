@@ -45,6 +45,10 @@ typedef enum {
     BUS_DEV_ENCODER,
     BUS_DEV_WIFI,
     BUS_DEV_BLE,
+    BUS_DEV_GYRO,
+    BUS_DEV_RTC,
+    BUS_DEV_HUMIDITY,
+    BUS_DEV_HAPTIC,
     BUS_DEV_COUNT
 } bus_dev_t;
 
@@ -108,3 +112,13 @@ void bus_emu_gps_clear(void);
 const uint8_t *bus_emu_epd_ram(size_t *len);       /* controller RAM as received */
 uint32_t bus_emu_epd_refreshes(void);
 bool bus_emu_flash_wel(void);
+void bus_emu_set_ina219(uint16_t bus_mv, int16_t current_ma);
+void bus_emu_set_bmp280(int32_t pressure_pa, int32_t temp_centi_c);
+void bus_emu_set_accel(int16_t x_mg, int16_t y_mg, int16_t z_mg);
+void bus_emu_set_mag(int16_t x_mgauss, int16_t y_mgauss, int16_t z_mgauss);
+void bus_emu_set_nfc(bool present, const uint8_t *uid, uint8_t uid_len);
+void bus_emu_set_gyro(int16_t gx_dps, int16_t gy_dps, int16_t gz_dps);
+void bus_emu_set_rtc(uint16_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t min, uint8_t sec, bool vbat_ok);
+void bus_emu_set_sht40(int32_t temp_centi_c, uint16_t rh_centi_pct);
+uint32_t bus_emu_haptic_triggers(void);
+uint8_t bus_emu_haptic_last_effect(void);

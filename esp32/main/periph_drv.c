@@ -609,3 +609,162 @@ bus_status_t ble_link_exchange(const uint8_t *payload, size_t len, uint32_t *fra
     if (rn != 3 || rx[1] != 0x13 || rx[2] != 0x00) return BUS_ERR;
     return BUS_OK;
 }
+
+/* ================================================================== */
+/* LSM6DSO Gyroscope (I2C 0x6A)                                        */
+/* ================================================================== */
+
+bus_status_t lsm6dso_gyro_init(uint8_t *who)
+{
+    uint8_t reg = 0x0F, w = 0;
+    bus_status_t st = bus_i2c_write_read(I2C_ADDR_LSM6DSO_GYRO, &reg, 1, &w, 1);
+    if (st != BUS_OK) return st;
+    if (who) *who = w;
+    if (w != 0x6C) return BUS_ERR;
+    uint8_t cfg[2] = { 0x11, 0x4C }; /* CTRL2_G: 104 Hz, +/-2000 dps */
+    return bus_i2c_write(I2C_ADDR_LSM6DSO_GYRO, cfg, 2);
+}
+
+bus_status_t lsm6dso_gyro_read(int16_t *gx_dps, int16_t *gy_dps, int16_t *gz_dps)
+{
+    uint8_t reg = 0x22, d[6];
+    bus_status_t st = bus_i2c_write_read(I2C_ADDR_LSM6DSO_GYRO, &reg, 1, d, 6);
+    if (st != BUS_OK) return st;
+    int32_t rx = le16s(d);
+    int32_t ry = le16s(d + 2);
+    int32_t rz = le16s(d + 4);
+    if (gx_dps) *gx_dps = (int16_t)((rx * 70 + (rx >= 0 ? 500 : -500)) / 1000);
+    if (gy_dps) *gy_dps = (int16_t)((ry * 70 + (ry >= 0 ? 500 : -500)) / 1000);
+    if (gz_dps) *gz_dps = (int16_t)((rz * 70 + (rz >= 0 ? 500 : -500)) / 1000);
+    return BUS_OK;
+}
+
+/* ================================================================== */
+/* DS3231 RTC with VBAT Backup Battery (I2C 0x68)                      */
+/* ================================================================== */
+
+static uint8_t from_bcd(uint8_t b) { return (uint8_t)(((b >> 4) * 10u) + (b & 0x0Fu)); }
+static uint8_t to_bcd_u8(uint8_t v) { return (uint8_t)(((v / 10u) << 4) | (v % 10u)); }
+
+bus_status_t ds3231_init(bool *vbat_ok)
+{
+    uint8_t reg = 0x0F, sr = 0;
+    bus_status_t st = bus_i2c_write_read(I2C_ADDR_DS3231_RTC, &reg, 1, &sr, 1);
+    if (st != BUS_OK) return st;
+    if (vbat_ok) *vbat_ok = ((sr & 0x80u) == 0); /* OSF=0 means VBAT kept oscillator running */
+    uint8_t ctl[2] = { 0x0E, 0x1C }; /* EOSC=0, INTCN=1 */
+    return bus_i2c_write(I2C_ADDR_DS3231_RTC, ctl, 2);
+}
+
+bus_status_t ds3231_read_time(uint16_t *year, uint8_t *month, uint8_t *day,
+                              uint8_t *hour, uint8_t *min, uint8_t *sec, bool *vbat_ok)
+{
+    uint8_t reg = 0x00, d[7];
+    bus_status_t st = bus_i2c_write_read(I2C_ADDR_DS3231_RTC, &reg, 1, d, 7);
+    if (st != BUS_OK) return st;
+    uint8_t sreg = 0x0F, sr = 0;
+    st = bus_i2c_write_read(I2C_ADDR_DS3231_RTC, &sreg, 1, &sr, 1);
+    if (st != BUS_OK) return st;
+    if (sec)     *sec = from_bcd(d[0] & 0x7Fu);
+    if (min)     *min = from_bcd(d[1] & 0x7Fu);
+    if (hour)    *hour = from_bcd(d[2] & 0x3Fu);
+    if (day)     *day = from_bcd(d[4] & 0x3Fu);
+    if (month)   *month = from_bcd(d[5] & 0x1Fu);
+    if (year)    *year = (uint16_t)(2000u + from_bcd(d[6]));
+    if (vbat_ok) *vbat_ok = ((sr & 0x80u) == 0);
+    return BUS_OK;
+}
+
+bus_status_t ds3231_set_time(uint16_t year, uint8_t month, uint8_t day,
+                             uint8_t hour, uint8_t min, uint8_t sec)
+{
+    uint8_t yr = (year >= 2000u) ? (uint8_t)((year - 2000u) % 100u) : (uint8_t)(year % 100u);
+    uint8_t buf[8] = {
+        0x00,
+        to_bcd_u8(sec % 60u),
+        to_bcd_u8(min % 60u),
+        to_bcd_u8(hour % 24u),
+        1,
+        to_bcd_u8(day >= 1u && day <= 31u ? day : 1u),
+        to_bcd_u8(month >= 1u && month <= 12u ? month : 1u),
+        to_bcd_u8(yr),
+    };
+    return bus_i2c_write(I2C_ADDR_DS3231_RTC, buf, sizeof(buf));
+}
+
+/* ================================================================== */
+/* SHT40 Humidity & Temperature Sensor (I2C 0x44, CRC-8)               */
+/* ================================================================== */
+
+static uint8_t drv_sht40_crc8(const uint8_t *d, size_t n)
+{
+    uint8_t crc = 0xFF;
+    for (size_t i = 0; i < n; ++i) {
+        crc ^= d[i];
+        for (int b = 0; b < 8; ++b) {
+            crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x31) : (uint8_t)(crc << 1);
+        }
+    }
+    return crc;
+}
+
+bus_status_t sht40_read_serial(uint32_t *serial)
+{
+    uint8_t cmd = 0x89, d[6];
+    bus_status_t st = bus_i2c_write(I2C_ADDR_SHT40_HUM, &cmd, 1);
+    if (st != BUS_OK) return st;
+    st = bus_i2c_read(I2C_ADDR_SHT40_HUM, d, 6);
+    if (st != BUS_OK) return st;
+    if (drv_sht40_crc8(d, 2) != d[2] || drv_sht40_crc8(d + 3, 2) != d[5]) return BUS_ERR;
+    if (serial) {
+        *serial = ((uint32_t)d[0] << 24) | ((uint32_t)d[1] << 16) |
+                  ((uint32_t)d[3] << 8) | (uint32_t)d[4];
+    }
+    return BUS_OK;
+}
+
+bus_status_t sht40_read(int32_t *temp_centi_c, uint16_t *rh_centi_pct)
+{
+    uint8_t cmd = 0xFD, d[6]; /* High precision measurement */
+    bus_status_t st = bus_i2c_write(I2C_ADDR_SHT40_HUM, &cmd, 1);
+    if (st != BUS_OK) return st;
+    st = bus_i2c_read(I2C_ADDR_SHT40_HUM, d, 6);
+    if (st != BUS_OK) return st;
+    if (drv_sht40_crc8(d, 2) != d[2] || drv_sht40_crc8(d + 3, 2) != d[5]) return BUS_ERR;
+    uint32_t t_raw = ((uint32_t)d[0] << 8) | d[1];
+    uint32_t rh_raw = ((uint32_t)d[3] << 8) | d[4];
+    int32_t tc = (int32_t)((t_raw * 17500u + 32767u) / 65535u) - 4500;
+    int32_t rh = (int32_t)((rh_raw * 12500u + 32767u) / 65535u) - 600;
+    if (rh < 0) rh = 0;
+    if (rh > 10000) rh = 10000;
+    if (temp_centi_c) *temp_centi_c = tc;
+    if (rh_centi_pct) *rh_centi_pct = (uint16_t)rh;
+    return BUS_OK;
+}
+
+/* ================================================================== */
+/* DRV2605L Haptic / Vibration Driver (I2C 0x5A)                       */
+/* ================================================================== */
+
+bus_status_t drv2605_init(uint8_t *status)
+{
+    uint8_t reg = 0x00, sr = 0;
+    bus_status_t st = bus_i2c_write_read(I2C_ADDR_DRV2605L, &reg, 1, &sr, 1);
+    if (st != BUS_OK) return st;
+    if (status) *status = sr;
+    if (((sr >> 5) & 0x07u) != 7u) return BUS_ERR; /* DRV2605L ID = 7 */
+    uint8_t mode[2] = { 0x01, 0x00 }; /* out of standby, internal trigger */
+    st = bus_i2c_write(I2C_ADDR_DRV2605L, mode, 2);
+    if (st != BUS_OK) return st;
+    uint8_t lib[2] = { 0x03, 0x06 }; /* LRA library */
+    return bus_i2c_write(I2C_ADDR_DRV2605L, lib, 2);
+}
+
+bus_status_t drv2605_play_effect(uint8_t effect_id)
+{
+    uint8_t seq[3] = { 0x04, effect_id, 0x00 }; /* WAVESEQ1=effect, WAVESEQ2=stop */
+    bus_status_t st = bus_i2c_write(I2C_ADDR_DRV2605L, seq, 3);
+    if (st != BUS_OK) return st;
+    uint8_t go[2] = { 0x0C, 0x01 };
+    return bus_i2c_write(I2C_ADDR_DRV2605L, go, 2);
+}

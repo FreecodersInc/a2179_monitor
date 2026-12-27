@@ -271,45 +271,73 @@ uint32_t epd_ui_render(void)
         fb_draw_text(6, 114, "ENC:SCROLL  ACT/SW:OPEN  BACK:HOME", true);
     } else if (s_screen == UI_SCREEN_SENSORS) {
         pressure_data_t pr; accel_data_t ac; mag_data_t mg; nfc_data_t nf; gps_data_t gp;
+        gyro_data_t gy; rtc_data_t rt; humidity_data_t hm; haptic_data_t hp;
         power_telemetry_t pw;
         power_mgr_sample(&pw);
         char line[96];
 
-        snprintf(line, sizeof(line), "BAT: %umV %dmA %umW SOC:%u%%",
-                 (unsigned)pw.voltage_mv, (int)pw.current_ma, (unsigned)pw.power_mw, (unsigned)pw.soc_pct);
-        fb_draw_text(6, 20, line, true);
+        snprintf(line, sizeof(line), "BAT:%umV %dmA SOC:%u%%",
+                 (unsigned)pw.voltage_mv, (int)pw.current_ma, (unsigned)pw.soc_pct);
+        fb_draw_text(6, 18, line, true);
 
-        if (sensor_read_pressure(&pr))
-            snprintf(line, sizeof(line), "BARO: %ldhPa T:%ld.%02ldC ALT:%ldm",
-                     (long)(pr.pressure_pa / 100), (long)(pr.temp_centi_c / 100),
-                     (long)(pr.temp_centi_c % 100), (long)(pr.altitude_dm / 10));
+        if (sensor_read_rtc(&rt))
+            snprintf(line, sizeof(line), "%04u-%02u-%02u %02u:%02u:%02u %s",
+                     (unsigned)rt.year, (unsigned)rt.month, (unsigned)rt.day,
+                     (unsigned)rt.hour, (unsigned)rt.min, (unsigned)rt.sec,
+                     rt.vbat_ok ? "VBAT" : "OSF!");
         else
-            snprintf(line, sizeof(line), "BARO: [DISABLED]");
-        fb_draw_text(6, 36, line, true);
+            snprintf(line, sizeof(line), "RTC: [DISABLED]");
+        fb_draw_text(6, 31, line, true);
+
+        if (sensor_read_pressure(&pr) && sensor_read_humidity(&hm)) {
+            long t_abs = pr.temp_centi_c < 0 ? -(long)pr.temp_centi_c : (long)pr.temp_centi_c;
+            snprintf(line, sizeof(line), "ENV:%ldhPa %s%ld.%01ldC RH:%u.%01u%%",
+                     (long)(pr.pressure_pa / 100), pr.temp_centi_c < 0 ? "-" : "",
+                     t_abs / 100, (t_abs % 100) / 10,
+                     (unsigned)(hm.rh_centi_pct / 100u), (unsigned)((hm.rh_centi_pct % 100u) / 10u));
+        } else if (sensor_read_pressure(&pr)) {
+            snprintf(line, sizeof(line), "BARO: %ldhPa ALT:%ldm",
+                     (long)(pr.pressure_pa / 100), (long)(pr.altitude_dm / 10));
+        } else {
+            snprintf(line, sizeof(line), "ENV: [DISABLED]");
+        }
+        fb_draw_text(6, 44, line, true);
 
         if (sensor_read_accel(&ac) && sensor_read_mag(&mg))
-            snprintf(line, sizeof(line), "IMU: A(%d,%d,%d) HDG:%u DEG",
+            snprintf(line, sizeof(line), "ACC:(%d,%d,%d) HDG:%u",
                      ac.ax_mg, ac.ay_mg, ac.az_mg, (unsigned)mg.heading_deg);
         else
-            snprintf(line, sizeof(line), "IMU: [DISABLED]");
-        fb_draw_text(6, 52, line, true);
+            snprintf(line, sizeof(line), "ACC/MAG: [DISABLED]");
+        fb_draw_text(6, 57, line, true);
+
+        if (sensor_read_gyro(&gy)) {
+            haptic_get_status(&hp);
+            snprintf(line, sizeof(line), "GYR:(%d,%d,%d) VIB:#%u(%lu)",
+                     gy.gx_dps, gy.gy_dps, gy.gz_dps,
+                     (unsigned)hp.last_effect, (unsigned long)hp.trigger_count);
+        } else {
+            snprintf(line, sizeof(line), "GYR: [DISABLED]");
+        }
+        fb_draw_text(6, 70, line, true);
 
         if (sensor_read_gps(&gp))
-            snprintf(line, sizeof(line), "GPS: %s SAT:%u LAT:%ld LON:%ld",
+            snprintf(line, sizeof(line), "GPS:%s S:%u %ld,%ld",
                      gp.fix_valid ? "FIX" : "NOFIX", (unsigned)gp.satellites,
                      (long)(gp.lat_e6 / 10000), (long)(gp.lon_e6 / 10000));
         else
             snprintf(line, sizeof(line), "GPS: [DISABLED]");
-        fb_draw_text(6, 68, line, true);
+        fb_draw_text(6, 83, line, true);
 
-        if (sensor_read_nfc(&nf))
-            snprintf(line, sizeof(line), "NFC: %02X%02X%02X%02X %s",
-                     nf.uid[0], nf.uid[1], nf.uid[2], nf.uid[3], nf.ndef_text);
-        else
-            snprintf(line, sizeof(line), "NFC: [DISABLED]");
-        fb_draw_text(6, 84, line, true);
-
-        fb_draw_text(6, 108, "BACK:HOME", true);
+        if (sensor_read_nfc(&nf)) {
+            if (nf.tag_present)
+                snprintf(line, sizeof(line), "NFC:%02X%02X%02X%02X BACK:HOME",
+                         nf.uid[0], nf.uid[1], nf.uid[2], nf.uid[3]);
+            else
+                snprintf(line, sizeof(line), "NFC:NO TAG  BACK:HOME");
+        } else {
+            snprintf(line, sizeof(line), "NFC:[OFF]   BACK:HOME");
+        }
+        fb_draw_text(6, 96, line, true);
     } else if (s_screen == UI_SCREEN_PERIPHERALS) {
         int start = (s_cursor / 6) * 6;
         for (int row = 0; row < 6 && (start + row) < PERIPH_COUNT; ++row) {

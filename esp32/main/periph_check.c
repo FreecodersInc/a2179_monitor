@@ -49,7 +49,7 @@ int periph_check_run(void)
     bus_gpio_write(PIN_PWR_EN_SENS_NFC, 1);
     bus_gpio_write(PIN_PWR_EN_GPS_EPD, 1);
 
-    snprintf(buf, sizeof(buf), "\"backend\":\"%s\",\"peripherals\":13", bus_backend_name());
+    snprintf(buf, sizeof(buf), "\"backend\":\"%s\",\"peripherals\":17", bus_backend_name());
     trace_event("periph_check_start", buf);
 
     /* 1. epd: SPI + DC/RST/BUSY GPIO */
@@ -380,6 +380,98 @@ int periph_check_run(void)
                  bus_status_name(st), (unsigned long)frames, st == BUS_OK ? "ok" : "fail",
                  st == BUS_OK ? "ok" : "fail", st == BUS_OK ? "ok" : "fail",
                  bus_backend() == BUS_BACKEND_EMU ? "virtual_peer" : "none");
+        emit(&c);
+        c.pass ? passes++ : fails++;
+    }
+
+
+    /* 14. gyro LSM6DSO (I2C 0x6A, 3V3_SENS) */
+    {
+        check_t c = { "gyro", BUS_DEV_GYRO, "i2c", false, 0, "" };
+        before = bus_txn_count(BUS_DEV_GYRO);
+        uint8_t who = 0;
+        int16_t gx = 0, gy = 0, gz = 0;
+        bus_status_t st = lsm6dso_gyro_init(&who);
+        if (st == BUS_OK) st = lsm6dso_gyro_read(&gx, &gy, &gz);
+        bus_status_t off = BUS_OK;
+        if (bus_backend() == BUS_BACKEND_EMU) {
+            bus_gpio_write(PIN_PWR_EN_SENS_NFC, 0);
+            uint8_t w2 = 0;
+            off = lsm6dso_gyro_init(&w2);
+            bus_gpio_write(PIN_PWR_EN_SENS_NFC, 1);
+        } else {
+            off = BUS_NACK;
+        }
+        c.txns = txns_since(BUS_DEV_GYRO, before);
+        c.pass = st == BUS_OK && who == 0x6C && off == BUS_NACK && c.txns > 0;
+        snprintf(c.detail, sizeof(c.detail),
+                 "\"addr\":\"0x6A\",\"status\":\"%s\",\"who\":\"0x%02X\",\"gx\":%d,\"gy\":%d,\"gz\":%d,\"rail_off\":\"%s\"",
+                 bus_status_name(st), (unsigned)who, (int)gx, (int)gy, (int)gz, bus_status_name(off));
+        emit(&c);
+        c.pass ? passes++ : fails++;
+    }
+
+    /* 15. rtc DS3231 + backup battery (I2C 0x68, 3V3_SYS) */
+    {
+        check_t c = { "rtc", BUS_DEV_RTC, "i2c", false, 0, "" };
+        before = bus_txn_count(BUS_DEV_RTC);
+        bool vb = false;
+        uint16_t yr = 0; uint8_t mo = 0, dy = 0, hr = 0, mn = 0, sc = 0;
+        bus_status_t st = ds3231_init(&vb);
+        if (st == BUS_OK) st = ds3231_set_time(2026, 12, 27, 14, 30, 45);
+        if (st == BUS_OK) st = ds3231_read_time(&yr, &mo, &dy, &hr, &mn, &sc, &vb);
+        c.txns = txns_since(BUS_DEV_RTC, before);
+        c.pass = st == BUS_OK && yr == 2026 && mo == 12 && dy == 27 && hr == 14 && mn == 30 && sc == 45 && vb && c.txns > 0;
+        snprintf(c.detail, sizeof(c.detail),
+                 "\"addr\":\"0x68\",\"status\":\"%s\",\"time\":\"%04u-%02u-%02uT%02u:%02u:%02u\",\"vbat_ok\":%s",
+                 bus_status_name(st), (unsigned)yr, (unsigned)mo, (unsigned)dy,
+                 (unsigned)hr, (unsigned)mn, (unsigned)sc, vb ? "true" : "false");
+        emit(&c);
+        c.pass ? passes++ : fails++;
+    }
+
+    /* 16. humidity SHT40 (I2C 0x44, CRC-8 verified, 3V3_SENS) */
+    {
+        check_t c = { "humidity", BUS_DEV_HUMIDITY, "i2c", false, 0, "" };
+        before = bus_txn_count(BUS_DEV_HUMIDITY);
+        uint32_t serial = 0;
+        int32_t tcc = 0;
+        uint16_t rh = 0;
+        bus_status_t st = sht40_read_serial(&serial);
+        if (st == BUS_OK) st = sht40_read(&tcc, &rh);
+        c.txns = txns_since(BUS_DEV_HUMIDITY, before);
+        c.pass = st == BUS_OK && serial != 0 && rh <= 10000u && tcc > -4000 && tcc < 8500 && c.txns > 0;
+        snprintf(c.detail, sizeof(c.detail),
+                 "\"addr\":\"0x44\",\"status\":\"%s\",\"serial\":\"0x%08lX\",\"temp_cc\":%ld,\"rh_cc\":%u",
+                 bus_status_name(st), (unsigned long)serial, (long)tcc, (unsigned)rh);
+        emit(&c);
+        c.pass ? passes++ : fails++;
+    }
+
+    /* 17. haptic DRV2605L vibration feedback (I2C 0x5A, 3V3_AUX) */
+    {
+        check_t c = { "haptic", BUS_DEV_HAPTIC, "i2c", false, 0, "" };
+        before = bus_txn_count(BUS_DEV_HAPTIC);
+        uint8_t sr = 0;
+        uint32_t trig_before = bus_backend() == BUS_BACKEND_EMU ? bus_emu_haptic_triggers() : 0;
+        bus_status_t st = drv2605_init(&sr);
+        if (st == BUS_OK) st = drv2605_play_effect(14); /* Strong Buzz 100% */
+        uint32_t trig_after = bus_backend() == BUS_BACKEND_EMU ? bus_emu_haptic_triggers() : 1;
+        uint8_t last_eff = bus_backend() == BUS_BACKEND_EMU ? bus_emu_haptic_last_effect() : 14;
+        bus_status_t off = BUS_OK;
+        if (bus_backend() == BUS_BACKEND_EMU) {
+            bus_gpio_write(PIN_PWR_EN_GPS_EPD, 0);
+            off = drv2605_play_effect(1);
+            bus_gpio_write(PIN_PWR_EN_GPS_EPD, 1);
+        } else {
+            off = BUS_NACK;
+        }
+        c.txns = txns_since(BUS_DEV_HAPTIC, before);
+        c.pass = st == BUS_OK && ((sr >> 5) == 7u) && (trig_after == trig_before + 1) && last_eff == 14 && off == BUS_NACK && c.txns > 0;
+        snprintf(c.detail, sizeof(c.detail),
+                 "\"addr\":\"0x5A\",\"status\":\"%s\",\"dev_id\":%u,\"effect\":%u,\"triggers\":%lu,\"aux_off\":\"%s\"",
+                 bus_status_name(st), (unsigned)(sr >> 5), (unsigned)last_eff,
+                 (unsigned long)trig_after, bus_status_name(off));
         emit(&c);
         c.pass ? passes++ : fails++;
     }

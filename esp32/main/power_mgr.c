@@ -7,6 +7,8 @@
 static power_mode_t s_mode = PWR_MODE_ACTIVE;
 static uint16_t s_sim_vbat_mv = 3980;
 static bool s_sim_charging = false;
+static bool s_ext_current_enabled = false;
+static int16_t s_ext_current_ma = 0;
 static bool s_saved_mask[PERIPH_COUNT];
 static bool s_has_saved_mask = false;
 
@@ -25,6 +27,8 @@ void power_mgr_init(void)
     s_mode = PWR_MODE_ACTIVE;
     s_sim_vbat_mv = 3980;
     s_sim_charging = false;
+    s_ext_current_enabled = false;
+    s_ext_current_ma = 0;
     s_has_saved_mask = false;
 }
 
@@ -32,6 +36,12 @@ void power_mgr_set_sim_battery(uint16_t voltage_mv, bool charging)
 {
     s_sim_vbat_mv = voltage_mv;
     s_sim_charging = charging;
+}
+
+void power_mgr_set_external_current(bool enabled, int16_t current_ma)
+{
+    s_ext_current_enabled = enabled;
+    s_ext_current_ma = current_ma;
 }
 
 power_mode_t power_mgr_get_mode(void)
@@ -105,7 +115,9 @@ void power_mgr_sample(power_telemetry_t *out)
     } else if (s_mode == PWR_MODE_DEEP_SLEEP) {
         draw = 2; /* ~2 mA with RTC wake + INA219 quiescent */
     }
-    if (s_sim_charging) {
+    if (s_ext_current_enabled) {
+        draw = (int32_t)s_ext_current_ma;
+    } else if (s_sim_charging) {
         draw = -350 + draw; /* net charging current negative */
     }
     out->voltage_mv = s_sim_vbat_mv;

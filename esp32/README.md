@@ -369,3 +369,51 @@ python3 esp32/tools/trace_collect.py --help
 bash esp32/run_ci_esp32.sh --config esp32/blink_hello.json --dry-run
 bash esp32/run_ci_esp32.sh --config esp32/blink_hello.json
 ```
+
+## Long-Lived QEMU Session, Control Channel & Live GUI Window
+
+After boot and self-check (`blink done`), the Handheld OS enters an interactive UART0 control loop (`session_ready`) and stays up until closed. Short CI checks (`esp32/periph_check.json`) stay one-shot as before, stopping QEMU as soon as `blink done` appears.
+
+All **17 peripherals** are wired through `bus.h` and controllable/observable over the same line-oriented protocol:
+- Original 13: `epd`, `pwr_mon`, `pressure`, `accel`, `mag`, `nfc`, `ext_flash`, `psram`, `gps`, `buttons`, `encoder`, `wifi`, `ble`
+- Added 4 (all on existing I2C0 SDA 21 / SCL 22, zero extra GPIOs, GPIO 12 MTDI strapping pin untouched):
+  - `gyro`: ST LSM6DSO 3-axis gyroscope (`0x6A`, `3V3_SENS`)
+  - `rtc`: DS3231 precision RTC with CR1220 VBAT backup battery (`0x68`, `3V3_SYS`)
+  - `humidity`: Sensirion SHT40 humidity & temperature sensor with CRC-8 (`0x44`, `3V3_SENS`)
+  - `haptic`: TI DRV2605L I2C haptic vibration driver (`0x5A`, `3V3_AUX`)
+
+### 1. Build firmware + run one-shot CI check + long-lived scripted scenario check
+
+```bash
+bash esp32/run_ci_esp32.sh --config esp32/session_check.json
+```
+
+### 2. Run scripted scenario check directly on a built flash image
+
+```bash
+python3 esp32/tools/scenario_check.py \
+  --flash-image ~/.a2179_monitor/esp32/runs/esp32-handheld-session-and-periphs-2026-12-27/flash_image.bin \
+  --out-dir ~/.a2179_monitor/esp32/runs/local-scenario
+```
+
+Pass `--scenario my_long_scenario.json` to run custom multi-step scenarios on the same long-lived session.
+
+### 3. Run the live interactive desktop GUI window locally
+
+```bash
+python3 esp32/tools/handheld_gui.py \
+  --flash-image ~/.a2179_monitor/esp32/runs/esp32-handheld-session-and-periphs-2026-12-27/flash_image.bin
+```
+
+Or start a standalone background QEMU session with a TCP control bridge and attach the GUI or scripts to it:
+
+```bash
+python3 esp32/tools/qemu_session.py \
+  --flash-image ~/.a2179_monitor/esp32/runs/esp32-handheld-session-and-periphs-2026-12-27/flash_image.bin \
+  --listen 127.0.0.1:9179
+
+# In another terminal:
+python3 esp32/tools/handheld_gui.py --connect 127.0.0.1:9179
+```
+
+Control channel commands (shared by scripts and GUI): `ping`, `btn back|action|enc_sw`, `enc <delta>`, `pressure <pa> [temp_cc]`, `accel <x> <y> <z>`, `mag <x> <y> <z>`, `gyro <x> <y> <z>`, `rtc <YYYY-MM-DD> <HH:MM:SS> [vbat_ok]`, `humidity <rh_cc> [temp_cc]`, `vibrate [effect_id]`, `battery <mv> [ma] [charging]`, `gps fix <lat> <lon> <alt_m> <sats>` / `gps nofix` / `gps $GPGGA...`, `nfc <hex_uid>` / `nfc none`, `periph <name> <on|off>`, `power <active|low|sleep>`, `state`, `render`, `quit`.

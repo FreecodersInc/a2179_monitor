@@ -5,6 +5,7 @@ idf_component_register(
         "bus.c"
         "periph_drv.c"
         "periph_check.c"
+        "ctrl_chan.c"
         "sha256_util.c"
         "periph_mgr.c"
         "power_mgr.c"

@@ -24,7 +24,7 @@ static void test_sha256_vectors(void)
 static void test_periph_manager_and_rails(void)
 {
     periph_mgr_init();
-    assert(periph_enabled_count() == 11); /* Wi-Fi & BLE off by default */
+    assert(periph_enabled_count() == 15); /* Wi-Fi & BLE off by default */
     assert(periph_rail_is_powered(RAIL_SYS));
     assert(periph_rail_is_powered(RAIL_SENS_NFC));
     assert(periph_rail_is_powered(RAIL_GPS_EPD));
@@ -39,6 +39,8 @@ static void test_periph_manager_and_rails(void)
     assert(periph_set_enabled(PERIPH_PRESSURE, false));
     assert(periph_set_enabled(PERIPH_ACCEL, false));
     assert(periph_set_enabled(PERIPH_MAG, false));
+    assert(periph_set_enabled(PERIPH_GYRO, false));
+    assert(periph_set_enabled(PERIPH_HUMIDITY, false));
     assert(periph_rail_is_powered(RAIL_SENS_NFC)); /* NFC still on */
     assert(periph_set_enabled(PERIPH_NFC, false));
     assert(!periph_rail_is_powered(RAIL_SENS_NFC));

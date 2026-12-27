@@ -2,12 +2,14 @@
 #include <string.h>
 
 #include "driver/gpio.h"
+#include "driver/uart.h"
 #include "esp_chip_info.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
 #include "app_dl.h"
 #include "board_pins.h"
+#include "ctrl_chan.h"
 #include "epd_ui.h"
 #include "ota_mgr.h"
 #include "periph_drv.h"
@@ -121,12 +123,45 @@ static void run_handheld_self_check(void)
     epd_ui_render();
     epd_ui_emit_trace_frame();
 
-    trace_event("os_ready", "\"version\":\"1.1.0\",\"peripherals\":13,\"apps\":2");
+    trace_event("os_ready", "\"version\":\"1.1.0\",\"peripherals\":17,\"apps\":2");
 
-    /* 7. Peripheral bus communication verification (all 13 peripherals) */
+    /* 7. Peripheral bus communication verification (all 17 peripherals) */
     periph_check_run();
     printf("handheld os ready\n");
     fflush(stdout);
+}
+
+
+static void run_control_loop(void)
+{
+    ctrl_chan_init();
+    (void)uart_driver_install(UART_NUM_0, 1024, 0, 0, NULL, 0);
+
+    trace_event("session_ready", "\"protocol\":\"v1\",\"channel\":\"uart0\"");
+    fflush(stdout);
+
+    char line[220];
+    size_t len = 0;
+    uint8_t rx[64];
+
+    for (;;) {
+        int n = uart_read_bytes(UART_NUM_0, rx, sizeof(rx), pdMS_TO_TICKS(50));
+        if (n <= 0) continue;
+        for (int i = 0; i < n; ++i) {
+            char c = (char)rx[i];
+            if (c == '\r') continue;
+            if (c == '\n') {
+                line[len] = '\0';
+                if (len > 0) {
+                    (void)ctrl_chan_handle_line(line);
+                    fflush(stdout);
+                }
+                len = 0;
+            } else if (len + 1 < sizeof(line)) {
+                line[len++] = c;
+            }
+        }
+    }
 }
 
 void app_main(void)
@@ -161,4 +196,6 @@ void app_main(void)
     trace_event("done", "\"cycles\":2,\"os_check\":\"passed\"");
     printf("blink done\n");
     fflush(stdout);
+
+    run_control_loop();
 }

@@ -38,6 +38,32 @@ typedef struct {
     int32_t altitude_dm;
 } gps_data_t;
 
+typedef struct {
+    int16_t gx_dps;
+    int16_t gy_dps;
+    int16_t gz_dps;
+} gyro_data_t;
+
+typedef struct {
+    uint16_t year;
+    uint8_t month;
+    uint8_t day;
+    uint8_t hour;
+    uint8_t min;
+    uint8_t sec;
+    bool vbat_ok;
+} rtc_data_t;
+
+typedef struct {
+    int32_t temp_centi_c;
+    uint16_t rh_centi_pct; /* 0..10000 -> 0.00..100.00 %RH */
+} humidity_data_t;
+
+typedef struct {
+    uint8_t last_effect;
+    uint32_t trigger_count;
+} haptic_data_t;
+
 typedef enum {
     BTN_ID_BACK = 0,
     BTN_ID_ACTION,
@@ -59,6 +85,12 @@ bool sensor_read_accel(accel_data_t *out);
 bool sensor_read_mag(mag_data_t *out);
 bool sensor_read_nfc(nfc_data_t *out);
 bool sensor_read_gps(gps_data_t *out);
+bool sensor_read_gyro(gyro_data_t *out);
+bool sensor_read_rtc(rtc_data_t *out);
+bool sensor_set_rtc(const rtc_data_t *in);
+bool sensor_read_humidity(humidity_data_t *out);
+bool haptic_vibrate(uint8_t effect_id);
+bool haptic_get_status(haptic_data_t *out);
 
 /* Real NMEA-0183 $GPGGA parser with XOR checksum verification */
 bool gps_parse_nmea_gga(const char *sentence, gps_data_t *out);

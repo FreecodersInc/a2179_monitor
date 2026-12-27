@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-periph-bus-qemu-2026-12-27",
-  "why": "Peripheral bus communication check for the Handheld OS: OS drivers (I2C INA219/BMP280/LSM303AGR/PN532, SPI SSD1680 e-ink and W25Q128JV flash, UART GPS NMEA, GPIO buttons/encoder, PSRAM pattern, virtual Wi-Fi/BLE link peers) exchange real bus transactions with virtual responder devices, on the host harness and inside Espressif QEMU, with a per-peripheral PASS/FAIL matrix in A2179TRACE periph_check events.",
-  "config": "esp32/periph_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-periph-bus-qemu-2026-12-27",
+  "id": "esp32-handheld-session-and-periphs-2026-12-27",
+  "why": "Verify long-lived ESP32 Handheld OS QEMU session, unified external control channel, scripted scenario check, and all 17 peripherals (original 13 plus LSM6DSO gyroscope 0x6A, DS3231 RTC with backup battery 0x68, SHT40 humidity sensor 0x44, and DRV2605L I2C haptic vibration driver 0x5A keeping GPIO 12 untouched), while keeping short one-shot CI checks green.",
+  "config": "esp32/session_check.json",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-session-and-periphs-2026-12-27",
   "time_budget_s": 3600
 }

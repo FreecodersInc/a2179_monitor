@@ -11,6 +11,10 @@
 | U5 | Bosch BMP280 | Barometric pressure & temperature sensor | I2C0 `0x76` | `3V3_SENS` |
 | U6 | ST LSM303AGR | 3-axis accelerometer (`0x19`) + 3-axis magnetometer (`0x1E`) | I2C0 `0x19`, `0x1E` | `3V3_SENS` |
 | U7 | NXP PN532 | NFC 13.56 MHz reader/writer ("nft" -> NFC) | I2C0 `0x24` | `3V3_SENS` |
+| U10 | ST LSM6DSO | 3-axis gyroscope | I2C0 `0x6A` | `3V3_SENS` |
+| U11 | Analog Devices DS3231SN + CR1220 holder (BT2) | Precision RTC with backup coin cell | I2C0 `0x68` | `3V3_SYS` / `VBAT_RTC` |
+| U12 | Sensirion SHT40-AD1B | Humidity & temperature sensor (CRC-8) | I2C0 `0x44` | `3V3_SENS` |
+| U13 | TI DRV2605L + LRA/ERM vibration motor (M1) | I2C haptic vibration feedback (avoids GPIO 12 strapping pin) | I2C0 `0x5A` | `3V3_AUX` |
 | U8 | u-blox NEO-M8N | GPS/GNSS receiver | UART2 (TX 25, RX 34) | `3V3_AUX` |
 | U9 | Microchip MCP73831 + TI TPS63020 | 1S LiPo charger (500 mA) + high-efficiency 3.3V buck-boost | USB-C 5V -> VBAT -> 3V3_SYS | `VBAT` |
 | Q1, Q2 | AO3401A P-MOSFET + 2N7002 N-MOSFET driver (x2) | High-side power-gating switches for `3V3_SENS` (GPIO 26) and `3V3_AUX` (GPIO 14) | GPIO 26, GPIO 14 | `3V3_SYS` |

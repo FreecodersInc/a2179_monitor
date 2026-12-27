@@ -1,0 +1,11 @@
+{
+  "id": "esp32-handheld-session-and-periphs-2026-12-27",
+  "target": "esp32",
+  "idf_version": "v5.5.7",
+  "emulator": "qemu",
+  "qemu_seconds": 40,
+  "min_blink_cycles": 2,
+  "require_periph_check": true,
+  "run_session_check": true,
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-session-and-periphs-2026-12-27"
+}

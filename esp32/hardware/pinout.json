@@ -258,6 +258,34 @@
       "subsystem": "pressure",
       "rail": "3V3_SENS",
       "notes": "Barometric pressure & temperature sensor"
+    },
+    {
+      "name": "LSM6DSO_GYRO",
+      "address": "0x6A",
+      "subsystem": "gyroscope",
+      "rail": "3V3_SENS",
+      "notes": "3-axis gyroscope (I2C0 0x6A)"
+    },
+    {
+      "name": "DS3231_RTC",
+      "address": "0x68",
+      "subsystem": "rtc",
+      "rail": "3V3_SYS",
+      "notes": "Real-time clock with CR1220 VBAT backup battery (I2C0 0x68)"
+    },
+    {
+      "name": "SHT40",
+      "address": "0x44",
+      "subsystem": "humidity",
+      "rail": "3V3_SENS",
+      "notes": "High-precision humidity & temperature sensor with CRC-8 (I2C0 0x44)"
+    },
+    {
+      "name": "DRV2605L",
+      "address": "0x5A",
+      "subsystem": "haptic",
+      "rail": "3V3_AUX",
+      "notes": "I2C haptic / vibration motor driver (avoids GPIO 12 MTDI strapping pin)"
     }
   ]
 }

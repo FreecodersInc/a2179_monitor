@@ -293,3 +293,54 @@ uint32_t button_press_count(button_id_t id)
     if (id < 0 || id >= BTN_ID_COUNT) return 0;
     return s_btn_presses[id];
 }
+
+static uint8_t s_haptic_last_effect = 0;
+static uint32_t s_haptic_triggers = 0;
+
+bool sensor_read_gyro(gyro_data_t *out)
+{
+    if (!out || !periph_is_enabled(PERIPH_GYRO)) return false;
+    uint8_t who = 0;
+    if (lsm6dso_gyro_init(&who) != BUS_OK) return false;
+    return lsm6dso_gyro_read(&out->gx_dps, &out->gy_dps, &out->gz_dps) == BUS_OK;
+}
+
+bool sensor_read_rtc(rtc_data_t *out)
+{
+    if (!out || !periph_is_enabled(PERIPH_RTC)) return false;
+    bool vb = false;
+    if (ds3231_init(&vb) != BUS_OK) return false;
+    return ds3231_read_time(&out->year, &out->month, &out->day,
+                            &out->hour, &out->min, &out->sec, &out->vbat_ok) == BUS_OK;
+}
+
+bool sensor_set_rtc(const rtc_data_t *in)
+{
+    if (!in || !periph_is_enabled(PERIPH_RTC)) return false;
+    return ds3231_set_time(in->year, in->month, in->day, in->hour, in->min, in->sec) == BUS_OK;
+}
+
+bool sensor_read_humidity(humidity_data_t *out)
+{
+    if (!out || !periph_is_enabled(PERIPH_HUMIDITY)) return false;
+    return sht40_read(&out->temp_centi_c, &out->rh_centi_pct) == BUS_OK;
+}
+
+bool haptic_vibrate(uint8_t effect_id)
+{
+    if (!periph_is_enabled(PERIPH_HAPTIC)) return false;
+    uint8_t sr = 0;
+    if (drv2605_init(&sr) != BUS_OK) return false;
+    if (drv2605_play_effect(effect_id) != BUS_OK) return false;
+    s_haptic_last_effect = effect_id;
+    s_haptic_triggers++;
+    return true;
+}
+
+bool haptic_get_status(haptic_data_t *out)
+{
+    if (!out) return false;
+    out->last_effect = s_haptic_last_effect;
+    out->trigger_count = s_haptic_triggers;
+    return true;
+}

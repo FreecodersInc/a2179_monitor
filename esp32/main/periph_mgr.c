@@ -74,6 +74,10 @@ void periph_mgr_init(void)
         { PERIPH_ENCODER,   "encoder",   RAIL_SYS,      true,  true,   1, 0 },
         { PERIPH_WIFI,      "wifi",      RAIL_RADIO,    false, false, 80, 0 },
         { PERIPH_BLE,       "ble",       RAIL_RADIO,    false, false, 30, 0 },
+        { PERIPH_GYRO,      "gyro",      RAIL_SENS_NFC, true,  false,  2, 0 },
+        { PERIPH_RTC,       "rtc",       RAIL_SYS,      true,  true,   1, 0 },
+        { PERIPH_HUMIDITY,  "humidity",  RAIL_SENS_NFC, true,  false,  1, 0 },
+        { PERIPH_HAPTIC,    "haptic",    RAIL_GPS_EPD,  true,  false, 15, 0 },
     };
     memcpy(s_periphs, defaults, sizeof(s_periphs));
     for (int r = 0; r < RAIL_COUNT; ++r) {

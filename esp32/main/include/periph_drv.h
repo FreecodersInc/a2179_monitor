@@ -62,6 +62,25 @@ bool psram_bus_pattern_test(size_t bytes, bool *hw, size_t *psram_size, uint32_t
 bus_status_t wifi_link_exchange(const uint8_t *payload, size_t len, uint32_t *frames);
 bus_status_t ble_link_exchange(const uint8_t *payload, size_t len, uint32_t *frames);
 
-/* Full verification suite: checks all 13 peripherals and emits A2179TRACE
+/* LSM6DSO 3-axis gyroscope (I2C 0x6A) */
+bus_status_t lsm6dso_gyro_init(uint8_t *who);
+bus_status_t lsm6dso_gyro_read(int16_t *gx_dps, int16_t *gy_dps, int16_t *gz_dps);
+
+/* DS3231 RTC with VBAT backup battery (I2C 0x68) */
+bus_status_t ds3231_init(bool *vbat_ok);
+bus_status_t ds3231_read_time(uint16_t *year, uint8_t *month, uint8_t *day,
+                              uint8_t *hour, uint8_t *min, uint8_t *sec, bool *vbat_ok);
+bus_status_t ds3231_set_time(uint16_t year, uint8_t month, uint8_t day,
+                             uint8_t hour, uint8_t min, uint8_t sec);
+
+/* SHT40 humidity & temperature sensor (I2C 0x44, CRC-8 verified) */
+bus_status_t sht40_read_serial(uint32_t *serial);
+bus_status_t sht40_read(int32_t *temp_centi_c, uint16_t *rh_centi_pct);
+
+/* DRV2605L haptic / vibration driver (I2C 0x5A) */
+bus_status_t drv2605_init(uint8_t *status);
+bus_status_t drv2605_play_effect(uint8_t effect_id);
+
+/* Full verification suite: checks all 17 peripherals and emits A2179TRACE
  * periph_check events plus one periph_check_summary. Returns number of failures. */
 int periph_check_run(void);

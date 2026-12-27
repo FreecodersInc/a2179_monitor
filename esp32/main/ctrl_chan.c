@@ -1,0 +1,528 @@
+#include "ctrl_chan.h"
+#include "board_pins.h"
+#include "bus.h"
+#include "epd_ui.h"
+#include "periph_drv.h"
+#include "periph_mgr.h"
+#include "power_mgr.h"
+#include "sensors.h"
+#include "trace.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static rotary_encoder_t s_enc;
+static int32_t s_last_temp_centi_c = 2508;
+static int32_t s_last_sht_temp_cc = 2250;
+
+static bool ascii_ieq(const char *a, const char *b)
+{
+    if (!a || !b) return false;
+    while (*a && *b) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return false;
+        a++; b++;
+    }
+    return *a == '\0' && *b == '\0';
+}
+
+static void refresh_display(void)
+{
+    if (periph_is_enabled(PERIPH_EPD)) {
+        epd_ui_render();
+        (void)epd_hw_display(epd_ui_framebuffer(), EPD_FB_SIZE, NULL);
+        epd_ui_emit_trace_frame();
+    }
+}
+
+static void emit_ack(const char *cmd, bool ok, const char *extra_json)
+{
+    char buf[440];
+    if (extra_json && extra_json[0]) {
+        snprintf(buf, sizeof(buf),
+                 "\"cmd\":\"%s\",\"ok\":%s,\"screen\":\"%s\",\"cursor\":%d,\"frame\":%lu,%s",
+                 cmd, ok ? "true" : "false",
+                 epd_ui_screen_name(epd_ui_get_screen()),
+                 epd_ui_get_cursor(),
+                 (unsigned long)epd_ui_frame_count(),
+                 extra_json);
+    } else {
+        snprintf(buf, sizeof(buf),
+                 "\"cmd\":\"%s\",\"ok\":%s,\"screen\":\"%s\",\"cursor\":%d,\"frame\":%lu",
+                 cmd, ok ? "true" : "false",
+                 epd_ui_screen_name(epd_ui_get_screen()),
+                 epd_ui_get_cursor(),
+                 (unsigned long)epd_ui_frame_count());
+    }
+    trace_event("ctrl_ack", buf);
+}
+
+static void emit_err(const char *cmd, const char *msg)
+{
+    char extra[128];
+    snprintf(extra, sizeof(extra), "\"error\":\"%s\"", msg);
+    emit_ack(cmd, false, extra);
+}
+
+void ctrl_chan_init(void)
+{
+    inputs_gpio_init();
+    buttons_init();
+    encoder_init(&s_enc, inputs_read_encoder_ab());
+    s_last_temp_centi_c = 2508;
+    s_last_sht_temp_cc = 2250;
+}
+
+static ctrl_result_t handle_button(button_id_t btn, const char *name)
+{
+    static const int pins[BTN_ID_COUNT] = { PIN_BTN_BACK, PIN_BTN_ACTION, PIN_ENC_SW };
+    int pin = pins[btn];
+
+    bus_emu_set_pin(pin, 0);
+    bool rising = false;
+    for (int i = 0; i < 3; ++i) {
+        if (button_feed_sample(btn, inputs_read_button((int)btn) != 0)) {
+            rising = true;
+        }
+    }
+    if (rising) {
+        epd_ui_on_button(btn);
+    }
+    bus_emu_set_pin(pin, 1);
+    for (int i = 0; i < 3; ++i) {
+        (void)button_feed_sample(btn, inputs_read_button((int)btn) != 0);
+    }
+
+    refresh_display();
+    char extra[96];
+    snprintf(extra, sizeof(extra), "\"button\":\"%s\",\"presses\":%lu",
+             name, (unsigned long)button_press_count(btn));
+    emit_ack("btn", true, extra);
+    return CTRL_OK;
+}
+
+static ctrl_result_t handle_encoder(int delta)
+{
+    static const uint8_t gray[4] = { 0, 1, 3, 2 };
+    int idx = 0;
+    for (int k = 0; k < 4; ++k) {
+        if (gray[k] == (s_enc.prev_ab & 0x03u)) { idx = k; break; }
+    }
+    int steps = delta < 0 ? -delta : delta;
+    if (steps > 64) steps = 64;
+    int dir = delta >= 0 ? 1 : 3;
+    int32_t total = 0;
+    for (int s = 0; s < steps; ++s) {
+        for (int q = 0; q < 4; ++q) {
+            idx = (idx + dir) & 3;
+            uint8_t next_ab = gray[idx];
+            bus_emu_set_pin(PIN_ENC_A, (next_ab >> 1) & 1);
+            bus_emu_set_pin(PIN_ENC_B, next_ab & 1);
+            uint8_t read_ab = inputs_read_encoder_ab();
+            total += encoder_feed_ab(&s_enc, read_ab);
+        }
+    }
+    epd_ui_on_encoder(total);
+    refresh_display();
+
+    char extra[96];
+    snprintf(extra, sizeof(extra), "\"delta\":%ld,\"pos\":%ld",
+             (long)total, (long)s_enc.position);
+    emit_ack("enc", true, extra);
+    return CTRL_OK;
+}
+
+static void format_nmea_gga(double lat_deg, double lon_deg, double alt_m, int sats,
+                            int fix_q, char *out, size_t out_sz)
+{
+    char ns = lat_deg >= 0.0 ? 'N' : 'S';
+    char ew = lon_deg >= 0.0 ? 'E' : 'W';
+    double alat = fabs(lat_deg);
+    double alon = fabs(lon_deg);
+    int lat_d = (int)alat;
+    double lat_m = (alat - (double)lat_d) * 60.0;
+    int lon_d = (int)alon;
+    double lon_m = (alon - (double)lon_d) * 60.0;
+
+    char body[112];
+    snprintf(body, sizeof(body),
+             "GPGGA,120000,%02d%07.4f,%c,%03d%07.4f,%c,%d,%02d,0.9,%.1f,M,46.9,M,,",
+             lat_d, lat_m, ns, lon_d, lon_m, ew, fix_q, sats, alt_m);
+    uint8_t cksum = 0;
+    for (const char *p = body; *p; ++p) cksum ^= (uint8_t)(*p);
+    snprintf(out, out_sz, "$%s*%02X\r\n", body, (unsigned)cksum);
+}
+
+static int parse_hex_uid(const char *hex, uint8_t *out, size_t max_bytes)
+{
+    size_t len = strlen(hex);
+    if (len == 0 || (len % 2) != 0) return -1;
+    size_t n = len / 2;
+    if (n > max_bytes) return -1;
+    for (size_t i = 0; i < n; ++i) {
+        if (!isxdigit((unsigned char)hex[2 * i]) || !isxdigit((unsigned char)hex[2 * i + 1])) {
+            return -1;
+        }
+        char pair[3] = { hex[2 * i], hex[2 * i + 1], '\0' };
+        out[i] = (uint8_t)strtoul(pair, NULL, 16);
+    }
+    return (int)n;
+}
+
+static void emit_snapshot(void)
+{
+    power_telemetry_t pwr;
+    power_mgr_sample(&pwr);
+    pressure_data_t baro; memset(&baro, 0, sizeof(baro));
+    accel_data_t acc; memset(&acc, 0, sizeof(acc));
+    mag_data_t mag; memset(&mag, 0, sizeof(mag));
+    gyro_data_t gy; memset(&gy, 0, sizeof(gy));
+    rtc_data_t rt; memset(&rt, 0, sizeof(rt));
+    humidity_data_t hm; memset(&hm, 0, sizeof(hm));
+    haptic_data_t hp; memset(&hp, 0, sizeof(hp));
+    nfc_data_t nfc; memset(&nfc, 0, sizeof(nfc));
+    gps_data_t gps; memset(&gps, 0, sizeof(gps));
+
+    bool ok_baro = sensor_read_pressure(&baro);
+    bool ok_acc  = sensor_read_accel(&acc);
+    bool ok_mag  = sensor_read_mag(&mag);
+    bool ok_gyro = sensor_read_gyro(&gy);
+    bool ok_rtc  = sensor_read_rtc(&rt);
+    bool ok_hum  = sensor_read_humidity(&hm);
+    bool ok_nfc  = sensor_read_nfc(&nfc);
+    bool ok_gps  = sensor_read_gps(&gps);
+    (void)haptic_get_status(&hp);
+
+    char uid_hex[16] = "";
+    if (ok_nfc && nfc.tag_present) {
+        size_t pos = 0;
+        for (uint8_t i = 0; i < nfc.uid_len && i < 7; ++i) {
+            pos += (size_t)snprintf(uid_hex + pos, sizeof(uid_hex) - pos, "%02X", nfc.uid[i]);
+        }
+    }
+
+    char rtc_iso[32] = "";
+    if (ok_rtc) {
+        snprintf(rtc_iso, sizeof(rtc_iso), "%04u-%02u-%02uT%02u:%02u:%02u",
+                 (unsigned)rt.year, (unsigned)rt.month, (unsigned)rt.day,
+                 (unsigned)rt.hour, (unsigned)rt.min, (unsigned)rt.sec);
+    }
+
+    char buf[512];
+    snprintf(buf, sizeof(buf),
+             "\"vbat_mv\":%u,\"ma\":%d,\"soc_pct\":%u,\"baro_pa\":%ld,\"temp_cc\":%ld,"
+             "\"ax\":%d,\"ay\":%d,\"az\":%d,\"hdg\":%u,\"gx\":%d,\"gy\":%d,\"gz\":%d,"
+             "\"rh_cc\":%u,\"sht_temp_cc\":%ld,\"rtc\":\"%s\",\"rtc_vbat_ok\":%s,"
+             "\"haptic_effect\":%u,\"haptic_triggers\":%lu,"
+             "\"gps_fix\":%s,\"sats\":%u,\"lat_e6\":%ld,\"lon_e6\":%ld,"
+             "\"nfc_tag\":%s,\"nfc_uid\":\"%s\"",
+             (unsigned)pwr.voltage_mv, (int)pwr.current_ma, (unsigned)pwr.soc_pct,
+             ok_baro ? (long)baro.pressure_pa : 0L,
+             ok_baro ? (long)baro.temp_centi_c : 0L,
+             ok_acc ? (int)acc.ax_mg : 0, ok_acc ? (int)acc.ay_mg : 0, ok_acc ? (int)acc.az_mg : 0,
+             ok_mag ? (unsigned)mag.heading_deg : 0u,
+             ok_gyro ? (int)gy.gx_dps : 0, ok_gyro ? (int)gy.gy_dps : 0, ok_gyro ? (int)gy.gz_dps : 0,
+             ok_hum ? (unsigned)hm.rh_centi_pct : 0u,
+             ok_hum ? (long)hm.temp_centi_c : 0L,
+             rtc_iso, (ok_rtc && rt.vbat_ok) ? "true" : "false",
+             (unsigned)hp.last_effect, (unsigned long)hp.trigger_count,
+             (ok_gps && gps.fix_valid) ? "true" : "false",
+             ok_gps ? (unsigned)gps.satellites : 0u,
+             ok_gps ? (long)gps.lat_e6 : 0L,
+             ok_gps ? (long)gps.lon_e6 : 0L,
+             (ok_nfc && nfc.tag_present) ? "true" : "false",
+             uid_hex);
+    trace_event("sensors_snapshot", buf);
+}
+
+ctrl_result_t ctrl_chan_handle_line(const char *line)
+{
+    if (!line) return CTRL_ERR;
+    while (*line && isspace((unsigned char)*line)) line++;
+    if (*line == '\0' || *line == '#') return CTRL_OK;
+
+    char copy[220];
+    snprintf(copy, sizeof(copy), "%s", line);
+    size_t clen = strlen(copy);
+    while (clen > 0 && isspace((unsigned char)copy[clen - 1])) {
+        copy[--clen] = '\0';
+    }
+
+    char *tok[8];
+    int nt = 0;
+    char *p = copy;
+    while (nt < 8) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        tok[nt++] = p;
+        while (*p && !isspace((unsigned char)*p)) p++;
+        if (*p) *p++ = '\0';
+    }
+    if (nt == 0) return CTRL_OK;
+
+    const char *verb = tok[0];
+
+    if (ascii_ieq(verb, "ping")) {
+        emit_ack("ping", true, "\"pong\":true");
+        return CTRL_OK;
+    }
+    if (ascii_ieq(verb, "quit") || ascii_ieq(verb, "shutdown")) {
+        emit_ack("quit", true, NULL);
+        return CTRL_QUIT;
+    }
+    if (ascii_ieq(verb, "back")) return handle_button(BTN_ID_BACK, "back");
+    if (ascii_ieq(verb, "action")) return handle_button(BTN_ID_ACTION, "action");
+    if (ascii_ieq(verb, "enc_sw")) return handle_button(BTN_ID_ENC_SW, "enc_sw");
+    if (ascii_ieq(verb, "btn")) {
+        if (nt < 2) { emit_err("btn", "missing_button"); return CTRL_ERR; }
+        if (ascii_ieq(tok[1], "back")) return handle_button(BTN_ID_BACK, "back");
+        if (ascii_ieq(tok[1], "action")) return handle_button(BTN_ID_ACTION, "action");
+        if (ascii_ieq(tok[1], "enc_sw")) return handle_button(BTN_ID_ENC_SW, "enc_sw");
+        emit_err("btn", "unknown_button");
+        return CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "enc") || ascii_ieq(verb, "encoder")) {
+        if (nt < 2) { emit_err("enc", "missing_delta"); return CTRL_ERR; }
+        int delta = (int)strtol(tok[1], NULL, 10);
+        return handle_encoder(delta);
+    }
+    if (ascii_ieq(verb, "pressure")) {
+        if (nt < 2) { emit_err("pressure", "missing_pa"); return CTRL_ERR; }
+        int32_t pa = (int32_t)strtol(tok[1], NULL, 10);
+        int32_t tcc = (nt >= 3) ? (int32_t)strtol(tok[2], NULL, 10) : s_last_temp_centi_c;
+        s_last_temp_centi_c = tcc;
+        bus_emu_set_bmp280(pa, tcc);
+        pressure_data_t out; memset(&out, 0, sizeof(out));
+        bool ok = sensor_read_pressure(&out);
+        refresh_display();
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"pressure_pa\":%ld,\"temp_cc\":%ld,\"alt_dm\":%ld",
+                 (long)out.pressure_pa, (long)out.temp_centi_c, (long)out.altitude_dm);
+        emit_ack("pressure", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "accel")) {
+        if (nt < 4) { emit_err("accel", "need_x_y_z"); return CTRL_ERR; }
+        int16_t x = (int16_t)strtol(tok[1], NULL, 10);
+        int16_t y = (int16_t)strtol(tok[2], NULL, 10);
+        int16_t z = (int16_t)strtol(tok[3], NULL, 10);
+        bus_emu_set_accel(x, y, z);
+        accel_data_t out; memset(&out, 0, sizeof(out));
+        bool ok = sensor_read_accel(&out);
+        refresh_display();
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"ax\":%d,\"ay\":%d,\"az\":%d",
+                 (int)out.ax_mg, (int)out.ay_mg, (int)out.az_mg);
+        emit_ack("accel", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "mag")) {
+        if (nt < 4) { emit_err("mag", "need_x_y_z"); return CTRL_ERR; }
+        int16_t x = (int16_t)strtol(tok[1], NULL, 10);
+        int16_t y = (int16_t)strtol(tok[2], NULL, 10);
+        int16_t z = (int16_t)strtol(tok[3], NULL, 10);
+        bus_emu_set_mag(x, y, z);
+        mag_data_t out; memset(&out, 0, sizeof(out));
+        bool ok = sensor_read_mag(&out);
+        refresh_display();
+        char extra[112];
+        snprintf(extra, sizeof(extra), "\"mx\":%d,\"my\":%d,\"mz\":%d,\"hdg\":%u",
+                 (int)out.mx_mgauss, (int)out.my_mgauss, (int)out.mz_mgauss,
+                 (unsigned)out.heading_deg);
+        emit_ack("mag", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "gyro")) {
+        if (nt < 4) { emit_err("gyro", "need_x_y_z"); return CTRL_ERR; }
+        int16_t x = (int16_t)strtol(tok[1], NULL, 10);
+        int16_t y = (int16_t)strtol(tok[2], NULL, 10);
+        int16_t z = (int16_t)strtol(tok[3], NULL, 10);
+        bus_emu_set_gyro(x, y, z);
+        gyro_data_t out; memset(&out, 0, sizeof(out));
+        bool ok = sensor_read_gyro(&out);
+        refresh_display();
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"gx\":%d,\"gy\":%d,\"gz\":%d",
+                 (int)out.gx_dps, (int)out.gy_dps, (int)out.gz_dps);
+        emit_ack("gyro", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "rtc")) {
+        if (nt < 3) { emit_err("rtc", "need_date_time"); return CTRL_ERR; }
+        unsigned yr = 0, mo = 0, dy = 0, hr = 0, mn = 0, sc = 0;
+        if (sscanf(tok[1], "%u-%u-%u", &yr, &mo, &dy) != 3 ||
+            sscanf(tok[2], "%u:%u:%u", &hr, &mn, &sc) != 3) {
+            emit_err("rtc", "bad_date_time");
+            return CTRL_ERR;
+        }
+        bool vbat_ok = (nt >= 4) ? (strtol(tok[3], NULL, 10) != 0) : true;
+        bus_emu_set_rtc((uint16_t)yr, (uint8_t)mo, (uint8_t)dy,
+                        (uint8_t)hr, (uint8_t)mn, (uint8_t)sc, vbat_ok);
+        rtc_data_t out; memset(&out, 0, sizeof(out));
+        bool ok = sensor_read_rtc(&out);
+        refresh_display();
+        char extra[128];
+        snprintf(extra, sizeof(extra),
+                 "\"time\":\"%04u-%02u-%02uT%02u:%02u:%02u\",\"vbat_ok\":%s",
+                 (unsigned)out.year, (unsigned)out.month, (unsigned)out.day,
+                 (unsigned)out.hour, (unsigned)out.min, (unsigned)out.sec,
+                 out.vbat_ok ? "true" : "false");
+        emit_ack("rtc", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "humidity") || ascii_ieq(verb, "sht40")) {
+        if (nt < 2) { emit_err("humidity", "missing_rh_cc"); return CTRL_ERR; }
+        uint16_t rh = (uint16_t)strtoul(tok[1], NULL, 10);
+        int32_t tcc = (nt >= 3) ? (int32_t)strtol(tok[2], NULL, 10) : s_last_sht_temp_cc;
+        s_last_sht_temp_cc = tcc;
+        bus_emu_set_sht40(tcc, rh);
+        humidity_data_t out; memset(&out, 0, sizeof(out));
+        bool ok = sensor_read_humidity(&out);
+        refresh_display();
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"rh_cc\":%u,\"temp_cc\":%ld",
+                 (unsigned)out.rh_centi_pct, (long)out.temp_centi_c);
+        emit_ack("humidity", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "vibrate") || ascii_ieq(verb, "haptic")) {
+        uint8_t eff = (nt >= 2) ? (uint8_t)strtoul(tok[1], NULL, 10) : 1u;
+        if (eff == 0) eff = 1;
+        bool ok = haptic_vibrate(eff);
+        haptic_data_t hp; memset(&hp, 0, sizeof(hp));
+        (void)haptic_get_status(&hp);
+        refresh_display();
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"effect\":%u,\"triggers\":%lu",
+                 (unsigned)hp.last_effect, (unsigned long)hp.trigger_count);
+        emit_ack("vibrate", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "battery")) {
+        if (nt < 2) { emit_err("battery", "missing_mv"); return CTRL_ERR; }
+        uint16_t mv = (uint16_t)strtoul(tok[1], NULL, 10);
+        bool has_ma = (nt >= 3);
+        int16_t ma = has_ma ? (int16_t)strtol(tok[2], NULL, 10) : 0;
+        bool charging = (nt >= 4) ? (strtol(tok[3], NULL, 10) != 0) : (has_ma && ma < 0);
+        power_mgr_set_sim_battery(mv, charging);
+        power_mgr_set_external_current(has_ma, ma);
+        power_telemetry_t tel;
+        power_mgr_sample(&tel);
+        bus_emu_set_ina219(tel.voltage_mv, tel.current_ma);
+        uint16_t ina_mv = 0; int16_t ina_ma = 0;
+        (void)ina219_init();
+        bool ok = (ina219_read(&ina_mv, &ina_ma, NULL) == BUS_OK);
+        refresh_display();
+        char extra[128];
+        snprintf(extra, sizeof(extra),
+                 "\"vbat_mv\":%u,\"ma\":%d,\"ina_mv\":%u,\"ina_ma\":%d,\"soc_pct\":%u,\"charging\":%s",
+                 (unsigned)tel.voltage_mv, (int)tel.current_ma,
+                 (unsigned)ina_mv, (int)ina_ma, (unsigned)tel.soc_pct,
+                 tel.charging ? "true" : "false");
+        emit_ack("battery", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "gps")) {
+        if (nt < 2) { emit_err("gps", "missing_arg"); return CTRL_ERR; }
+        char nmea[160];
+        if (tok[1][0] == '$') {
+            snprintf(nmea, sizeof(nmea), "%s\r\n", tok[1]);
+        } else if (ascii_ieq(tok[1], "nofix")) {
+            format_nmea_gga(0.0, 0.0, 0.0, 0, 0, nmea, sizeof(nmea));
+        } else if (ascii_ieq(tok[1], "fix")) {
+            if (nt < 6) { emit_err("gps", "need_lat_lon_alt_sats"); return CTRL_ERR; }
+            double lat = strtod(tok[2], NULL);
+            double lon = strtod(tok[3], NULL);
+            double alt = strtod(tok[4], NULL);
+            int sats = (int)strtol(tok[5], NULL, 10);
+            format_nmea_gga(lat, lon, alt, sats, sats > 0 ? 1 : 0, nmea, sizeof(nmea));
+        } else {
+            emit_err("gps", "bad_gps_arg");
+            return CTRL_ERR;
+        }
+        bus_emu_gps_clear();
+        bus_emu_gps_feed(nmea);
+        gps_data_t g; memset(&g, 0, sizeof(g));
+        bool ok = sensor_read_gps(&g);
+        refresh_display();
+        char extra[128];
+        snprintf(extra, sizeof(extra),
+                 "\"fix_valid\":%s,\"sats\":%u,\"lat_e6\":%ld,\"lon_e6\":%ld,\"alt_dm\":%ld",
+                 g.fix_valid ? "true" : "false", (unsigned)g.satellites,
+                 (long)g.lat_e6, (long)g.lon_e6, (long)g.altitude_dm);
+        emit_ack("gps", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "nfc")) {
+        if (nt < 2) { emit_err("nfc", "missing_uid"); return CTRL_ERR; }
+        if (ascii_ieq(tok[1], "none") || ascii_ieq(tok[1], "clear")) {
+            bus_emu_set_nfc(false, NULL, 0);
+        } else {
+            uint8_t uid[7];
+            int n = parse_hex_uid(tok[1], uid, sizeof(uid));
+            if (n <= 0) { emit_err("nfc", "bad_uid_hex"); return CTRL_ERR; }
+            bus_emu_set_nfc(true, uid, (uint8_t)n);
+        }
+        nfc_data_t nf; memset(&nf, 0, sizeof(nf));
+        bool ok = sensor_read_nfc(&nf);
+        refresh_display();
+        char uid_hex[16] = "";
+        if (nf.tag_present) {
+            size_t pos = 0;
+            for (uint8_t i = 0; i < nf.uid_len && i < 7; ++i) {
+                pos += (size_t)snprintf(uid_hex + pos, sizeof(uid_hex) - pos, "%02X", nf.uid[i]);
+            }
+        }
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"tag_present\":%s,\"uid\":\"%s\"",
+                 nf.tag_present ? "true" : "false", uid_hex);
+        emit_ack("nfc", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "periph")) {
+        if (nt < 3) { emit_err("periph", "need_name_state"); return CTRL_ERR; }
+        periph_id_t pid;
+        if (!periph_find_by_name(tok[1], &pid)) {
+            emit_err("periph", "unknown_periph");
+            return CTRL_ERR;
+        }
+        bool en = ascii_ieq(tok[2], "on") || ascii_ieq(tok[2], "1") || ascii_ieq(tok[2], "true");
+        bool ok = periph_set_enabled(pid, en);
+        refresh_display();
+        char extra[96];
+        snprintf(extra, sizeof(extra), "\"periph\":\"%s\",\"enabled\":%s",
+                 tok[1], periph_is_enabled(pid) ? "true" : "false");
+        emit_ack("periph", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "power")) {
+        if (nt < 2) { emit_err("power", "missing_mode"); return CTRL_ERR; }
+        power_mode_t m = PWR_MODE_ACTIVE;
+        if (ascii_ieq(tok[1], "active")) m = PWR_MODE_ACTIVE;
+        else if (ascii_ieq(tok[1], "low") || ascii_ieq(tok[1], "low_power")) m = PWR_MODE_LOW_POWER;
+        else if (ascii_ieq(tok[1], "sleep") || ascii_ieq(tok[1], "deep_sleep")) m = PWR_MODE_DEEP_SLEEP;
+        else { emit_err("power", "unknown_mode"); return CTRL_ERR; }
+        bool ok = power_mgr_set_mode(m);
+        refresh_display();
+        char extra[64];
+        snprintf(extra, sizeof(extra), "\"mode\":\"%s\"", power_mode_name(power_mgr_get_mode()));
+        emit_ack("power", ok, extra);
+        return ok ? CTRL_OK : CTRL_ERR;
+    }
+    if (ascii_ieq(verb, "state") || ascii_ieq(verb, "snapshot")) {
+        emit_snapshot();
+        refresh_display();
+        emit_ack("state", true, NULL);
+        return CTRL_OK;
+    }
+    if (ascii_ieq(verb, "render")) {
+        refresh_display();
+        emit_ack("render", true, NULL);
+        return CTRL_OK;
+    }
+
+    emit_err(verb, "unknown_cmd");
+    return CTRL_ERR;
+}

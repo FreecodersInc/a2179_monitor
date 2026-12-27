@@ -45,6 +45,7 @@ def parse_lines(text: str, source_hint: str | None = None) -> tuple[list[dict], 
 PERIPH_NAMES = [
     "epd", "pwr_mon", "pressure", "accel", "mag", "nfc", "ext_flash",
     "psram", "gps", "buttons", "encoder", "wifi", "ble",
+    "gyro", "rtc", "humidity", "haptic",
 ]
 
 
@@ -139,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-require-os", action="store_true", help="Only require legacy blink+hello checks")
     ap.add_argument("--summary-json", default=None)
     ap.add_argument("--require-periph-check", action="store_true",
-                    help="Fail unless all 13 peripherals report PASS in periph_check events")
+                    help="Fail unless all 17 peripherals report PASS in periph_check events")
     a = ap.parse_args(argv)
 
     uart = Path(a.uart).expanduser()
