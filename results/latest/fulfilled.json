@@ -9,6 +9,7 @@
   ],
   "esp32": [
     "esp32-blink-hello-qemu-2026-12-26",
+    "esp32-handheld-browser-second-screen-2026-12-27",
     "esp32-handheld-live-app-dl-launch-2026-12-27",
     "esp32-handheld-live-ota-self-update-2026-12-27",
     "esp32-handheld-os-qemu-2026-12-26",
