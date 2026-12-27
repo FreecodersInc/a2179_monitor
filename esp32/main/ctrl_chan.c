@@ -10,6 +10,7 @@
 #include "power_mgr.h"
 #include "sensors.h"
 #include "trace.h"
+#include "web_screen.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -20,6 +21,10 @@
 static rotary_encoder_t s_enc;
 static int32_t s_last_temp_centi_c = 2508;
 static int32_t s_last_sht_temp_cc = 2250;
+static char s_ack_buf[3072];
+static char s_extra_buf[2600];
+static char s_b64_buf[2450];
+static uint8_t s_io_buf[1800];
 
 static int b64_val(int c)
 {
@@ -56,6 +61,91 @@ static int base64_decode(const char *in, uint8_t *out, size_t max_out)
     return (int)o;
 }
 
+static size_t base64_encode(const uint8_t *in, size_t len, char *out, size_t out_cap)
+{
+    static const char tbl[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    size_t o = 0;
+    for (size_t i = 0; i < len; i += 3) {
+        if (o + 5 > out_cap) break;
+        uint32_t v = ((uint32_t)in[i]) << 16;
+        if (i + 1 < len) v |= ((uint32_t)in[i + 1]) << 8;
+        if (i + 2 < len) v |= (uint32_t)in[i + 2];
+        out[o++] = tbl[(v >> 18) & 0x3Fu];
+        out[o++] = tbl[(v >> 12) & 0x3Fu];
+        out[o++] = (i + 1 < len) ? tbl[(v >> 6) & 0x3Fu] : '=';
+        out[o++] = (i + 2 < len) ? tbl[v & 0x3Fu] : '=';
+    }
+    if (out_cap > 0) out[o < out_cap ? o : out_cap - 1] = '\0';
+    return o;
+}
+
+static void json_escape_str(const char *src, char *dst, size_t dst_cap)
+{
+    if (!dst || dst_cap == 0) return;
+    size_t o = 0;
+    for (const char *p = src ? src : ""; *p && o + 2 < dst_cap; ++p) {
+        unsigned char c = (unsigned char)*p;
+        if (c == '"' || c == '\\') {
+            dst[o++] = '\\';
+            dst[o++] = (char)c;
+        } else if (c == '\n') {
+            dst[o++] = '\\';
+            dst[o++] = 'n';
+        } else if (c == '\r') {
+            dst[o++] = '\\';
+            dst[o++] = 'r';
+        } else if (c == '\t') {
+            dst[o++] = '\\';
+            dst[o++] = 't';
+        } else if (c >= 0x20) {
+            dst[o++] = (char)c;
+        }
+    }
+    dst[o] = '\0';
+}
+
+static int resolve_prog_idx(const char *arg)
+{
+    if (!arg || !arg[0]) return -1;
+    int by_id = app_dl_find(arg);
+    if (by_id >= 0) return by_id;
+    char *end = NULL;
+    long idx = strtol(arg, &end, 10);
+    if (end && *end == '\0' && idx >= 0 && idx < app_dl_count()) {
+        return (int)idx;
+    }
+    return -1;
+}
+
+static void format_ws_status_json(char *out, size_t cap, const char *subcmd)
+{
+    const web_screen_state_t *ws = web_screen_status();
+    int epd_run = app_dl_running();
+    const installed_app_t *epd_app = (epd_run >= 0) ? app_dl_get(epd_run) : NULL;
+    char esc_out[256];
+    json_escape_str(ws->last_output, esc_out, sizeof(esc_out));
+    snprintf(out, cap,
+             "\"subcmd\":\"%s\",\"ws_connected\":%s,\"ws_client\":\"%s\","
+             "\"ws_transport\":\"%s\",\"ws_view\":\"%s\","
+             "\"ws_running_idx\":%d,\"ws_running_app\":\"%s\","
+             "\"ws_game_active\":%s,\"ws_game_id\":\"%s\","
+             "\"ws_game_score\":%ld,\"ws_game_level\":%lu,\"ws_game_tick\":%lu,"
+             "\"ws_last_input\":\"%s\",\"ws_output\":\"%s\",\"ws_syncs\":%lu,"
+             "\"epd_screen\":\"%s\",\"epd_running_idx\":%d,\"epd_running_app\":\"%s\","
+             "\"apps_count\":%d,\"wifi_on\":%s",
+             subcmd ? subcmd : "status",
+             ws->connected ? "true" : "false",
+             ws->client_id, ws->transport, ws->view,
+             ws->running_app_idx, ws->running_app_id,
+             ws->game_active ? "true" : "false", ws->game_id,
+             (long)ws->game_score, (unsigned long)ws->game_level, (unsigned long)ws->game_tick,
+             ws->last_input, esc_out, (unsigned long)ws->sync_count,
+             epd_ui_screen_name(epd_ui_get_screen()),
+             epd_run, epd_app ? epd_app->app_id : "",
+             app_dl_count(),
+             periph_is_enabled(PERIPH_WIFI) ? "true" : "false");
+}
+
 static bool ascii_ieq(const char *a, const char *b)
 {
     if (!a || !b) return false;
@@ -77,9 +167,8 @@ static void refresh_display(void)
 
 static void emit_ack(const char *cmd, bool ok, const char *extra_json)
 {
-    char buf[440];
     if (extra_json && extra_json[0]) {
-        snprintf(buf, sizeof(buf),
+        snprintf(s_ack_buf, sizeof(s_ack_buf),
                  "\"cmd\":\"%s\",\"ok\":%s,\"screen\":\"%s\",\"cursor\":%d,\"frame\":%lu,%s",
                  cmd, ok ? "true" : "false",
                  epd_ui_screen_name(epd_ui_get_screen()),
@@ -87,14 +176,14 @@ static void emit_ack(const char *cmd, bool ok, const char *extra_json)
                  (unsigned long)epd_ui_frame_count(),
                  extra_json);
     } else {
-        snprintf(buf, sizeof(buf),
+        snprintf(s_ack_buf, sizeof(s_ack_buf),
                  "\"cmd\":\"%s\",\"ok\":%s,\"screen\":\"%s\",\"cursor\":%d,\"frame\":%lu",
                  cmd, ok ? "true" : "false",
                  epd_ui_screen_name(epd_ui_get_screen()),
                  epd_ui_get_cursor(),
                  (unsigned long)epd_ui_frame_count());
     }
-    trace_event("ctrl_ack", buf);
+    trace_event("ctrl_ack", s_ack_buf);
 }
 
 static void emit_err(const char *cmd, const char *msg)
@@ -692,13 +781,12 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
         }
         if (ascii_ieq(sub, "write")) {
             if (nt < 3) { emit_err("ota", "need_b64_chunk"); return CTRL_ERR; }
-            static uint8_t chunk[1800];
-            int decoded = base64_decode(tok[2], chunk, sizeof(chunk));
+            int decoded = base64_decode(tok[2], s_io_buf, sizeof(s_io_buf));
             if (decoded <= 0) {
                 emit_err("ota", "bad_base64");
                 return CTRL_ERR;
             }
-            bool ok = ota_stream_write(chunk, (size_t)decoded);
+            bool ok = ota_stream_write(s_io_buf, (size_t)decoded);
             const ota_status_t *st = ota_mgr_status();
             char extra[200];
             if (ok) {
@@ -885,6 +973,265 @@ ctrl_result_t ctrl_chan_handle_line(const char *line)
             return ok ? CTRL_OK : CTRL_ERR;
         }
         emit_err("ota", "unknown_subcmd");
+        return CTRL_ERR;
+    }
+
+    if (ascii_ieq(verb, "ws")) {
+        if (nt < 2) { emit_err("ws", "missing_subcmd"); return CTRL_ERR; }
+        const char *sub = tok[1];
+        if (ascii_ieq(sub, "status")) {
+            char *extra = s_extra_buf;
+            format_ws_status_json(extra, sizeof(s_extra_buf), "status");
+            emit_ack("ws", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "connect")) {
+            const char *cid = (nt >= 3) ? tok[2] : "browser";
+            const char *tr = (nt >= 4) ? tok[3] : "wifi";
+            bool ok = web_screen_connect(cid, tr);
+            char *extra = s_extra_buf;
+            if (ok) {
+                format_ws_status_json(extra, sizeof(s_extra_buf), "connect");
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"connect\",\"error\":\"%s\"",
+                         web_screen_last_error());
+            }
+            emit_ack("ws", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "disconnect")) {
+            web_screen_disconnect();
+            char *extra = s_extra_buf;
+            format_ws_status_json(extra, sizeof(s_extra_buf), "disconnect");
+            emit_ack("ws", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "view")) {
+            if (nt < 3) { emit_err("ws", "missing_view"); return CTRL_ERR; }
+            bool ok = web_screen_set_view(tok[2]);
+            char *extra = s_extra_buf;
+            if (ok) {
+                format_ws_status_json(extra, sizeof(s_extra_buf), "view");
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"view\",\"error\":\"%s\"",
+                         web_screen_last_error());
+            }
+            emit_ack("ws", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "game")) {
+            if (nt < 3) { emit_err("ws", "missing_game_action"); return CTRL_ERR; }
+            const char *gact = tok[2];
+            if (ascii_ieq(gact, "start")) {
+                if (nt < 4) { emit_err("ws", "missing_game_id"); return CTRL_ERR; }
+                bool ok = web_screen_game_start(tok[3]);
+                char *extra = s_extra_buf;
+                if (ok) {
+                    format_ws_status_json(extra, sizeof(s_extra_buf), "game_start");
+                } else {
+                    snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"game_start\",\"error\":\"%s\"",
+                             web_screen_last_error());
+                }
+                emit_ack("ws", ok, extra);
+                return ok ? CTRL_OK : CTRL_ERR;
+            }
+            if (ascii_ieq(gact, "input")) {
+                if (nt < 4) { emit_err("ws", "missing_input"); return CTRL_ERR; }
+                int32_t delta = (nt >= 5) ? (int32_t)strtol(tok[4], NULL, 10) : 0;
+                bool ok = web_screen_game_input(tok[3], delta);
+                char *extra = s_extra_buf;
+                if (ok) {
+                    format_ws_status_json(extra, sizeof(s_extra_buf), "game_input");
+                } else {
+                    snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"game_input\",\"error\":\"%s\"",
+                             web_screen_last_error());
+                }
+                emit_ack("ws", ok, extra);
+                return ok ? CTRL_OK : CTRL_ERR;
+            }
+            if (ascii_ieq(gact, "stop")) {
+                web_screen_game_stop();
+                char *extra = s_extra_buf;
+                format_ws_status_json(extra, sizeof(s_extra_buf), "game_stop");
+                emit_ack("ws", true, extra);
+                return CTRL_OK;
+            }
+            emit_err("ws", "unknown_game_action");
+            return CTRL_ERR;
+        }
+        emit_err("ws", "unknown_subcmd");
+        return CTRL_ERR;
+    }
+
+    if (ascii_ieq(verb, "prog")) {
+        if (nt < 2) { emit_err("prog", "missing_subcmd"); return CTRL_ERR; }
+        const char *sub = tok[1];
+        if (ascii_ieq(sub, "list")) {
+            char *extra = s_extra_buf;
+            const web_screen_state_t *ws = web_screen_status();
+            int epd_run = app_dl_running();
+            size_t pos = (size_t)snprintf(extra, sizeof(s_extra_buf),
+                "\"subcmd\":\"list\",\"count\":%d,\"epd_running_idx\":%d,\"ws_running_idx\":%d,\"programs\":[",
+                app_dl_count(), epd_run, ws->running_app_idx);
+            for (int i = 0; i < app_dl_count(); ++i) {
+                const installed_app_t *a = app_dl_get(i);
+                if (!a || !a->valid) continue;
+                pos += (size_t)snprintf(extra + pos, sizeof(s_extra_buf) - pos,
+                    "%s{\"index\":%d,\"app_id\":\"%s\",\"version\":\"%s\",\"kind\":\"%s\","
+                    "\"size\":%lu,\"transport\":\"%s\",\"sha256\":\"%.16s\","
+                    "\"epd_running\":%s,\"ws_running\":%s}",
+                    (i > 0) ? "," : "",
+                    i, a->app_id, a->version, app_kind_name(a->kind),
+                    (unsigned long)a->size,
+                    (a->transport == APP_TRANSPORT_WIFI) ? "wifi" : "ble",
+                    a->sha256_hex,
+                    (i == epd_run) ? "true" : "false",
+                    (i == ws->running_app_idx) ? "true" : "false");
+                if (pos + 160 >= sizeof(s_extra_buf)) break;
+            }
+            snprintf(extra + pos, sizeof(s_extra_buf) - pos, "]");
+            emit_ack("prog", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "save")) {
+            if (nt < 6) { emit_err("prog", "need_id_version_kind_b64"); return CTRL_ERR; }
+            app_kind_t kind = APP_KIND_APP;
+            if (!app_kind_parse(tok[4], &kind)) {
+                emit_err("prog", "bad_kind");
+                return CTRL_ERR;
+            }
+            app_transport_t tr = APP_TRANSPORT_WIFI;
+            if (nt >= 7 && ascii_ieq(tok[6], "ble")) tr = APP_TRANSPORT_BLE;
+            uint8_t *payload = s_io_buf;
+            int decoded = base64_decode(tok[5], payload, sizeof(s_io_buf));
+            if (decoded <= 0) {
+                emit_err("prog", "bad_base64");
+                return CTRL_ERR;
+            }
+            app_manifest_t m;
+            memset(&m, 0, sizeof(m));
+            snprintf(m.app_id, sizeof(m.app_id), "%s", tok[2]);
+            snprintf(m.version, sizeof(m.version), "%s", tok[3]);
+            m.size = (uint32_t)decoded;
+            m.transport = tr;
+            m.kind = kind;
+            sha256_hex(payload, (size_t)decoded, m.sha256_hex);
+            int idx = -1;
+            bool ok = app_dl_upsert(&m, payload, (size_t)decoded, &idx);
+            char *extra = s_extra_buf;
+            if (ok) {
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"save\",\"index\":%d,\"app_id\":\"%s\","
+                         "\"version\":\"%s\",\"kind\":\"%s\",\"size\":%d,"
+                         "\"apps\":%d,\"sha256\":\"%s\"",
+                         idx, m.app_id, m.version, app_kind_name(kind),
+                         decoded, app_dl_count(), m.sha256_hex);
+            } else {
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"save\",\"error\":\"%s\",\"apps\":%d",
+                         app_dl_last_error(), app_dl_count());
+            }
+            emit_ack("prog", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "read")) {
+            if (nt < 3) { emit_err("prog", "need_id_or_index"); return CTRL_ERR; }
+            int idx = resolve_prog_idx(tok[2]);
+            if (idx < 0) { emit_err("prog", "not_found"); return CTRL_ERR; }
+            uint8_t *payload = s_io_buf;
+            size_t plen = 0;
+            bool ok = app_dl_read_payload(idx, payload, sizeof(s_io_buf), &plen);
+            char *b64 = s_b64_buf;
+            char *extra = s_extra_buf;
+            if (ok) {
+                const installed_app_t *a = app_dl_get(idx);
+                base64_encode(payload, plen, b64, sizeof(s_b64_buf));
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"read\",\"index\":%d,\"app_id\":\"%s\","
+                         "\"version\":\"%s\",\"kind\":\"%s\",\"size\":%lu,"
+                         "\"payload_b64\":\"%s\"",
+                         idx, a->app_id, a->version, app_kind_name(a->kind),
+                         (unsigned long)plen, b64);
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"read\",\"error\":\"%s\"",
+                         app_dl_last_error());
+            }
+            emit_ack("prog", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "run")) {
+            if (nt < 3) { emit_err("prog", "need_id_or_index"); return CTRL_ERR; }
+            int idx = resolve_prog_idx(tok[2]);
+            if (idx < 0) { emit_err("prog", "not_found"); return CTRL_ERR; }
+            bool ok = web_screen_run_program(idx);
+            char *extra = s_extra_buf;
+            if (ok) {
+                format_ws_status_json(extra, sizeof(s_extra_buf), "run");
+            } else {
+                snprintf(extra, sizeof(s_extra_buf), "\"subcmd\":\"run\",\"error\":\"%s\"",
+                         web_screen_last_error());
+            }
+            emit_ack("prog", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "stop")) {
+            web_screen_stop_program();
+            char *extra = s_extra_buf;
+            format_ws_status_json(extra, sizeof(s_extra_buf), "stop");
+            emit_ack("prog", true, extra);
+            return CTRL_OK;
+        }
+        if (ascii_ieq(sub, "delete") || ascii_ieq(sub, "rm")) {
+            if (nt < 3) { emit_err("prog", "need_id_or_index"); return CTRL_ERR; }
+            int idx = resolve_prog_idx(tok[2]);
+            if (idx < 0) { emit_err("prog", "not_found"); return CTRL_ERR; }
+            char del_id[24] = "";
+            const installed_app_t *a = app_dl_get(idx);
+            if (a) snprintf(del_id, sizeof(del_id), "%s", a->app_id);
+            bool ok = app_dl_remove(idx);
+            if (ok) {
+                web_screen_on_program_removed(idx);
+            }
+            char *extra = s_extra_buf;
+            if (ok) {
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"delete\",\"app_id\":\"%s\",\"apps\":%d",
+                         del_id, app_dl_count());
+            } else {
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"delete\",\"error\":\"%s\",\"apps\":%d",
+                         app_dl_last_error(), app_dl_count());
+            }
+            emit_ack("prog", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "epd_launch")) {
+            if (nt < 3) { emit_err("prog", "need_id_or_index"); return CTRL_ERR; }
+            int idx = resolve_prog_idx(tok[2]);
+            if (idx < 0) { emit_err("prog", "not_found"); return CTRL_ERR; }
+            bool ok = app_dl_launch(idx);
+            refresh_display();
+            char *extra = s_extra_buf;
+            if (ok) {
+                const installed_app_t *a = app_dl_get(idx);
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"epd_launch\",\"index\":%d,\"app_id\":\"%s\",\"epd_running_idx\":%d",
+                         idx, a ? a->app_id : "", app_dl_running());
+            } else {
+                snprintf(extra, sizeof(s_extra_buf),
+                         "\"subcmd\":\"epd_launch\",\"error\":\"%s\"",
+                         app_dl_last_error());
+            }
+            emit_ack("prog", ok, extra);
+            return ok ? CTRL_OK : CTRL_ERR;
+        }
+        if (ascii_ieq(sub, "epd_stop")) {
+            app_dl_stop();
+            refresh_display();
+            emit_ack("prog", true, "\"subcmd\":\"epd_stop\",\"epd_running_idx\":-1");
+            return CTRL_OK;
+        }
+        emit_err("prog", "unknown_subcmd");
         return CTRL_ERR;
     }
 

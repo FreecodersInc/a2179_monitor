@@ -24,7 +24,11 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import epd_viewer    # noqa: E402
+import threading
+import urllib.error
+import urllib.request
 import qemu_session  # noqa: E402
+import web_screen    # noqa: E402
 
 OTA0_OFFSET = 0x20000
 ESP_IMAGE_MAGIC = 0xE9
@@ -108,6 +112,128 @@ def stream_ota_image(
     return sess.send("ota end", timeout=30.0)
 
 
+
+def run_web_screen_http_check(sess, expected_epd_screen: str, expected_epd_app: str, expected_frame_hash: str | None) -> dict:
+    """Spin up the real browser second-screen HTTP bridge against live QEMU and verify
+    UI serving, programming (create/update/read/run), program management, game launch/input,
+    and strict dual-screen independence (mini e-ink screen & framebuffer unchanged)."""
+    bridge = web_screen.WebScreenBridge(sess, transport="qemu_bridge")
+    srv = web_screen.create_server(bridge, host="127.0.0.1", port=0)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+
+    def http_call(method: str, path: str, body: dict | None = None) -> tuple[int, dict | str]:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = {"Content-Type": "application/json"} if data is not None else {}
+        req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read().decode("utf-8")
+                ct = resp.headers.get("Content-Type", "")
+                return resp.status, json.loads(raw) if "application/json" in ct else raw
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8")
+            return exc.code, json.loads(raw) if raw.startswith("{") else raw
+
+    errors: list[str] = []
+    try:
+        # 1. Static browser UI served cleanly
+        c, html = http_call("GET", "/")
+        if c != 200 or "A2179 Handheld OS" not in str(html):
+            errors.append(f"GET / failed: status={c}")
+        c, js = http_call("GET", "/app.js")
+        if c != 200 or "/api/programs" not in str(js):
+            errors.append(f"GET /app.js failed: status={c}")
+
+        # 2. Connect browser second screen over QEMU host bridge
+        c, conn = http_call("POST", "/api/connect", {"client_id": "browser"})
+        if c != 200 or not conn.get("ws_connected"):
+            errors.append(f"connect failed: {conn}")
+
+        # 3. Programming: create v1.0.0, update to v1.1.0, read back, run on second screen
+        c, s1 = http_call("POST", "/api/programs", {
+            "app_id": "hello_ide",
+            "version": "1.0.0",
+            "kind": "script",
+            "code": "PRINT Hello v1\nSENSOR\n",
+        })
+        if c != 200 or not s1.get("ok"):
+            errors.append(f"save v1 failed: {s1}")
+
+        c, s2 = http_call("POST", "/api/programs", {
+            "app_id": "hello_ide",
+            "version": "1.1.0",
+            "kind": "script",
+            "code": "PRINT Hello v1.1\nSENSOR\nHAPTIC 14\n",
+        })
+        if c != 200 or not s2.get("ok") or s2.get("version") != "1.1.0":
+            errors.append(f"update v1.1 failed: {s2}")
+
+        c, rb = http_call("GET", "/api/programs/hello_ide")
+        if c != 200 or "PRINT Hello v1.1" not in str(rb.get("code", "")):
+            errors.append(f"readback failed: {rb}")
+
+        c, run_res = http_call("POST", "/api/programs/hello_ide/run")
+        if c != 200 or not run_res.get("ok") or "Hello v1.1" not in str(run_res.get("ws_output", "")) or "HAPTIC#14" not in str(run_res.get("ws_output", "")):
+            errors.append(f"run failed: {run_res}")
+
+        # 4. Program management: list programs & verify cannot delete mini e-ink active app
+        c, plist = http_call("GET", "/api/programs")
+        ids = [p.get("app_id") for p in plist.get("programs", [])]
+        if c != 200 or "hello_ide" not in ids or expected_epd_app not in ids:
+            errors.append(f"prog list unexpected: {ids}")
+
+        c, del_blocked = http_call("DELETE", f"/api/programs/{expected_epd_app}")
+        if c != 400 or del_blocked.get("error") != "app_running_on_epd":
+            errors.append(f"delete active epd app should fail: status={c} body={del_blocked}")
+
+        # 5. Launch & play game on second screen
+        c, g0 = http_call("POST", "/api/game/start", {"game_id": "snake"})
+        if c != 200 or not g0.get("ws_game_active"):
+            errors.append(f"game start failed: {g0}")
+        c, g1 = http_call("POST", "/api/game/input", {"action": "eat", "score_delta": 30})
+        c, g2 = http_call("POST", "/api/game/input", {"action": "eat", "score_delta": 25})
+        if c != 200 or g2.get("ws_game_score") != 55 or g2.get("ws_game_level") != 2:
+            errors.append(f"game input failed: {g2}")
+        c, gstop = http_call("POST", "/api/game/stop")
+        if c != 200 or gstop.get("ws_game_active"):
+            errors.append(f"game stop failed: {gstop}")
+
+        # 6. Clean up hello_ide & verify strict dual-screen independence!
+        c, del_ok = http_call("DELETE", "/api/programs/hello_ide")
+        if c != 200 or not del_ok.get("ok"):
+            errors.append(f"delete hello_ide failed: {del_ok}")
+
+        c, st = http_call("GET", "/api/state")
+        ws = st.get("ws", {})
+        if ws.get("epd_screen") != expected_epd_screen or ws.get("epd_running_app") != expected_epd_app:
+            errors.append(f"mini e-ink hijacked: screen={ws.get('epd_screen')} app={ws.get('epd_running_app')}")
+
+        c, epd = http_call("GET", "/api/epd/frame")
+        if c != 200 or epd.get("screen") != expected_epd_screen:
+            errors.append(f"epd frame screen mismatch: {epd}")
+        if expected_frame_hash and epd.get("sha256") != expected_frame_hash:
+            errors.append(f"epd framebuffer mutated during second-screen use: {epd.get('sha256')} != {expected_frame_hash}")
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    return {
+        "ack": {
+            "cmd": "web_screen_http",
+            "ok": len(errors) == 0,
+            "screen": expected_epd_screen,
+            "epd_running_app": expected_epd_app,
+            "epd_unchanged": len(errors) == 0,
+            "errors": errors,
+        },
+        "new_frames": [],
+        "latest_frame": sess.latest_frame,
+        "latest_snapshot": sess.latest_snapshot,
+    }
+
+
 def default_scenario() -> list[dict]:
     return [
         {"name": "ping", "cmd": "ping", "expect": {"ok": True, "pong": True}},
@@ -143,6 +269,7 @@ def default_scenario() -> list[dict]:
         {"name": "select_live_note", "cmd": "enc 2", "expect": {"ok": True, "screen": "APPS", "cursor": 2}, "expect_frame_change": True},
         {"name": "launch_selected_app", "cmd": "btn action", "expect": {"ok": True, "screen": "APPS", "running": 2, "apps": 4}, "expect_frame_change": True},
         {"name": "launch_by_index", "cmd": "applaunch 3", "expect": {"ok": True, "index": 3, "app_id": "live_ble", "running": 3, "verified": True}, "expect_frame_change": True},
+        {"name": "web_screen_browser_bridge_and_epd_independence", "web_screen_http": {"epd_screen": "APPS", "epd_app": "live_ble"}, "expect": {"ok": True, "screen": "APPS", "epd_running_app": "live_ble", "epd_unchanged": True}},
         {"name": "back_home_3", "cmd": "btn back", "expect": {"ok": True, "screen": "HOME", "cursor": 0}, "expect_frame_change": True},
         {"name": "enc_to_ota_menu", "cmd": "enc 3", "expect": {"ok": True, "screen": "HOME", "cursor": 3}, "expect_frame_change": True},
         {"name": "open_ota", "cmd": "btn action", "expect": {"ok": True, "screen": "OTA"}, "expect_frame_change": True},
@@ -222,7 +349,11 @@ def run_scenario(
     patched_cache: dict[str, bytes] = {}
 
     for idx, step in enumerate(steps, 1):
-        if "ota_flash" in step:
+        if "web_screen_http" in step:
+            spec = step["web_screen_http"]
+            res = run_web_screen_http_check(sess, str(spec["epd_screen"]), str(spec["epd_app"]), prev_hash)
+            cmd_label = "web_screen_http(ide+programs+games+epd_independence)"
+        elif "ota_flash" in step:
             spec = step["ota_flash"]
             ver = str(spec["version"])
             transport = str(spec.get("transport", "wifi"))

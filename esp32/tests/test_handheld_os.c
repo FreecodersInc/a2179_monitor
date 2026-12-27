@@ -10,6 +10,7 @@
 #include "sensors.h"
 #include "sha256_util.h"
 #include "trace.h"
+#include "web_screen.h"
 
 static void test_sha256_vectors(void)
 {
@@ -373,6 +374,111 @@ static void test_ota_stream_flash_slot(void)
     printf("[PASS] test_ota_stream_flash_slot\n");
 }
 
+
+static void test_web_screen_and_program_manager(void)
+{
+    periph_mgr_init();
+    sensors_init();
+    epd_ui_init();
+    app_dl_init();
+    web_screen_init();
+
+    /* Put mini e-ink screen on SENSORS and launch an e-ink app */
+    epd_ui_set_screen(UI_SCREEN_SENSORS);
+    assert(epd_ui_render() > 0);
+    uint32_t epd_frames_before = epd_ui_frame_count();
+
+    periph_set_enabled(PERIPH_WIFI, true);
+    const uint8_t epd_app[] = "EINK_COMPASS_APP";
+    app_manifest_t m0;
+    memset(&m0, 0, sizeof(m0));
+    snprintf(m0.app_id, sizeof(m0.app_id), "compass");
+    snprintf(m0.version, sizeof(m0.version), "1.0.0");
+    m0.size = (uint32_t)(sizeof(epd_app) - 1);
+    m0.transport = APP_TRANSPORT_WIFI;
+    m0.kind = APP_KIND_APP;
+    sha256_hex(epd_app, m0.size, m0.sha256_hex);
+    int idx0 = -1;
+    assert(app_dl_upsert(&m0, epd_app, m0.size, &idx0));
+    assert(idx0 == 0);
+    assert(app_dl_launch(idx0));
+    assert(app_dl_running() == 0);
+
+    /* Connecting browser second screen requires Wi-Fi */
+    periph_set_enabled(PERIPH_WIFI, false);
+    assert(!web_screen_connect("browser", "wifi"));
+    assert(strcmp(web_screen_last_error(), "wifi_disabled") == 0);
+
+    periph_set_enabled(PERIPH_WIFI, true);
+    assert(web_screen_connect("browser", "qemu_bridge"));
+    assert(web_screen_status()->connected);
+    assert(web_screen_set_view("ide"));
+
+    /* Save a user script, update it in place, read it back, run on second screen */
+    const uint8_t scr1[] = "PRINT Hello v1\nSENSOR\n";
+    app_manifest_t m1;
+    memset(&m1, 0, sizeof(m1));
+    snprintf(m1.app_id, sizeof(m1.app_id), "hello_dev");
+    snprintf(m1.version, sizeof(m1.version), "0.1.0");
+    m1.size = (uint32_t)(sizeof(scr1) - 1);
+    m1.transport = APP_TRANSPORT_WIFI;
+    m1.kind = APP_KIND_SCRIPT;
+    sha256_hex(scr1, m1.size, m1.sha256_hex);
+    int idx1 = -1;
+    assert(app_dl_upsert(&m1, scr1, m1.size, &idx1));
+    assert(idx1 == 1);
+    assert(app_dl_count() == 2);
+
+    /* Update same app_id in-place */
+    const uint8_t scr2[] = "PRINT Hello v2\nSENSOR\nHAPTIC 14\n";
+    m1.size = (uint32_t)(sizeof(scr2) - 1);
+    snprintf(m1.version, sizeof(m1.version), "0.2.0");
+    sha256_hex(scr2, m1.size, m1.sha256_hex);
+    int idx1_upd = -1;
+    assert(app_dl_upsert(&m1, scr2, m1.size, &idx1_upd));
+    assert(idx1_upd == 1);
+    assert(app_dl_count() == 2);
+
+    uint8_t readback[128];
+    size_t rlen = 0;
+    assert(app_dl_read_payload(idx1, readback, sizeof(readback), &rlen));
+    assert(rlen == m1.size);
+    assert(memcmp(readback, scr2, rlen) == 0);
+
+    assert(web_screen_run_program(idx1));
+    assert(web_screen_status()->running_app_idx == idx1);
+    assert(strstr(web_screen_status()->last_output, "Hello v2") != NULL);
+    assert(strstr(web_screen_status()->last_output, "HAPTIC#14") != NULL);
+
+    /* Launch and play a game on the second screen */
+    assert(web_screen_game_start("snake"));
+    assert(web_screen_status()->game_active);
+    assert(strcmp(web_screen_status()->view, "games") == 0);
+    assert(web_screen_game_input("right", 20));
+    assert(web_screen_game_input("down", 35));
+    assert(web_screen_status()->game_score == 55);
+    assert(web_screen_status()->game_level == 2);
+    assert(web_screen_status()->game_tick == 2);
+    web_screen_game_stop();
+    assert(!web_screen_status()->game_active);
+
+    /* Cannot remove program running on mini e-ink screen */
+    assert(!app_dl_remove(0));
+    assert(strcmp(app_dl_last_error(), "app_running_on_epd") == 0);
+
+    /* Can remove second-screen script */
+    assert(app_dl_remove(1));
+    web_screen_on_program_removed(1);
+    assert(app_dl_count() == 1);
+
+    /* Dual-screen independence: mini e-ink screen stayed on SENSORS with compass running! */
+    assert(epd_ui_get_screen() == UI_SCREEN_SENSORS);
+    assert(app_dl_running() == 0);
+    assert(epd_ui_frame_count() == epd_frames_before);
+
+    printf("[PASS] test_web_screen_and_program_manager\n");
+}
+
 int main(void)
 {
     test_sha256_vectors();
@@ -383,6 +489,7 @@ int main(void)
     test_app_download_wifi_ble();
     test_ota_self_update_and_rollback();
     test_ota_stream_flash_slot();
+    test_web_screen_and_program_manager();
     printf("ALL HANDHELD OS C TESTS PASSED (8/8)\n");
     return 0;
 }

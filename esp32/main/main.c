@@ -18,6 +18,7 @@
 #include "sensors.h"
 #include "sha256_util.h"
 #include "trace.h"
+#include "web_screen.h"
 
 #define BLINK_HALF_PERIOD_MS 200
 #define BLINK_CYCLES 2
@@ -31,6 +32,7 @@ static void run_handheld_self_check(void)
     epd_ui_init();
     app_dl_init();
     ota_mgr_init(NULL);
+    web_screen_init();
 
     /* 2. Read all sensors & storage */
     power_telemetry_t pwr;

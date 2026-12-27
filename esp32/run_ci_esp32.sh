@@ -331,6 +331,7 @@ mkdir -p "$BUILD_DIR"
 
 echo "[esp32-ci] running Python hardware & tooling tests"
 "$PY" esp32/tests/test_hardware.py
+"$PY" esp32/tests/test_web_screen.py
 
 CC_BIN="$(command -v clang || command -v gcc || command -v cc || true)"
 if [[ -n "$CC_BIN" ]]; then
@@ -349,6 +350,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/epd_ui.c \
     esp32/main/app_dl.c \
     esp32/main/ota_mgr.c \
+    esp32/main/web_screen.c \
     -lm -o "$OUTPUT_DIR/test_handheld_os"
   "$OUTPUT_DIR/test_handheld_os" > "$OUTPUT_DIR/c_tests.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/c_tests.log"
@@ -366,6 +368,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/epd_ui.c \
     esp32/main/app_dl.c \
     esp32/main/ota_mgr.c \
+    esp32/main/web_screen.c \
     -lm -o "$OUTPUT_DIR/test_periph_bus"
   "$OUTPUT_DIR/test_periph_bus" > "$OUTPUT_DIR/periph_bus_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/periph_bus_host.log"
@@ -384,6 +387,7 @@ if [[ -n "$CC_BIN" ]]; then
     esp32/main/epd_ui.c \
     esp32/main/app_dl.c \
     esp32/main/ota_mgr.c \
+    esp32/main/web_screen.c \
     -lm -o "$OUTPUT_DIR/test_ctrl_chan"
   "$OUTPUT_DIR/test_ctrl_chan" > "$OUTPUT_DIR/ctrl_chan_host.log"
   grep -v '^A2179TRACE ' "$OUTPUT_DIR/ctrl_chan_host.log"

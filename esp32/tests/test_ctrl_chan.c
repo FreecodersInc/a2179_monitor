@@ -12,6 +12,8 @@
 #include "power_mgr.h"
 #include "sensors.h"
 #include "trace.h"
+#include "web_screen.h"
+#include "app_dl.h"
 
 int main(void)
 {
@@ -23,6 +25,7 @@ int main(void)
     epd_ui_init();
     ota_mgr_init("1.1.0");
     epd_hw_init();
+    web_screen_init();
     ctrl_chan_init();
 
     assert(ctrl_chan_handle_line("ping") == CTRL_OK);
@@ -181,6 +184,43 @@ int main(void)
     assert(ctrl_chan_handle_line("ota confirm") == CTRL_OK);
     assert(ota_mgr_status()->state == OTA_STATE_CONFIRMED);
     assert(ctrl_chan_handle_line("reboot") == CTRL_OK);
+
+
+    /* Browser second screen + program manager with strict dual-screen independence */
+    assert(ctrl_chan_handle_line("btn back") == CTRL_OK);
+    assert(ctrl_chan_handle_line("btn action") == CTRL_OK);
+    assert(epd_ui_get_screen() == UI_SCREEN_SENSORS);
+    int epd_app_before = app_dl_running();
+    uint32_t epd_frame_before_ws = epd_ui_frame_count();
+
+    assert(ctrl_chan_handle_line("periph wifi off") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ws connect browser qemu_bridge") == CTRL_ERR);
+    assert(ctrl_chan_handle_line("periph wifi on") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ws connect browser qemu_bridge") == CTRL_OK);
+    assert(web_screen_status()->connected);
+    assert(ctrl_chan_handle_line("ws view ide") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ws status") == CTRL_OK);
+
+    /* "PRINT Hi\nSENSOR\n" -> base64 "UFJJTlQgSGkKU0VOU09SCg==" */
+    assert(ctrl_chan_handle_line("prog save dev_tool 1.0.0 script UFJJTlQgSGkKU0VOU09SCg==") == CTRL_OK);
+    assert(ctrl_chan_handle_line("prog list") == CTRL_OK);
+    assert(ctrl_chan_handle_line("prog read dev_tool") == CTRL_OK);
+    assert(ctrl_chan_handle_line("prog run dev_tool") == CTRL_OK);
+    assert(strstr(web_screen_status()->last_output, "Hi") != NULL);
+
+    /* Launch & play game on second screen */
+    assert(ctrl_chan_handle_line("ws game start snake") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ws game input right 10") == CTRL_OK);
+    assert(ctrl_chan_handle_line("ws game input down 20") == CTRL_OK);
+    assert(web_screen_status()->game_score == 30);
+    assert(ctrl_chan_handle_line("ws game stop") == CTRL_OK);
+
+    /* Delete dev_tool; verify mini e-ink screen & running e-ink app stayed completely untouched */
+    assert(ctrl_chan_handle_line("prog delete dev_tool") == CTRL_OK);
+    assert(epd_ui_get_screen() == UI_SCREEN_SENSORS);
+    assert(app_dl_running() == epd_app_before);
+    /* Only the two periph wifi off/on commands above triggered refresh_display; ws/prog triggered 0 */
+    assert(epd_ui_frame_count() == epd_frame_before_ws + 2);
 
     /* State & error handling */
     assert(ctrl_chan_handle_line("state") == CTRL_OK);

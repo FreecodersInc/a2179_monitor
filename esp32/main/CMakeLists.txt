@@ -13,5 +13,6 @@ idf_component_register(
         "epd_ui.c"
         "app_dl.c"
         "ota_mgr.c"
+        "web_screen.c"
     INCLUDE_DIRS "include"
 )

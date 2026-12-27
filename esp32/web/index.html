@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A2179 Handheld OS — Browser Second Screen</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="connDot"></span>
+      <div>
+        <h1>A2179 Handheld OS — Second Screen</h1>
+        <p class="subtitle">Browser-rendered dev/program/game display · No GPU chip · Mini 2.9&Prime; E-Ink stays independent</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span class="pill" id="transportPill">bridge: ...</span>
+      <span class="pill pill-accent" id="epdLockPill">E-Ink: ...</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="workspace">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-view="ide">IDE &amp; Programming</button>
+        <button class="tab" data-view="programs">Programs</button>
+        <button class="tab" data-view="games">Games</button>
+        <button class="tab" data-view="telemetry">Telemetry</button>
+      </nav>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- IDE VIEW -->
+      <section class="panel active" id="view-ide">
+        <div class="panel-head">
+          <h2>Program Editor (W25Q128JV Flash)</h2>
+          <div class="templates">
+            <button class="btn btn-ghost" data-tpl="hello">Template: Hello + Sensor</button>
+            <button class="btn btn-ghost" data-tpl="haptic">Template: Haptic Pulse</button>
+            <button class="btn btn-ghost" data-tpl="game">Template: Arcade Script</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Program ID <input id="progId" value="hello_dev" maxlength="23" /></label>
+          <label>Version <input id="progVer" value="1.0.0" maxlength="15" /></label>
+          <label>Kind
+            <select id="progKind">
+              <option value="script">script</option>
+              <option value="app">app</option>
+              <option value="game">game</option>
+            </select>
+          </label>
+        </div>
+        <textarea id="progCode" rows="9" spellcheck="false">PRINT Hello from Browser Second Screen!
+SENSOR
+HAPTIC 14
+</textarea>
+        <div class="actions">
+          <button class="btn btn-primary" id="btnSaveProg">Save to Flash</button>
+          <button class="btn btn-success" id="btnRunProg">Run on Second Screen</button>
+          <button class="btn btn-warn" id="btnStopProg">Stop Second Screen</button>
+        </div>
+        <div class="console-box">
+          <div class="console-head">
+            <span>Firmware Output Console</span>
+            <span id="wsRunningBadge" class="badge">IDLE</span>
+          </div>
+          <pre id="consoleOut">Ready. Edit a program and click Save &amp; Run — the mini e-ink screen stays on its own program.</pre>
+          <form id="rawCmdForm" class="cmd-form">
+            <input id="rawCmdInput" placeholder="Direct control command (e.g. ws status, prog list, ping)..." />
+            <button class="btn btn-ghost" type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PROGRAMS VIEW -->
+      <section class="panel" id="view-programs">
+        <div class="panel-head">
+          <h2>Installed Programs</h2>
+          <button class="btn btn-ghost" id="btnRefreshProgs">Refresh</button>
+        </div>
+        <table class="prog-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>Ver</th><th>Kind</th><th>Size</th><th>Link</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="progTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- GAMES VIEW -->
+      <section class="panel" id="view-games">
+        <div class="panel-head">
+          <h2>Browser Second-Screen Arcade</h2>
+          <div class="actions">
+            <button class="btn btn-primary" id="btnStartSnake">Launch Snake</button>
+            <button class="btn btn-primary" id="btnStartPong">Launch Pong</button>
+            <button class="btn btn-warn" id="btnStopGame">Stop Game</button>
+          </div>
+        </div>
+        <div class="game-wrap">
+          <canvas id="gameCanvas" width="480" height="300"></canvas>
+          <div class="game-hud">
+            <div class="stat"><span>Game</span><strong id="hudGame">—</strong></div>
+            <div class="stat"><span>Score</span><strong id="hudScore">0</strong></div>
+            <div class="stat"><span>Level</span><strong id="hudLevel">1</strong></div>
+            <div class="stat"><span>ESP32 Tick</span><strong id="hudTick">0</strong></div>
+            <div class="dpad">
+              <button class="btn btn-ghost" data-dir="up">▲</button>
+              <div class="dpad-mid">
+                <button class="btn btn-ghost" data-dir="left">◀</button>
+                <button class="btn btn-ghost" data-dir="down">▼</button>
+                <button class="btn btn-ghost" data-dir="right">▶</button>
+              </div>
+            </div>
+            <p class="hint">Use Arrow keys / WASD or D-pad. Game state syncs with ESP32 while Mini E-Ink remains on its own program.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TELEMETRY VIEW -->
+      <section class="panel" id="view-telemetry">
+        <div class="panel-head">
+          <h2>Live Handheld Telemetry</h2>
+          <button class="btn btn-ghost" id="btnRefreshState">Sync Now</button>
+        </div>
+        <div id="telemetryGrid" class="telemetry-grid"></div>
+      </section>
+    </section>
+
+    <!-- RIGHT SIDEBAR: INDEPENDENT MINI E-INK MONITOR -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-head">
+          <h3>Mini 2.9&Prime; E-Ink (Independent)</h3>
+          <span class="badge" id="epdScreenBadge">HOME</span>
+        </div>
+        <div class="epd-bezel">
+          <canvas id="epdCanvas" width="296" height="128"></canvas>
+        </div>
+        <div class="epd-meta">
+          <span>E-Ink App: <strong id="epdAppName">none</strong></span>
+          <span>Frame: <code id="epdFrameHash">—</code></span>
+        </div>
+        <div class="epd-controls">
+          <button class="btn btn-ghost" data-epd="btn back">Back</button>
+          <button class="btn btn-ghost" data-epd="enc -1">Enc -</button>
+          <button class="btn btn-ghost" data-epd="enc 1">Enc +</button>
+          <button class="btn btn-primary" data-epd="btn action">Action</button>
+        </div>
+        <p class="hint">Mini e-ink only changes when you press its own controls or explicitly click "Send to E-Ink".</p>
+      </div>
+
+      <div class="card">
+        <h3>Second Screen Link</h3>
+        <ul class="kv-list" id="linkInfo"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
