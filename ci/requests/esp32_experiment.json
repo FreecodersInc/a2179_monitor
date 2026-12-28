@@ -1,7 +1,7 @@
 {
-  "id": "esp32-handheld-web-monitor-console-2026-12-28",
-  "why": "Verify native Xtensa machine-code programs (HOSX): host build with xtensa-esp32-elf-gcc, storage in external W25Q128 flash, load into internal IRAM with relocation, OS call table, clean exit, hang recovery by button and watchdog, web monitor load/start/debug/stop, host C and Python tests, program memory, files on external flash, stdout-to-stdin pipes, syscall-only HOSX v2, and the QEMU scenario.",
+  "id": "esp32-handheld-hosc-basic-2026-12-28",
+  "why": "Verify the Handheld OS C compiler (hosc) and the BASIC interpreter written in that language: host compiler tests, native Xtensa HOSX v2 output, load of compiled BASIC and feeder programs, BASIC compute through the native pipe (SUM=55, FACT6=720), and a BK/Spectrum-style BASIC game on the e-ink screen (BK-GAME SCORE=260), plus the existing QEMU session scenario.",
   "config": "esp32/session_check.json",
-  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-web-monitor-console-2026-12-28",
+  "output_dir": "~/.a2179_monitor/esp32/runs/esp32-handheld-hosc-basic-2026-12-28",
   "time_budget_s": 3600
 }
