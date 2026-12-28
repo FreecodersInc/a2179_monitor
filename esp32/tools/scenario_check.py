@@ -155,13 +155,30 @@ def upload_native(sess, prog_id: str, image: bytes) -> dict:
     return sess.send("native commit", timeout=10.0)
 
 
-def wait_native_done(sess, timeout_s: float = 12.0) -> dict:
+def wait_native_done(sess, timeout_s: float = 12.0, prior: dict | None = None) -> dict:
     import time
     deadline = time.time() + timeout_s
+    frames = list((prior or {}).get("new_frames") or [])
     res = sess.send("native status", timeout=10.0)
+    frames.extend(res.get("new_frames") or [])
     while res["ack"].get("native_state") == "running" and time.time() < deadline:
         time.sleep(0.25)
         res = sess.send("native status", timeout=10.0)
+        frames.extend(res.get("new_frames") or [])
+    # A frame drawn by the program can arrive on an earlier poll than the
+    # status ack that reports the exit. Keep every frame from this run.
+    if not frames and res["ack"].get("native_state") != "running":
+        time.sleep(0.4)
+        extra = sess.send("native status", timeout=10.0)
+        frames.extend(extra.get("new_frames") or [])
+        if extra.get("latest_frame") is not None:
+            res["latest_frame"] = extra.get("latest_frame")
+        if extra.get("ack"):
+            # Keep the finished status, but take a later frame count if it grew.
+            for key in ("epd_pixels", "native_screen", "frame"):
+                if key in extra["ack"] and key not in res["ack"]:
+                    res["ack"][key] = extra["ack"][key]
+    res["new_frames"] = frames
     return res
 
 
@@ -199,7 +216,7 @@ def run_native_step(sess, spec: dict, images: dict[str, bytes]) -> dict:
         res = sess.send(f"native start {prog} {int(spec.get('timeout_ms', 0))}", timeout=10.0)
         if not res["ack"].get("ok"):
             return res
-        return wait_native_done(sess, float(spec.get("wait_s", 12.0)))
+        return wait_native_done(sess, float(spec.get("wait_s", 12.0)), prior=res)
     if action == "start_only":
         return sess.send(f"native start {prog} {int(spec.get('timeout_ms', 0))}", timeout=10.0)
     if action == "status":
@@ -210,7 +227,7 @@ def run_native_step(sess, spec: dict, images: dict[str, bytes]) -> dict:
         res = sess.send(f"native pipe {first} {second} {int(spec.get('timeout_ms', 8000))}", timeout=10.0)
         if not res["ack"].get("ok"):
             return res
-        return wait_native_done(sess, float(spec.get("wait_s", 16.0)))
+        return wait_native_done(sess, float(spec.get("wait_s", 16.0)), prior=res)
     if action == "web":
         bridge = web_screen.WebScreenBridge(sess, transport="qemu_bridge")
         srv = web_screen.create_server(bridge, host="127.0.0.1", port=0)
