@@ -127,6 +127,22 @@ def build_native_apps() -> dict[str, bytes]:
     return {p.stem: p.read_bytes() for p in built}
 
 
+def build_hosc_apps() -> dict[str, bytes]:
+    """Compile BASIC interpreter and feeder programs with Handheld OS C compiler (hosc)."""
+    esp32_root = TOOLS_DIR.parent
+    if str(esp32_root) not in sys.path:
+        sys.path.insert(0, str(esp32_root))
+    from hosc.compiler import compile_source  # noqa: E402
+
+    progs_dir = esp32_root / "hosc" / "programs"
+    out: dict[str, bytes] = {}
+    for stem in ("basic", "feed_compute", "feed_game"):
+        src = (progs_dir / f"{stem}.hc").read_text(encoding="utf-8")
+        img, _stats = compile_source(src, name=stem)
+        out[stem] = img
+    return out
+
+
 def upload_native(sess, prog_id: str, image: bytes) -> dict:
     res = sess.send(f"native begin {prog_id} {len(image)}", timeout=10.0)
     if not res["ack"].get("ok"):
@@ -158,6 +174,17 @@ def run_native_step(sess, spec: dict, images: dict[str, bytes]) -> dict:
         loaded = []
         for name in sorted(images):
             last = upload_native(sess, name, images[name])
+            if not last["ack"].get("ok"):
+                return last
+            loaded.append(name)
+        listing = sess.send("native list", timeout=10.0)
+        listing["ack"]["loaded"] = len(loaded)
+        return listing
+    if action == "load_hosc":
+        hosc_imgs = build_hosc_apps()
+        loaded = []
+        for name in sorted(hosc_imgs):
+            last = upload_native(sess, name, hosc_imgs[name])
             if not last["ack"].get("ok"):
                 return last
             loaded.append(name)
@@ -427,6 +454,10 @@ def default_scenario() -> list[dict]:
         {"name": "native_10_fs_read", "cmd": "fs read note.txt", "expect": {"ok": True, "size": 15, "text": "foundation-file"}},
         {"name": "native_11_pipe", "native": {"action": "pipe", "first": "11_pipe_src", "second": "12_pipe_dst"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0}, "contains": {"native_output": "hello-pipe"}},
         {"name": "native_8_web_monitor_load_start_debug", "native": {"action": "web", "program": "08_web_hello"}, "expect": {"ok": True, "web_loaded_ok": True, "web_started_ok": True, "web_listed": True, "native_state": "exited", "native_exit": 8, "executed_in_browser": False, "web_errors": ""}, "contains": {"native_output": "web_hello: native Xtensa program running on device"}},
+        # --- Handheld OS C compiler (hosc) -> native Xtensa BASIC interpreter + BK/Spectrum game ---
+        {"name": "hosc_compile_and_load_basic", "native": {"action": "load_hosc"}, "expect": {"ok": True, "loaded": 3, "native_count": 15}},
+        {"name": "hosc_basic_compute_pipe", "native": {"action": "pipe", "first": "feed_compute", "second": "basic"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0, "iram_exec": True}, "contains": {"native_output": "FACT6=720"}},
+        {"name": "hosc_basic_bk_game_pipe", "native": {"action": "pipe", "first": "feed_game", "second": "basic"}, "expect": {"ok": True, "native_state": "exited", "native_exit": 0, "iram_exec": True, "native_screen": True}, "contains": {"native_output": "BK-GAME SCORE=260"}, "min": {"epd_pixels": 500}, "expect_frame_change": True},
         {"name": "native_release_screen_end", "cmd": "native release", "expect": {"ok": True}},
         {"name": "native_os_screen_responsive", "cmd": "btn back", "expect": {"ok": True}},
 

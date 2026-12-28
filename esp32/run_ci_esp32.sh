@@ -333,6 +333,7 @@ echo "[esp32-ci] running Python hardware & tooling tests"
 "$PY" esp32/tests/test_hardware.py
 "$PY" esp32/tests/test_web_screen.py
 "$PY" esp32/tests/test_native_prog.py
+"$PY" esp32/tests/test_hosc.py
 
 CC_BIN="$(command -v clang || command -v gcc || command -v cc || true)"
 if [[ -n "$CC_BIN" ]]; then
